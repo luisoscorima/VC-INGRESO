@@ -29,7 +29,6 @@ import {
 import {
   applyOperatorNoteChip,
   getTopOperatorNotePhrases,
-  recordOperatorNotePhrase,
 } from '../shared/operator-note-suggestions';
 import { schedulePhotoOcr } from '../shared/photo-ocr';
 import { catchError, of, switchMap } from 'rxjs';
@@ -512,7 +511,6 @@ export class AccessDetailsDialogComponent implements OnInit, OnDestroy {
       .subscribe({
         next: (authRes) => {
           this.saving = false;
-          recordOperatorNotePhrase(this.operatorNotes);
           this.enqueuePhotoOcr(logRef, ocrPhotoFiles);
           if (authRes && (authRes as { authorizeFailed?: boolean }).authorizeFailed) {
             this.toastr.warning(

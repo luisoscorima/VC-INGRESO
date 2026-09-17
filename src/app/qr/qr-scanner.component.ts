@@ -51,7 +51,6 @@ import { compressImageFile, MOBILE_PHOTO_COMPRESS } from '../shared/compress-ima
 import {
   applyOperatorNoteChip,
   getTopOperatorNotePhrases,
-  recordOperatorNotePhrase,
 } from '../shared/operator-note-suggestions';
 import { schedulePhotoOcr } from '../shared/photo-ocr';
 
@@ -1347,15 +1346,6 @@ export class QrScannerComponent implements OnInit, AfterViewInit, OnDestroy {
     this.noteSuggestionPhrases = getTopOperatorNotePhrases(8);
   }
 
-  private rememberOperatorNotesIfAny(notes?: string | null): void {
-    const value = (notes ?? this.operatorNotes).trim();
-    if (!value) {
-      return;
-    }
-    recordOperatorNotePhrase(value);
-    this.refreshNoteSuggestions();
-  }
-
   ngAfterViewInit(): void {
     this.focusManualInput();
   }
@@ -2203,7 +2193,6 @@ export class QrScannerComponent implements OnInit, AfterViewInit, OnDestroy {
           this.savingDetails = false;
           this.detailsHouseEditing = false;
           this.clearAllDetailPhotos();
-          this.rememberOperatorNotesIfAny();
           this.enqueuePhotoOcr(logRef, ocrPhotoFiles);
           if (authRes && (authRes as { authorizeFailed?: boolean }).authorizeFailed) {
             this.toastr.warning(
@@ -2638,7 +2627,6 @@ export class QrScannerComponent implements OnInit, AfterViewInit, OnDestroy {
               this.applyLogRefFromScan(data, -tempId);
             }
             this.markIncidentReady(true);
-            this.rememberOperatorNotesIfAny(operatorNotes);
             this.operatorNotes = '';
             let msg = `Salida registrada — permaneció ${mins} min`;
             if (exceeded) {
@@ -2685,7 +2673,6 @@ export class QrScannerComponent implements OnInit, AfterViewInit, OnDestroy {
               };
               this.applyLogRefFromScan(data, -tempId);
             }
-            this.rememberOperatorNotesIfAny(operatorNotes);
             this.markIncidentReady(true);
           },
           error: (err) => {
@@ -2720,7 +2707,6 @@ export class QrScannerComponent implements OnInit, AfterViewInit, OnDestroy {
             this.applyLogRefFromScan(data, -tempId);
           }
           this.markIncidentReady(true);
-          this.rememberOperatorNotesIfAny(operatorNotes);
           this.operatorNotes = '';
         },
         error: (err) => {
@@ -2780,7 +2766,6 @@ export class QrScannerComponent implements OnInit, AfterViewInit, OnDestroy {
           this.applyLogRefFromScan(data, logId);
         }
         this.markIncidentReady(true);
-        this.rememberOperatorNotesIfAny(operatorNotes);
         this.operatorNotes = '';
 
         if (orphanExit && this.isExitMode()) {

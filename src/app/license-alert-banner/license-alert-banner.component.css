@@ -3,7 +3,7 @@
 }
 
 .license-alert-banner {
-  top: 3.5rem; /* debajo del navbar h-14 */
+  /* Encima de todo el shell (navbar/sidebar quedan debajo). */
   height: var(--license-banner-h, 2.5rem);
   min-height: 2.5rem;
 }
