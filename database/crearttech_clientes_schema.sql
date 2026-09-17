@@ -63,12 +63,15 @@ CREATE TABLE `payment` (
 SET FOREIGN_KEY_CHECKS = 1;
 
 -- -----------------------------------------------------------------------------
--- DATOS INICIALES (cliente demo VC5 y licencia vigente para client_id=1)
--- El frontend usa getPaymentByClientId(1) tras el login; debe existir este cliente y un pago vigente.
+-- DATOS INICIALES (cliente demo VC5 y licencia ciclo día 06)
+-- Agosto 2026 → date_start 2026-08-06, date_expire 2026-09-06 (VENCIDO a partir del 07/09/2026).
+-- El frontend consulta GET /api/v1/license/payment-status (client_id=1).
 -- -----------------------------------------------------------------------------
 INSERT INTO `clients` (`client_id`, `client_name`, `client_phone`, `client_email`, `client_ruc`, `doc_type`, `client_logo`, `is_active`) VALUES
 (1, 'Villa Club 5', '999888777', 'contacto@villa-club5.com', '20100000001', 'RUC', NULL, 1)
 ON DUPLICATE KEY UPDATE `client_name` = VALUES(`client_name`), `client_email` = VALUES(`client_email`);
 
-INSERT INTO `payment` (`client_id`, `date_start`, `date_expire`, `payment_date`, `payment_frequency`, `status`) VALUES
-(1, CURDATE(), DATE_ADD(CURDATE(), INTERVAL 1 YEAR), CURDATE(), 'ANUAL', 'PAGADO');
+DELETE FROM `payment` WHERE `client_id` = 1;
+
+INSERT INTO `payment` (`client_id`, `date_start`, `date_expire`, `payment_date`, `payment_frequency`, `currency`, `status`, `notes`) VALUES
+(1, '2026-08-06', '2026-09-06', NULL, 'MENSUAL', 'PEN', 'VENCIDO', 'Seed ciclo día 06: recibo Agosto 2026 vencido el 06/09/2026');

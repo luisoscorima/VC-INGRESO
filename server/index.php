@@ -183,6 +183,13 @@ if (str_starts_with($uri, '/api/v1/')) {
         exit;
     }
 
+    // ==================== LICENSE / CREARTTECH PAYMENT ====================
+    if ($path === 'license/payment-status' && $method === 'GET') {
+        require_once __DIR__ . '/controllers/LicensePaymentController.php';
+        (new \Controllers\LicensePaymentController())->paymentStatus();
+        exit;
+    }
+
     // ==================== USERS ====================
     if (str_starts_with($path, 'users')) {
         require_once __DIR__ . '/controllers/UserController.php';

@@ -4,6 +4,11 @@
 @import 'tailwindcss/utilities';
 @import "material-icons/iconfont/material-icons.css";
 
+/* Altura de la barra de alerta de licencia Crearttech (0 si no visible). */
+:root {
+  --license-banner-h: 0px;
+}
+
 html,
 body {
   height: 100%;

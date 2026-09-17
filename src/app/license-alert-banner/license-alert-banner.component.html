@@ -1,0 +1,18 @@
+<div
+  *ngIf="visible"
+  role="alert"
+  class="license-alert-banner fixed left-0 right-0 z-20 flex items-center justify-center gap-3 px-3 text-sm font-medium sm:ml-64"
+  [class.license-alert-upcoming]="!isOverdue"
+  [class.license-alert-overdue]="isOverdue"
+>
+  <span class="min-w-0 flex-1 text-center leading-snug">{{ message }}</span>
+  <button
+    *ngIf="!isOverdue"
+    type="button"
+    class="shrink-0 rounded p-1 opacity-80 hover:opacity-100 focus:outline-none focus:ring-2 focus:ring-offset-1"
+    [attr.aria-label]="'Cerrar alerta'"
+    (click)="dismiss()"
+  >
+    <mat-icon class="!h-5 !w-5 !text-[20px] leading-none">close</mat-icon>
+  </button>
+</div>

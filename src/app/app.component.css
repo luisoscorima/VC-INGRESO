@@ -1,4 +1,9 @@
 
+/* Navbar (3.5rem) + barra de licencia (--license-banner-h). */
+.app-main-logged {
+  padding-top: calc(3.5rem + var(--license-banner-h, 0px));
+}
+
 .contenedor-padre {
     display: flex;
     flex-flow: column;

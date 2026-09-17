@@ -1,0 +1,35 @@
+:host {
+  display: contents;
+}
+
+.license-alert-banner {
+  top: 3.5rem; /* debajo del navbar h-14 */
+  height: var(--license-banner-h, 2.5rem);
+  min-height: 2.5rem;
+}
+
+.license-alert-upcoming {
+  background-color: rgb(255 251 235); /* amber-50 */
+  color: rgb(120 53 15); /* amber-900 */
+  border-bottom: 1px solid rgb(253 230 138); /* amber-200 */
+}
+
+:host-context(.dark) .license-alert-upcoming,
+.dark .license-alert-upcoming {
+  background-color: rgb(69 26 3 / 0.85);
+  color: rgb(253 230 138);
+  border-bottom-color: rgb(180 83 9);
+}
+
+.license-alert-overdue {
+  background-color: rgb(254 242 242); /* red-50 */
+  color: rgb(127 29 29); /* red-900 */
+  border-bottom: 1px solid rgb(254 202 202); /* red-200 */
+}
+
+:host-context(.dark) .license-alert-overdue,
+.dark .license-alert-overdue {
+  background-color: rgb(69 10 10 / 0.9);
+  color: rgb(254 202 202);
+  border-bottom-color: rgb(185 28 28);
+}

@@ -1,8 +1,8 @@
-/* Forzar que el sidebar empiece debajo del navbar (56px). Evita que Flowbite u otros lo pongan en top: 0 */
+/* Forzar que el sidebar empiece debajo del navbar (+ barra de licencia si aplica). */
 /* Mantener z-index menor al modal/backdrop (z-40/z-50) para no bloquear ventanas emergentes */
 #logo-sidebar {
-  top: 56px !important;
-  height: calc(100vh - 56px) !important;
+  top: calc(56px + var(--license-banner-h, 0px)) !important;
+  height: calc(100vh - 56px - var(--license-banner-h, 0px)) !important;
   z-index: 20 !important;
 }
 
