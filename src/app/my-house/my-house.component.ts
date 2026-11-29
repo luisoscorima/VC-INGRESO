@@ -76,6 +76,11 @@ export class MyHouseComponent implements OnInit, AfterViewInit {
   viewPhotoUrl: string | null = null;
   viewPhotoTitle = '';
 
+  showArchiveConfirmDialog = false;
+  archiveConfirmLabel = '';
+  private archiveConfirmAction: (() => void) | null = null;
+  archiveConfirmBusy = false;
+
   showMyQrDialog = false;
   myQrDataUrl: string | null = null;
   myQrLoading = false;
@@ -1795,8 +1800,33 @@ saveNewVehicle(): void {
     return Number(row?.id || row?.person_id || 0);
   }
 
-  private confirmDarDeBaja(label: string): boolean {
-    return confirm(`¿Dar de baja a ${label}? Dejará de aparecer en Mi Casa. Administración puede reactivarlo desde Gestión.`);
+  private openArchiveConfirm(label: string, action: () => void): void {
+    this.archiveConfirmLabel = label;
+    this.archiveConfirmAction = action;
+    this.archiveConfirmBusy = false;
+    this.showArchiveConfirmDialog = true;
+  }
+
+  closeArchiveConfirm(): void {
+    if (this.archiveConfirmBusy) return;
+    this.showArchiveConfirmDialog = false;
+    this.archiveConfirmLabel = '';
+    this.archiveConfirmAction = null;
+  }
+
+  confirmArchive(): void {
+    if (!this.archiveConfirmAction || this.archiveConfirmBusy) return;
+    this.archiveConfirmBusy = true;
+    this.archiveConfirmAction();
+  }
+
+  private finishArchiveConfirm(ok: boolean, successMsg: string, errorMsg: string): void {
+    this.archiveConfirmBusy = false;
+    this.showArchiveConfirmDialog = false;
+    this.archiveConfirmAction = null;
+    this.archiveConfirmLabel = '';
+    if (ok) this.toastr.success(successMsg);
+    else this.toastr.error(errorMsg);
   }
 
   private removePersonFromLists(row: any): void {
@@ -1815,48 +1845,51 @@ saveNewVehicle(): void {
       return;
     }
     const label = `${row.first_name || ''} ${row.paternal_surname || ''}`.trim() || 'este registro';
-    if (!this.confirmDarDeBaja(label)) return;
-    this.usersService.updatePerson(personId, { status_system: 'INACTIVO' }).subscribe({
-      next: () => {
-        this.removePersonFromLists(row);
-        this.toastr.success('Registro dado de baja');
-      },
-      error: () => this.toastr.error('No se pudo dar de baja el registro')
+    this.openArchiveConfirm(label, () => {
+      this.usersService.updatePerson(personId, { status_system: 'INACTIVO' }).subscribe({
+        next: () => {
+          this.removePersonFromLists(row);
+          this.finishArchiveConfirm(true, 'Registro dado de baja', '');
+        },
+        error: () => this.finishArchiveConfirm(false, '', 'No se pudo dar de baja el registro')
+      });
     });
   }
 
   archiveVehicle(vehicle: Vehicle): void {
     if (!this.canTenantEditVehicle(vehicle)) return;
     const label = (vehicle.license_plate || '').trim() || vehicle.type_vehicle || 'este vehículo';
-    if (!this.confirmDarDeBaja(label)) return;
-    const payload = { ...vehicle, status_system: 'INACTIVO' } as Vehicle;
-    this.entranceService.updateVehicle(payload).subscribe({
-      next: (res: any) => {
-        if (res?.success === false) {
-          this.toastr.error('No se pudo dar de baja el vehículo');
-          return;
-        }
-        this.myVehicles = this.myVehicles.filter((v) => v !== vehicle && v.vehicle_id !== vehicle.vehicle_id);
-        this.toastr.success('Vehículo dado de baja');
-      },
-      error: () => this.toastr.error('No se pudo dar de baja el vehículo')
+    this.openArchiveConfirm(label, () => {
+      const payload = { ...vehicle, status_system: 'INACTIVO' } as Vehicle;
+      this.entranceService.updateVehicle(payload).subscribe({
+        next: (res: any) => {
+          if (res?.success === false) {
+            this.finishArchiveConfirm(false, '', 'No se pudo dar de baja el vehículo');
+            return;
+          }
+          this.myVehicles = this.myVehicles.filter((v) => v !== vehicle && v.vehicle_id !== vehicle.vehicle_id);
+          this.finishArchiveConfirm(true, 'Vehículo dado de baja', '');
+        },
+        error: () => this.finishArchiveConfirm(false, '', 'No se pudo dar de baja el vehículo')
+      });
     });
   }
 
   archiveExternalVehicle(ev: ExternalVehicle): void {
     const label = (ev.temp_visit_plate || ev.temp_visit_name || 'esta visita externa').toString();
-    if (!this.confirmDarDeBaja(label)) return;
-    const payload = { ...ev, status_system: 'INACTIVO' } as ExternalVehicle;
-    this.entranceService.updateExternalVehicle(payload).subscribe({
-      next: (res: any) => {
-        if (res?.success === false) {
-          this.toastr.error('No se pudo dar de baja la visita externa');
-          return;
-        }
-        this.externalVehicles = this.externalVehicles.filter((x) => x !== ev && (x as any).temp_visit_id !== (ev as any).temp_visit_id);
-        this.toastr.success('Visita externa dada de baja');
-      },
-      error: () => this.toastr.error('No se pudo dar de baja la visita externa')
+    this.openArchiveConfirm(label, () => {
+      const payload = { ...ev, status_system: 'INACTIVO' } as ExternalVehicle;
+      this.entranceService.updateExternalVehicle(payload).subscribe({
+        next: (res: any) => {
+          if (res?.success === false) {
+            this.finishArchiveConfirm(false, '', 'No se pudo dar de baja la visita externa');
+            return;
+          }
+          this.externalVehicles = this.externalVehicles.filter((x) => x !== ev && (x as any).temp_visit_id !== (ev as any).temp_visit_id);
+          this.finishArchiveConfirm(true, 'Visita externa dada de baja', '');
+        },
+        error: () => this.finishArchiveConfirm(false, '', 'No se pudo dar de baja la visita externa')
+      });
     });
   }
 
@@ -1864,13 +1897,14 @@ saveNewVehicle(): void {
     if (!this.canTenantEditPet(pet)) return;
     const id = Number(pet?.id || 0);
     if (!id) return;
-    if (!this.confirmDarDeBaja(pet.name || 'esta mascota')) return;
-    this.petsService.updatePet(id, { ...pet, status_system: 'INACTIVO' }).subscribe({
-      next: () => {
-        this.myPets = this.myPets.filter((p) => p.id !== id);
-        this.toastr.success('Mascota dada de baja');
-      },
-      error: () => this.toastr.error('No se pudo dar de baja la mascota')
+    this.openArchiveConfirm(pet.name || 'esta mascota', () => {
+      this.petsService.updatePet(id, { ...pet, status_system: 'INACTIVO' }).subscribe({
+        next: () => {
+          this.myPets = this.myPets.filter((p) => p.id !== id);
+          this.finishArchiveConfirm(true, 'Mascota dada de baja', '');
+        },
+        error: () => this.finishArchiveConfirm(false, '', 'No se pudo dar de baja la mascota')
+      });
     });
   }
 
