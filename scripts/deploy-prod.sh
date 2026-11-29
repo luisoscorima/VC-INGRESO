@@ -7,8 +7,13 @@
 #   VC_IMAGE_TAG=main-7dec253 ./scripts/deploy-prod.sh   # pin por commit
 #   VC_SKIP_BACKUP=1 ./scripts/deploy-prod.sh            # prueba rápida (sin backup)
 #   VC_SKIP_S3_BACKUP=1 ./scripts/deploy-prod.sh         # backup local sin subir a S3
+#   VC_WAIT_IMAGES=0 ./scripts/deploy-prod.sh            # no esperar a Actions (pull al instante)
+#   VC_WAIT_TIMEOUT=600  VC_WAIT_INTERVAL=20             # espera GHCR (segundos)
 #
 # Alternativa sin chmod:  bash scripts/deploy-prod.sh
+#
+# Por defecto, tras el git pull espera a que Actions publique
+# ghcr.io/...:main-<sha7> (API + frontend) y despliega ese tag (no el :main viejo).
 #
 # Requiere (una vez): docker login ghcr.io  si los paquetes GHCR son privados.
 # Para S3: AWS CLI + credenciales (mismo usuario IAM de docs/aws-s3-setup.md).
@@ -22,7 +27,52 @@ IMAGE_TAG="${VC_IMAGE_TAG:-main}"
 KEEP_BACKUPS="${VC_KEEP_BACKUPS:-3}"
 S3_BUCKET="${S3_BUCKET:-crearttech-storage}"
 S3_KEY_PREFIX="${S3_KEY_PREFIX:-vc-ingreso}"
+API_IMAGE_REPO="${VC_API_IMAGE_REPO:-ghcr.io/luisoscorima/vc-ingreso-api}"
+FRONTEND_IMAGE_REPO="${VC_FRONTEND_IMAGE_REPO:-ghcr.io/luisoscorima/vc-ingreso-frontend}"
+WAIT_IMAGES="${VC_WAIT_IMAGES:-1}"
+WAIT_TIMEOUT="${VC_WAIT_TIMEOUT:-600}"
+WAIT_INTERVAL="${VC_WAIT_INTERVAL:-20}"
 TS="$(date +%F_%H-%M-%S)"
+
+ghcr_image_ready() {
+  local ref="$1"
+  if docker manifest inspect "$ref" >/dev/null 2>&1; then
+    return 0
+  fi
+  if docker buildx imagetools inspect "$ref" >/dev/null 2>&1; then
+    return 0
+  fi
+  return 1
+}
+
+wait_for_ghcr_tag() {
+  local tag="$1"
+  local api_ref="${API_IMAGE_REPO}:${tag}"
+  local fe_ref="${FRONTEND_IMAGE_REPO}:${tag}"
+  local started elapsed
+
+  echo "==> 5a. Esperando imágenes GHCR (:${tag}) — Actions suele tardar ~2–5 min"
+  echo "    API:      ${api_ref}"
+  echo "    Frontend: ${fe_ref}"
+
+  started="$(date +%s)"
+  while true; do
+    if ghcr_image_ready "$api_ref" && ghcr_image_ready "$fe_ref"; then
+      elapsed=$(( $(date +%s) - started ))
+      echo "    Listas (${elapsed}s). Desplegando tag ${tag}"
+      return 0
+    fi
+    elapsed=$(( $(date +%s) - started ))
+    if (( elapsed >= WAIT_TIMEOUT )); then
+      echo "ERROR: timeout (${WAIT_TIMEOUT}s) esperando :${tag}."
+      echo "Revisa Actions: https://github.com/luisoscorima/VC-INGRESO/actions"
+      echo "O reintenta luego / usa VC_WAIT_IMAGES=0 si quieres forzar el tag actual."
+      return 1
+    fi
+    echo "    Aún no publicadas… reintento en ${WAIT_INTERVAL}s (${elapsed}s / ${WAIT_TIMEOUT}s)"
+    sleep "$WAIT_INTERVAL"
+  done
+}
 
 trap 'echo "Falló en línea $LINENO"' ERR
 
@@ -84,8 +134,24 @@ else
   echo "    AVISO: no existe scripts/run-migrations.sh; saltando migraciones."
 fi
 
-echo "==> 5. Descargar imágenes GHCR (tag: ${IMAGE_TAG})"
+# Si pedimos :main, fijamos al commit del repo (mismo main-<sha7> que publica Actions).
+# Así no desplegamos por accidente la imagen :main anterior mientras CI sigue corriendo.
+if [[ "$IMAGE_TAG" == "main" ]]; then
+  COMMIT_SHA7="$(git rev-parse --short=7 HEAD)"
+  IMAGE_TAG="main-${COMMIT_SHA7}"
+  echo "==> 5. Tag de imagen: ${IMAGE_TAG} (HEAD $(git rev-parse --short HEAD))"
+else
+  echo "==> 5. Tag de imagen: ${IMAGE_TAG}"
+fi
+
+if [[ "$WAIT_IMAGES" == "1" ]]; then
+  wait_for_ghcr_tag "$IMAGE_TAG"
+else
+  echo "    Espera GHCR omitida (VC_WAIT_IMAGES=0)"
+fi
+
 export VC_IMAGE_TAG="${IMAGE_TAG}"
+echo "==> 5b. Descargar imágenes GHCR (tag: ${IMAGE_TAG})"
 docker compose -f "$COMPOSE_FILE" pull api frontend
 
 echo "==> 6. Reiniciar API y frontend"
@@ -101,7 +167,7 @@ if [[ "${VC_SKIP_BACKUP:-0}" != "1" ]]; then
 fi
 
 echo ""
-echo "Deploy listo."
+echo "Deploy listo (imágenes: ${IMAGE_TAG})."
 if [[ "${VC_SKIP_BACKUP:-0}" != "1" ]]; then
   echo "Backup BD:      $DB_BACKUP_SQL (+ .gz)"
   if [[ "${VC_SKIP_S3_BACKUP:-0}" != "1" ]] && command -v aws >/dev/null 2>&1; then
