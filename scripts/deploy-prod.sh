@@ -1,11 +1,14 @@
 #!/usr/bin/env bash
 # Despliegue en producción: backup BD → S3 → pull GHCR → reinicio API/frontend.
 #
-# Uso:
+# Uso (en el servidor, desde ~/vc-ingreso):
+#   chmod +x scripts/deploy-prod.sh   # solo si Permission denied
 #   ./scripts/deploy-prod.sh
 #   VC_IMAGE_TAG=main-7dec253 ./scripts/deploy-prod.sh   # pin por commit
 #   VC_SKIP_BACKUP=1 ./scripts/deploy-prod.sh            # prueba rápida (sin backup)
 #   VC_SKIP_S3_BACKUP=1 ./scripts/deploy-prod.sh         # backup local sin subir a S3
+#
+# Alternativa sin chmod:  bash scripts/deploy-prod.sh
 #
 # Requiere (una vez): docker login ghcr.io  si los paquetes GHCR son privados.
 # Para S3: AWS CLI + credenciales (mismo usuario IAM de docs/aws-s3-setup.md).
