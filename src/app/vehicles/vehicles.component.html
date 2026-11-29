@@ -32,7 +32,8 @@
                                 <th scope="col" class="vc-th">Tipo</th>
                                 <th scope="col" class="vc-th">Placa</th>
                                 <th scope="col" class="vc-th">Domicilio</th>
-                                <th scope="col" class="vc-th">Estado</th>
+                                <th scope="col" class="vc-th">{{ labelStatusValidated }}</th>
+                                <th scope="col" class="vc-th">{{ labelStatusSystem }}</th>
                                 <th scope="col" class="vc-th text-right">
                                     Acciones
                                     <span class="sr-only">Editar</span>
@@ -40,7 +41,7 @@
                             </tr>
                         </thead>
                         <tbody>
-                            <tr *ngFor="let v of paginatedVehicles" class="vc-tbody-row bg-white dark:bg-gray-900/40">
+                            <tr *ngFor="let v of paginatedVehicles" class="vc-tbody-row bg-white dark:bg-gray-900/40" [class.opacity-60]="!isRegistroActivo(v.status_system)">
                                 <td class="vc-td">
                                     <div *ngIf="v.photo_url" class="w-10 h-10 rounded-full overflow-hidden">
                                         <img [src]="getPhotoUrl(v.photo_url)" alt="Foto" class="w-full h-full object-cover">
@@ -52,7 +53,14 @@
                                 <th scope="row" class="vc-td font-medium uppercase">{{v.type_vehicle}}</th>
                                 <td class="vc-td uppercase">{{ (v.license_plate || '').trim() ? v.license_plate : '—' }}</td>
                                 <td class="vc-td uppercase">{{ getHouseLocation(v) }}</td>
-                                <td class="vc-td uppercase">{{v.status_system}}</td>
+                                <td class="vc-td uppercase">{{ v.status_validated || 'PERMITIDO' }}</td>
+                                <td class="vc-td" (click)="$event.stopPropagation()">
+                                    <label class="inline-flex items-center cursor-pointer" [class.opacity-50]="!canManageVehiclesCrud" [class.pointer-events-none]="!canManageVehiclesCrud">
+                                        <input type="checkbox" class="sr-only peer" [checked]="isRegistroActivo(v.status_system)" (change)="toggleVehicleRegistro(v)" [disabled]="!canManageVehiclesCrud">
+                                        <div class="relative w-11 h-6 bg-gray-200 rounded-full peer dark:bg-gray-600 peer-checked:after:translate-x-full rtl:peer-checked:after:-translate-x-full after:content-[''] after:absolute after:top-[2px] after:start-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all dark:border-gray-500 peer-checked:bg-blue-600"></div>
+                                        <span class="ms-2 text-xs font-medium text-gray-700 dark:text-gray-300">{{ isRegistroActivo(v.status_system) ? 'ACTIVO' : 'INACTIVO' }}</span>
+                                    </label>
+                                </td>
                                 <td class="vc-td text-right">
                                     <div class="inline-flex flex-wrap justify-end gap-1">
                                     <button *ngIf="v.photo_url" type="button" (click)="openViewPhoto(v)" class="vc-action-btn vc-action-btn--view" title="Ver foto" aria-label="Ver foto">
@@ -113,7 +121,8 @@
                                 <th scope="col" class="vc-th">Placa</th>
                                 <th scope="col" class="vc-th">Empresa/Negocio</th>
                                 <th scope="col" class="vc-th">Convocatorias</th>
-                                <th scope="col" class="vc-th">Estado</th>
+                                <th scope="col" class="vc-th">{{ labelStatusValidated }}</th>
+                                <th scope="col" class="vc-th">{{ labelStatusSystem }}</th>
                                 <th scope="col" class="vc-th text-right">
                                     Acciones
                                     <span class="sr-only">Editar</span>
@@ -122,7 +131,7 @@
                         </thead>
                         <tbody>
                             <ng-container *ngFor="let ev of paginatedExternalVehicles">
-                            <tr class="vc-tbody-row bg-white dark:bg-gray-900/40 cursor-pointer hover:bg-gray-50 dark:hover:bg-gray-700/30" (click)="toggleExternalRow(ev)">
+                            <tr class="vc-tbody-row bg-white dark:bg-gray-900/40 cursor-pointer hover:bg-gray-50 dark:hover:bg-gray-700/30" [class.opacity-60]="!isRegistroActivo(ev.status_system)" (click)="toggleExternalRow(ev)">
                                 <td class="vc-td text-center">
                                     <mat-icon class="!text-base !w-4 !h-4 align-middle">{{ isExternalRowOpen(ev) ? 'expand_less' : 'expand_more' }}</mat-icon>
                                 </td>
@@ -148,7 +157,14 @@
                                     </span>
                                     <span *ngIf="getExternalAssignments(ev).length === 0" class="text-xs text-gray-400">—</span>
                                 </td>
-                                <td class="vc-td uppercase">{{ev.status_system}}</td>
+                                <td class="vc-td uppercase">{{ ev.status_validated || 'PERMITIDO' }}</td>
+                                <td class="vc-td" (click)="$event.stopPropagation()">
+                                    <label class="inline-flex items-center cursor-pointer" [class.opacity-50]="!canEditExternalVisits" [class.pointer-events-none]="!canEditExternalVisits">
+                                        <input type="checkbox" class="sr-only peer" [checked]="isRegistroActivo(ev.status_system)" (change)="toggleExternalVehicleRegistro(ev)" [disabled]="!canEditExternalVisits">
+                                        <div class="relative w-11 h-6 bg-gray-200 rounded-full peer dark:bg-gray-600 peer-checked:after:translate-x-full rtl:peer-checked:after:-translate-x-full after:content-[''] after:absolute after:top-[2px] after:start-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all dark:border-gray-500 peer-checked:bg-blue-600"></div>
+                                        <span class="ms-2 text-xs font-medium text-gray-700 dark:text-gray-300">{{ isRegistroActivo(ev.status_system) ? 'ACTIVO' : 'INACTIVO' }}</span>
+                                    </label>
+                                </td>
                                 <td class="vc-td text-right" (click)="$event.stopPropagation()">
                                     <div class="inline-flex flex-wrap justify-end gap-1">
                                     <button *ngIf="ev.photo_url" type="button" (click)="openExternalVisitPhoto(ev)" class="vc-action-btn vc-action-btn--view" title="Ver foto" aria-label="Ver foto">
@@ -291,14 +307,21 @@
                     </select>
                 </div>
                 <div class="min-w-0 w-full">
-                    <label for="vehicles-status_validatedNew" class="block mb-2 text-sm font-medium text-gray-900 dark:text-white">Estado</label>
-                    <select [(ngModel)]="vehicleToAdd.status_validated" name="status_validatedNew" id="vehicles-status_validatedNew" class="vc-field w-full" placeholder="Estado..." required>
+                    <label for="vehicles-status_validatedNew" class="block mb-2 text-sm font-medium text-gray-900 dark:text-white">{{ labelStatusValidated }}</label>
+                    <select [(ngModel)]="vehicleToAdd.status_validated" name="status_validatedNew" id="vehicles-status_validatedNew" class="vc-field w-full" required>
                         <option *ngFor="let s of status">{{s}}</option>
                     </select>
                 </div>
                 <div class="min-w-0 w-full">
                     <label for="vehicles-status_reasonNew" class="block mb-2 text-sm font-medium text-gray-900 dark:text-white">Motivo</label>
                     <input [(ngModel)]="vehicleToAdd.status_reason" type="text" name="status_reasonNew" id="vehicles-status_reasonNew" class="vc-field w-full" placeholder="Motivo..." required />
+                </div>
+                <div class="min-w-0 w-full flex items-end">
+                    <label class="inline-flex items-center cursor-pointer mb-2">
+                        <input type="checkbox" class="sr-only peer" [ngModel]="isRegistroActivo(vehicleToAdd.status_system)" (ngModelChange)="onRegistroToggleModel(vehicleToAdd, $event)" name="vehicles-status_systemNew">
+                        <div class="relative w-11 h-6 bg-gray-200 rounded-full peer dark:bg-gray-600 peer-checked:after:translate-x-full rtl:peer-checked:after:-translate-x-full after:content-[''] after:absolute after:top-[2px] after:start-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all dark:border-gray-500 peer-checked:bg-blue-600"></div>
+                        <span class="ms-3 text-sm font-medium text-gray-900 dark:text-gray-200">{{ labelStatusSystem }} ({{ isRegistroActivo(vehicleToAdd.status_system) ? 'ACTIVO' : 'INACTIVO' }})</span>
+                    </label>
                 </div>
             </div>
             <!-- Modal footer -->
@@ -374,14 +397,21 @@
                     </select>
                 </div>
                 <div class="min-w-0 w-full">
-                    <label for="vehicles-status_validatedEdit" class="block mb-2 text-sm font-medium text-gray-900 dark:text-white">Estado</label>
-                    <select [(ngModel)]="vehicleToEdit.status_validated" name="status_validatedEdit" id="vehicles-status_validatedEdit" class="vc-field w-full" placeholder="Estado..." required>
+                    <label for="vehicles-status_validatedEdit" class="block mb-2 text-sm font-medium text-gray-900 dark:text-white">{{ labelStatusValidated }}</label>
+                    <select [(ngModel)]="vehicleToEdit.status_validated" name="status_validatedEdit" id="vehicles-status_validatedEdit" class="vc-field w-full" required>
                         <option *ngFor="let s of status">{{s}}</option>
                     </select>
                 </div>
                 <div class="min-w-0 w-full">
                     <label for="vehicles-status_reasonEdit" class="block mb-2 text-sm font-medium text-gray-900 dark:text-white">Motivo</label>
                     <input [(ngModel)]="vehicleToEdit.status_reason" type="text" name="status_reasonEdit" id="vehicles-status_reasonEdit" class="bg-gray-50 border border-gray-300 text-gray-900 text-sm rounded-lg focus:ring-blue-500 focus:border-blue-500 block w-full p-2.5 dark:bg-gray-600 dark:border-gray-500 dark:placeholder-gray-400 dark:text-white disabled:bg-gray-300" placeholder="Motivo..." required />
+                </div>
+                <div class="min-w-0 w-full flex items-end">
+                    <label class="inline-flex items-center cursor-pointer mb-2">
+                        <input type="checkbox" class="sr-only peer" [ngModel]="isRegistroActivo(vehicleToEdit.status_system)" (ngModelChange)="onRegistroToggleModel(vehicleToEdit, $event)" name="vehicles-status_systemEdit">
+                        <div class="relative w-11 h-6 bg-gray-200 rounded-full peer dark:bg-gray-600 peer-checked:after:translate-x-full rtl:peer-checked:after:-translate-x-full after:content-[''] after:absolute after:top-[2px] after:start-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all dark:border-gray-500 peer-checked:bg-blue-600"></div>
+                        <span class="ms-3 text-sm font-medium text-gray-900 dark:text-gray-200">{{ labelStatusSystem }} ({{ isRegistroActivo(vehicleToEdit.status_system) ? 'ACTIVO' : 'INACTIVO' }})</span>
+                    </label>
                 </div>
             </div>
             <!-- Modal footer -->
@@ -464,7 +494,7 @@
                     <input [(ngModel)]="externalVehicleToAdd.temp_visit_cel" type="text" name="externalCelNew" id="vehicles-externalCelNew" class="vc-field w-full" placeholder="Número de celular (opcional)..." />
                 </div>
                 <div class="min-w-0 w-full">
-                    <label for="vehicles-externalStatus_validatedNew" class="block mb-2 text-sm font-medium text-gray-900 dark:text-white">Estado <span class="text-red-600">*</span></label>
+                    <label for="vehicles-externalStatus_validatedNew" class="block mb-2 text-sm font-medium text-gray-900 dark:text-white">{{ labelStatusValidated }} <span class="text-red-600">*</span></label>
                     <select [(ngModel)]="externalVehicleToAdd.status_validated" name="externalStatus_validatedNew" id="vehicles-externalStatus_validatedNew" class="vc-field w-full" required>
                         <option *ngFor="let s of status">{{s}}</option>
                     </select>
@@ -472,6 +502,13 @@
                 <div class="min-w-0 w-full" *ngIf="externalVehicleToAdd.status_validated !== 'PERMITIDO'">
                     <label for="vehicles-externalStatus_reasonNew" class="block mb-2 text-sm font-medium text-gray-900 dark:text-white">Motivo</label>
                     <input [(ngModel)]="externalVehicleToAdd.status_reason" type="text" name="externalStatus_reasonNew" id="vehicles-externalStatus_reasonNew" class="vc-field w-full" placeholder="Motivo..." />
+                </div>
+                <div class="min-w-0 w-full flex items-end">
+                    <label class="inline-flex items-center cursor-pointer mb-2">
+                        <input type="checkbox" class="sr-only peer" [ngModel]="isRegistroActivo(externalVehicleToAdd.status_system)" (ngModelChange)="onRegistroToggleModel(externalVehicleToAdd, $event)" name="vehicles-externalStatus_systemNew">
+                        <div class="relative w-11 h-6 bg-gray-200 rounded-full peer dark:bg-gray-600 peer-checked:after:translate-x-full rtl:peer-checked:after:-translate-x-full after:content-[''] after:absolute after:top-[2px] after:start-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all dark:border-gray-500 peer-checked:bg-blue-600"></div>
+                        <span class="ms-3 text-sm font-medium text-gray-900 dark:text-gray-200">{{ labelStatusSystem }} ({{ isRegistroActivo(externalVehicleToAdd.status_system) ? 'ACTIVO' : 'INACTIVO' }})</span>
+                    </label>
                 </div>
                 <div class="min-w-0 w-full md:col-span-2">
                     <p class="mb-2 text-sm font-medium text-gray-900 dark:text-white">
@@ -606,10 +643,17 @@
                     <input [(ngModel)]="externalVehicleToEdit.temp_visit_cel" type="text" name="externalCelEdit" id="vehicles-externalCelEdit" class="vc-field w-full" placeholder="Número de celular (opcional)..." />
                 </div>
                 <div class="min-w-0 w-full">
-                    <label for="vehicles-externalStatus_validatedEdit" class="block mb-2 text-sm font-medium text-gray-900 dark:text-white">Estado <span class="text-red-600">*</span></label>
+                    <label for="vehicles-externalStatus_validatedEdit" class="block mb-2 text-sm font-medium text-gray-900 dark:text-white">{{ labelStatusValidated }} <span class="text-red-600">*</span></label>
                     <select [(ngModel)]="externalVehicleToEdit.status_validated" name="externalStatus_validatedEdit" id="vehicles-externalStatus_validatedEdit" class="vc-field w-full" required>
                         <option *ngFor="let s of status">{{s}}</option>
                     </select>
+                </div>
+                <div class="min-w-0 w-full flex items-end">
+                    <label class="inline-flex items-center cursor-pointer mb-2">
+                        <input type="checkbox" class="sr-only peer" [ngModel]="isRegistroActivo(externalVehicleToEdit.status_system)" (ngModelChange)="onRegistroToggleModel(externalVehicleToEdit, $event)" name="vehicles-externalStatus_systemEdit">
+                        <div class="relative w-11 h-6 bg-gray-200 rounded-full peer dark:bg-gray-600 peer-checked:after:translate-x-full rtl:peer-checked:after:-translate-x-full after:content-[''] after:absolute after:top-[2px] after:start-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all dark:border-gray-500 peer-checked:bg-blue-600"></div>
+                        <span class="ms-3 text-sm font-medium text-gray-900 dark:text-gray-200">{{ labelStatusSystem }} ({{ isRegistroActivo(externalVehicleToEdit.status_system) ? 'ACTIVO' : 'INACTIVO' }})</span>
+                    </label>
                 </div>
                 <div class="min-w-0 w-full" *ngIf="externalVehicleToEdit.status_validated !== 'PERMITIDO'">
                     <label for="vehicles-externalStatus_reasonEdit" class="block mb-2 text-sm font-medium text-gray-900 dark:text-white">Motivo</label>

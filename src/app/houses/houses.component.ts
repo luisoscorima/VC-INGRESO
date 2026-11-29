@@ -7,6 +7,11 @@ import { ToastrService } from 'ngx-toastr';
 import { AuthService } from '../auth.service';
 import { NavPermissionService } from '../nav-permission.service';
 import { ExpandableRowId, isExpandableRowOpen, toggleExpandableRow } from '../shared/expandable-row';
+import {
+  LABEL_STATUS_SYSTEM,
+  isRegistroActivo as checkRegistroActivo,
+  toggleRegistroValue,
+} from '../shared/entity-status';
 
 @Component({
   selector: 'app-houses',
@@ -31,6 +36,7 @@ export class HousesComponent implements OnInit, AfterViewInit{
 
   expandedRowId: ExpandableRowId = null;
   readonly tableColspan = 7;
+  readonly labelStatusSystem = LABEL_STATUS_SYSTEM;
 
   constructor(
     private entranceService: EntranceService,
@@ -57,11 +63,12 @@ export class HousesComponent implements OnInit, AfterViewInit{
   }
 
   newHouse(){
+    this.houseToAdd = new House('', 0, null, 'ACTIVO', 0);
     document.getElementById('new-house-button')?.click();
   }
 
   editHouse(house:House){
-    this.houseToEdit=house;
+    this.houseToEdit = { ...house, status_system: house.status_system || 'ACTIVO' };
     document.getElementById('edit-house-button')?.click();
   }
 
@@ -72,7 +79,7 @@ export class HousesComponent implements OnInit, AfterViewInit{
     return;
     }
 //HASTA AQUÍ
-    this.houseToAdd.status_system = 'ACTIVO';
+    this.houseToAdd.status_system = this.houseToAdd.status_system || 'ACTIVO';
     this.entranceService.addHouse(this.houseToAdd).subscribe({
       next: (res: any) => {
         if (res.success) {
@@ -136,7 +143,7 @@ export class HousesComponent implements OnInit, AfterViewInit{
       Manzana: h.block_house,
       Lote: h.lot,
       Departamento: h.apartment ?? '',
-      Estado: (h.status_system || '').toString().toUpperCase(),
+      [LABEL_STATUS_SYSTEM]: (h.status_system || 'ACTIVO').toString().toUpperCase(),
       'Tipo vivienda': h.house_type ?? '',
       Registrada: this.isOwnerRegistered(h) ? 'Sí' : 'No',
     }));
@@ -235,5 +242,34 @@ export class HousesComponent implements OnInit, AfterViewInit{
   clean(){
     this.houseToAdd = new House('',0,null,'',0);
     this.houseToEdit = new House('',0,null,'',0);
+  }
+
+  isRegistroActivo(value: string | null | undefined): boolean {
+    return checkRegistroActivo(value);
+  }
+
+  onRegistroToggleModel(target: { status_system?: string }, active: boolean): void {
+    target.status_system = active ? 'ACTIVO' : 'INACTIVO';
+  }
+
+  toggleHouseRegistro(h: House): void {
+    if (!this.canManageHousesCrud) return;
+    const prev = h.status_system || 'ACTIVO';
+    const next = toggleRegistroValue(prev);
+    h.status_system = next;
+    this.entranceService.updateHouse(h).subscribe({
+      next: (res: any) => {
+        if (res?.success !== false) {
+          this.toastr.success(`${LABEL_STATUS_SYSTEM}: ${next}`);
+        } else {
+          h.status_system = prev;
+          this.toastr.error('Error al actualizar el estado del registro');
+        }
+      },
+      error: () => {
+        h.status_system = prev;
+        this.toastr.error('Error al actualizar el estado del registro');
+      }
+    });
   }
 }

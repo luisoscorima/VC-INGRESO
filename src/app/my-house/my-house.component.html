@@ -42,7 +42,7 @@
                                 <th scope="col" class="vc-th">Nombre</th>
                                 <th scope="col" class="vc-th">Categoria</th>
                                 <th scope="col" class="vc-th">Número</th>
-                                <th scope="col" class="vc-th">Estado</th>
+                                <th scope="col" class="vc-th">{{ labelStatusValidated }}</th>
                                 <th scope="col" class="vc-th text-right">Acciones</th>
                             </tr>
                         </thead>
@@ -56,7 +56,7 @@
                                 <td class="vc-td uppercase">{{fm.first_name+' '+fm.paternal_surname+' '+fm.maternal_surname}}</td>
                                 <td class="vc-td uppercase">{{fm.property_category || fm.person_type}}</td>
                                 <td class="vc-td uppercase">{{fm.cel_number}}</td>
-                                <td class="vc-td uppercase">{{fm.status_system || fm.status_validated}}</td>
+                                <td class="vc-td uppercase">{{ fm.status_validated || 'PERMITIDO' }}</td>
                                 <td class="vc-td text-right uppercase myhouse-actions-cell">
                                     <button *ngIf="fm.photo_url" type="button" (click)="openViewPhoto(fm, 'Residente: '+fm.first_name+' '+fm.paternal_surname)" class="vc-action-btn vc-action-btn--view" title="Ver foto" aria-label="Ver foto">
                                         <svg fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
@@ -66,6 +66,7 @@
                                     </button>
                                     <button *ngIf="canShowQrForPersonRow(fm)" type="button" (click)="openPersonAccessQr(fm, 'QR ingreso — ' + (fm.first_name||'') + ' ' + (fm.paternal_surname||''))" class="inline-flex items-center justify-center p-1 rounded text-violet-600 hover:bg-violet-100 dark:text-violet-400 dark:hover:bg-violet-900/30" title="QR de ingreso"><mat-icon class="!text-lg !w-5 !h-5">qr_code_2</mat-icon></button>
                                     <button *ngIf="canEditResidentRow(fm)" type="button" (click)="editUser(fm)" class="vc-action-btn vc-action-btn--edit" title="Editar" aria-label="Editar"><svg fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" /></svg></button>
+                                    <button *ngIf="canEditResidentRow(fm)" type="button" (click)="archivePerson(fm)" class="vc-action-btn vc-action-btn--warn" title="Dar de baja" aria-label="Dar de baja"><mat-icon class="!text-lg !w-5 !h-5">archive</mat-icon></button>
                                 </td>
                             </tr>
                             <tr *ngIf="myResidents.length === 0"><td colspan="7" class="px-6 py-4 text-center text-gray-500 dark:text-gray-400">No hay residentes registrados</td></tr>
@@ -86,7 +87,7 @@
                                 <th scope="col" class="vc-th">Documento</th>
                                 <th scope="col" class="vc-th">Nombre</th>
                                 <th scope="col" class="vc-th">Celular</th>
-                                <th scope="col" class="vc-th">Estado</th>
+                                <th scope="col" class="vc-th">{{ labelStatusValidated }}</th>
                                 <th scope="col" class="vc-th text-right">Acciones</th>
                             </tr>
                         </thead>
@@ -99,7 +100,7 @@
                                 <td class="vc-td font-medium whitespace-nowrap">{{ t?.doc_number }}</td>
                                 <td class="vc-td">{{ t?.first_name }} {{ t?.paternal_surname }} {{ t?.maternal_surname }}</td>
                                 <td class="vc-td">{{ t?.cel_number }}</td>
-                                <td class="vc-td">{{ t?.status_system || t?.status_validated }}</td>
+                                <td class="vc-td uppercase">{{ t?.status_validated || 'PERMITIDO' }}</td>
                                 <td class="vc-td text-right myhouse-actions-cell">
                                     <button *ngIf="t.photo_url" type="button" (click)="openViewPhoto(t, 'Inquilino: '+t.first_name+' '+t.paternal_surname)" class="vc-action-btn vc-action-btn--view" title="Ver foto" aria-label="Ver foto">
                                         <svg fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
@@ -109,6 +110,7 @@
                                     </button>
                                     <button *ngIf="canShowQrForPersonRow(t)" type="button" (click)="openPersonAccessQr(t, 'QR ingreso — ' + (t.first_name||'') + ' ' + (t.paternal_surname||''))" class="inline-flex items-center justify-center p-1 rounded text-violet-600 hover:bg-violet-100 dark:text-violet-400 dark:hover:bg-violet-900/30" title="QR de ingreso"><mat-icon class="!text-lg !w-5 !h-5">qr_code_2</mat-icon></button>
                                     <button type="button" (click)="editUser(t)" class="vc-action-btn vc-action-btn--edit" title="Editar" aria-label="Editar"><svg fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" /></svg></button>
+                                    <button type="button" (click)="archivePerson(t)" class="vc-action-btn vc-action-btn--warn" title="Dar de baja" aria-label="Dar de baja"><mat-icon class="!text-lg !w-5 !h-5">archive</mat-icon></button>
                                 </td>
                             </tr>
                             <tr *ngIf="myTenants.length === 0"><td colspan="6" class="px-6 py-4 text-center text-gray-500 dark:text-gray-400">No hay inquilinos registrados</td></tr>
@@ -129,7 +131,7 @@
                                 <th scope="col" class="vc-th">Nombre</th>
                                 <th scope="col" class="vc-th">Especie</th>
                                 <th scope="col" class="vc-th">Raza</th>
-                                <th scope="col" class="vc-th">Estado</th>
+                                <th scope="col" class="vc-th">{{ labelStatusValidated }}</th>
                                 <th scope="col" class="vc-th text-right">Acciones</th>
                             </tr>
                         </thead>
@@ -142,7 +144,7 @@
                                 <td class="vc-td font-medium">{{ pt?.name }}</td>
                                 <td class="vc-td">{{ pt?.species }}</td>
                                 <td class="vc-td">{{ pt?.breed || '-' }}</td>
-                                <td class="vc-td uppercase">{{ pt?.status_validated }}</td>
+                                <td class="vc-td uppercase">{{ pt?.status_validated || 'PERMITIDO' }}</td>
                                 <td class="vc-td text-right myhouse-actions-cell">
                                     <button *ngIf="canTenantEditPet(pt)" type="button" class="vc-action-btn vc-action-btn--upload" [attr.title]="isTablePhotoBusy('pet', myPets.indexOf(pt)) ? 'Cargando...' : 'Subir foto'" [disabled]="isTablePhotoBusy('pet', myPets.indexOf(pt))" (click)="openTablePhotoPicker('pet', myPets.indexOf(pt))" aria-label="Subir foto">
                                         <svg *ngIf="!isTablePhotoBusy('pet', myPets.indexOf(pt))" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
@@ -161,6 +163,7 @@
                                         </svg>
                                     </button>
                                     <button *ngIf="canTenantEditPet(pt)" type="button" (click)="editPet(pt)" class="vc-action-btn vc-action-btn--edit" title="Editar" aria-label="Editar"><svg fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" /></svg></button>
+                                    <button *ngIf="canTenantEditPet(pt)" type="button" (click)="archivePet(pt)" class="vc-action-btn vc-action-btn--warn" title="Dar de baja" aria-label="Dar de baja"><mat-icon class="!text-lg !w-5 !h-5">archive</mat-icon></button>
                                 </td>
                             </tr>
                             <tr *ngIf="myPets.length === 0"><td colspan="6" class="px-6 py-4 text-center text-gray-500 dark:text-gray-400">No hay mascotas registradas</td></tr>
@@ -182,7 +185,7 @@
                                 <th scope="col" class="vc-th">Tipo</th>
                                 <th scope="col" class="vc-th">Placa</th>
                                 <th scope="col" class="vc-th">Categoria</th>
-                                <th scope="col" class="vc-th">Estado</th>
+                                <th scope="col" class="vc-th">{{ labelStatusValidated }}</th>
                                 <th scope="col" class="vc-th text-right">Acciones</th>
                             </tr>
                         </thead>
@@ -195,7 +198,7 @@
                                 <th scope="row" class="vc-td uppercase font-medium whitespace-nowrap">{{vh?.type_vehicle}}</th>
                                 <td class="vc-td uppercase">{{ (vh?.license_plate || '').trim() ? vh?.license_plate : '—' }}</td>
                                 <td class="vc-td uppercase">{{vh?.category_entry}}</td>
-                                <td class="vc-td uppercase">{{ vh?.status_system || vh?.status_validated }}</td>
+                                <td class="vc-td uppercase">{{ vh?.status_validated || 'PERMITIDO' }}</td>
                                 <td class="vc-td text-right uppercase myhouse-actions-cell">
                                     <button *ngIf="canTenantEditVehicle(vh)" type="button" class="vc-action-btn vc-action-btn--upload" [attr.title]="isTablePhotoBusy('vehicle', myVehicles.indexOf(vh)) ? 'Cargando...' : 'Subir foto'" [disabled]="isTablePhotoBusy('vehicle', myVehicles.indexOf(vh))" (click)="openTablePhotoPicker('vehicle', myVehicles.indexOf(vh))" aria-label="Subir foto">
                                         <svg *ngIf="!isTablePhotoBusy('vehicle', myVehicles.indexOf(vh))" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
@@ -215,6 +218,7 @@
                                     </button>
                                     <button *ngIf="canShowQrForVehicleRow(vh)" type="button" (click)="openVehicleAccessQr(vh)" class="inline-flex items-center justify-center p-1 rounded text-violet-600 hover:bg-violet-100 dark:text-violet-400 dark:hover:bg-violet-900/30" title="QR de ingreso (placa)"><mat-icon class="!text-lg !w-5 !h-5">qr_code_2</mat-icon></button>
                                     <button *ngIf="canTenantEditVehicle(vh)" type="button" (click)="editVehicle(vh)" class="vc-action-btn vc-action-btn--edit" title="Editar" aria-label="Editar"><svg fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" /></svg></button>
+                                    <button *ngIf="canTenantEditVehicle(vh)" type="button" (click)="archiveVehicle(vh)" class="vc-action-btn vc-action-btn--warn" title="Dar de baja" aria-label="Dar de baja"><mat-icon class="!text-lg !w-5 !h-5">archive</mat-icon></button>
                                 </td>
                             </tr>
                             <tr *ngIf="myVehicles.length === 0"><td colspan="6" class="px-6 py-4 text-center text-gray-500 dark:text-gray-400">No hay vehículos registrados</td></tr>
@@ -235,7 +239,7 @@
                                 <th scope="col" class="vc-th">DNI</th>
                                 <th scope="col" class="vc-th">Nombre</th>
                                 <th scope="col" class="vc-th">Categoria</th>
-                                <th scope="col" class="vc-th">Estado</th>
+                                <th scope="col" class="vc-th">{{ labelStatusValidated }}</th>
                                 <th scope="col" class="vc-th text-right">Acciones</th>
                             </tr>
                         </thead>
@@ -244,10 +248,11 @@
                                 <th scope="row" class="vc-td uppercase font-medium whitespace-nowrap">{{mv?.doc_number}}</th>
                                 <td class="vc-td uppercase">{{mv?.first_name}} {{mv?.paternal_surname}} {{mv?.maternal_surname}}</td>
                                 <td class="vc-td uppercase">{{mv?.property_category || mv?.person_type}}</td>
-                                <td class="vc-td uppercase">{{mv?.status_system || mv?.status_validated}}</td>
+                                <td class="vc-td uppercase">{{ mv?.status_validated || 'PERMITIDO' }}</td>
                                 <td class="vc-td text-right uppercase">
                                     <button *ngIf="canShowQrForPersonRow(mv)" type="button" (click)="openPersonAccessQr(mv, 'QR ingreso — visita ' + (mv.first_name||'') + ' ' + (mv.paternal_surname||''))" class="inline-flex items-center justify-center p-1 rounded text-violet-600 hover:bg-violet-100 dark:text-violet-400 dark:hover:bg-violet-900/30" title="QR de ingreso"><mat-icon class="!text-lg !w-5 !h-5">qr_code_2</mat-icon></button>
                                     <button type="button" (click)="editVisit(mv)" class="vc-action-btn vc-action-btn--edit" title="Editar" aria-label="Editar"><svg fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" /></svg></button>
+                                    <button type="button" (click)="archivePerson(mv)" class="vc-action-btn vc-action-btn--warn" title="Dar de baja" aria-label="Dar de baja"><mat-icon class="!text-lg !w-5 !h-5">archive</mat-icon></button>
                                 </td>
                             </tr>
                             <tr *ngIf="myVisits.length === 0"><td colspan="5" class="px-6 py-4 text-center text-gray-500 dark:text-gray-400">No hay visitas registradas</td></tr>
@@ -274,7 +279,7 @@
                                 <th scope="col" class="vc-th">Empresa/Negocio</th>
                                 <th scope="col" class="vc-th">Celular</th>
                                 <th scope="col" class="vc-th">Vigente hasta</th>
-                                <th scope="col" class="vc-th">Estado</th>
+                                <th scope="col" class="vc-th">{{ labelStatusValidated }}</th>
                                 <th scope="col" class="vc-th text-right">Acciones</th>
                             </tr>
                         </thead>
@@ -291,12 +296,13 @@
                                 <td class="vc-td uppercase">{{ev.temp_visit_company}}</td>
                                 <td class="vc-td uppercase">{{ev.temp_visit_cel}}</td>
                                 <td class="vc-td">{{ formatExternalValidUntil(ev) }}</td>
-                                <td class="vc-td uppercase">{{ev.status_validated || ev.status_system}}</td>
+                                <td class="vc-td uppercase">{{ ev.status_validated || 'PERMITIDO' }}</td>
                                 <td class="vc-td text-right uppercase myhouse-actions-cell">
                                     <button *ngIf="ev.photo_url" type="button" (click)="openViewPhoto(ev, 'Visita externa: ' + (ev.temp_visit_plate || ev.temp_visit_name || ''))" class="vc-action-btn vc-action-btn--view" title="Ver foto" aria-label="Ver foto">
                                       <svg fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" /><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" /></svg>
                                     </button>
                                     <button type="button" (click)="editExternalVehicle(ev)" class="vc-action-btn vc-action-btn--edit" title="Editar" aria-label="Editar"><svg fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" /></svg></button>
+                                    <button type="button" (click)="archiveExternalVehicle(ev)" class="vc-action-btn vc-action-btn--warn" title="Dar de baja" aria-label="Dar de baja"><mat-icon class="!text-lg !w-5 !h-5">archive</mat-icon></button>
                                 </td>
                             </tr>
                             <tr *ngIf="externalVehicles.length === 0"><td colspan="10" class="px-6 py-4 text-center text-gray-500 dark:text-gray-400">No hay visitas externas activas</td></tr>
@@ -397,7 +403,7 @@
                     </select>
                 </div>
                 <div class="col-span-1 mb-2 mx-1">
-                    <label for="myhouse-status_validatedNew" class="block mb-2 text-sm font-medium text-gray-900 dark:text-white">Estado de validación</label>
+                    <label for="myhouse-status_validatedNew" class="block mb-2 text-sm font-medium text-gray-900 dark:text-white">{{ labelStatusValidated }}</label>
                     <!-- <input [(ngModel)]="userToAdd.house_id" type="text" name="houseIdNew" id="myhouse-houseIdNew" class="vc-field w-full" placeholder="Domicilio..." required /> -->
                     <select [(ngModel)]="userToAdd.status_validated" name="status_validatedNew" id="myhouse-status_validatedNew" class="vc-field w-full" placeholder="Estado..." required>
                         <option *ngFor="let s of status_validated" [ngValue]="s">{{s}}</option>
@@ -522,7 +528,7 @@
                     </select>
                 </div>
                 <div class="col-span-1 mb-2 mx-1">
-                    <label for="myhouse-status_validatedEdit" class="block mb-2 text-sm font-medium text-gray-900 dark:text-white">Estado de validación</label>
+                    <label for="myhouse-status_validatedEdit" class="block mb-2 text-sm font-medium text-gray-900 dark:text-white">{{ labelStatusValidated }}</label>
                     <select [(ngModel)]="userToEdit.status_validated" name="status_validatedEdit" id="myhouse-status_validatedEdit" class="vc-field w-full" placeholder="Estado..." required>
                         <option *ngFor="let s of status_validated" [ngValue]="s">{{s}}</option>
                     </select>
@@ -648,7 +654,7 @@
                     </select>
                 </div>
                 <div class="col-span-1 mb-2 mx-1">
-                    <label for="myhouse-status_validatedNew" class="block mb-2 text-sm font-medium text-gray-900 dark:text-white">Estado de validación</label>
+                    <label for="myhouse-status_validatedNew" class="block mb-2 text-sm font-medium text-gray-900 dark:text-white">{{ labelStatusValidated }}</label>
                     <!-- <input [(ngModel)]="userToAdd.house_id" type="text" name="houseIdNew" id="myhouse-houseIdNew" class="vc-field w-full" placeholder="Domicilio..." required /> -->
                     <select [(ngModel)]="userToAdd.status_validated" name="status_validatedNew" id="myhouse-status_validatedNew" class="vc-field w-full" placeholder="Estado..." required>
                         <option *ngFor="let s of status_validated" [ngValue]="s">{{s}}</option>
@@ -747,7 +753,7 @@
                     </select>
                 </div>
                 <div class="col-span-1 mb-2 mx-1">
-                    <label for="myhouse-status_validatedEdit" class="block mb-2 text-sm font-medium text-gray-900 dark:text-white">Estado de validación</label>
+                    <label for="myhouse-status_validatedEdit" class="block mb-2 text-sm font-medium text-gray-900 dark:text-white">{{ labelStatusValidated }}</label>
                     <select [(ngModel)]="userToEdit.status_validated" name="status_validatedEdit" id="myhouse-status_validatedEdit" class="vc-field w-full" placeholder="Estado..." required>
                         <option *ngFor="let s of status_validated" [ngValue]="s">{{s}}</option>
                     </select>
@@ -841,7 +847,7 @@
                     </select>
                 </div>
                 <div class="col-span-1 mb-2 mx-1">
-                    <label for="myhouse-status_validatedNew" class="block mb-2 text-sm font-medium text-gray-900 dark:text-white">Estado</label>
+                    <label for="myhouse-status_validatedNew" class="block mb-2 text-sm font-medium text-gray-900 dark:text-white">{{ labelStatusValidated }}</label>
                     <select [(ngModel)]="vehicleToAdd.status_validated" name="status_validatedNew" id="myhouse-status_validatedNew" class="vc-field w-full" placeholder="Estado..." required>
                         <option *ngFor="let s of status_validated">{{s}}</option>
                     </select>
@@ -925,7 +931,7 @@
                     </select>
                 </div>
                 <div class="col-span-1 mb-2 mx-1">
-                    <label for="myhouse-status_validatedEdit" class="block mb-2 text-sm font-medium text-gray-900 dark:text-white">Estado</label>
+                    <label for="myhouse-status_validatedEdit" class="block mb-2 text-sm font-medium text-gray-900 dark:text-white">{{ labelStatusValidated }}</label>
                     <select [(ngModel)]="vehicleToEdit.status_validated" name="status_validatedEdit" id="myhouse-status_validatedEdit" class="vc-field w-full" placeholder="Estado..." required>
                         <option *ngFor="let s of status_validated">{{s}}</option>
                     </select>
@@ -1021,7 +1027,7 @@
                     <input [(ngModel)]="externalVehicleToAdd.temp_visit_cel" type="text" name="externalCelNew" id="myhouse-externalCelNew" class="vc-field w-full" placeholder="Número de celular (opcional)..." />
                 </div>
                 <div class="col-span-1 mb-2 mx-1">
-                    <label for="myhouse-externalStatus_validatedNew" class="block mb-2 text-sm font-medium text-gray-900 dark:text-white">Estado <span class="text-red-600">*</span></label>
+                    <label for="myhouse-externalStatus_validatedNew" class="block mb-2 text-sm font-medium text-gray-900 dark:text-white">{{ labelStatusValidated }} <span class="text-red-600">*</span></label>
                     <select [(ngModel)]="externalVehicleToAdd.status_validated" name="externalStatus_validatedNew" id="myhouse-externalStatus_validatedNew" class="vc-field w-full" required>
                         <option *ngFor="let s of status_validated">{{s}}</option>
                     </select>
@@ -1139,7 +1145,7 @@
                     <input [(ngModel)]="externalVehicleToEdit.temp_visit_cel" type="text" name="externalCelEdit" id="myhouse-externalCelEdit" class="vc-field w-full" placeholder="Número de celular (opcional)..." />
                 </div>
                 <div class="col-span-1 mb-2 mx-1">
-                    <label for="myhouse-externalStatus_validatedEdit" class="block mb-2 text-sm font-medium text-gray-900 dark:text-white">Estado <span class="text-red-600">*</span></label>
+                    <label for="myhouse-externalStatus_validatedEdit" class="block mb-2 text-sm font-medium text-gray-900 dark:text-white">{{ labelStatusValidated }} <span class="text-red-600">*</span></label>
                     <select [(ngModel)]="externalVehicleToEdit.status_validated" name="externalStatus_validatedEdit" id="myhouse-externalStatus_validatedEdit" class="vc-field w-full" required>
                         <option *ngFor="let s of status_validated">{{s}}</option>
                     </select>
@@ -1246,7 +1252,7 @@
                     />
                 </div>
                 <div>
-                    <label for="myhouse-petStatusNew" class="block mb-2 text-sm font-medium text-gray-900 dark:text-white">Estado</label>
+                    <label for="myhouse-petStatusNew" class="block mb-2 text-sm font-medium text-gray-900 dark:text-white">{{ labelStatusValidated }}</label>
                     <select [(ngModel)]="petToAdd.status_validated" name="petStatusNew" id="myhouse-petStatusNew" class="bg-gray-50 border border-gray-300 text-gray-900 text-sm rounded-lg focus:ring-blue-500 focus:border-blue-500 block w-full p-2.5 dark:bg-gray-700 dark:border-gray-600 dark:text-white">
                         <option *ngFor="let st of petStatusList" [ngValue]="st">{{ st }}</option>
                     </select>
@@ -1349,7 +1355,7 @@
                     <input [(ngModel)]="petToEdit.age_years" type="number" name="petAgeEdit" id="myhouse-petAgeEdit" min="0" class="bg-gray-50 border border-gray-300 text-gray-900 text-sm rounded-lg focus:ring-blue-500 focus:border-blue-500 block w-full p-2.5 dark:bg-gray-700 dark:border-gray-600 dark:text-white" placeholder="Edad (opcional)" />
                 </div>
                 <div>
-                    <label for="myhouse-petStatusEdit" class="block mb-2 text-sm font-medium text-gray-900 dark:text-white">Estado</label>
+                    <label for="myhouse-petStatusEdit" class="block mb-2 text-sm font-medium text-gray-900 dark:text-white">{{ labelStatusValidated }}</label>
                     <select [(ngModel)]="petToEdit.status_validated" name="petStatusEdit" id="myhouse-petStatusEdit" class="bg-gray-50 border border-gray-300 text-gray-900 text-sm rounded-lg focus:ring-blue-500 focus:border-blue-500 block w-full p-2.5 dark:bg-gray-700 dark:border-gray-600 dark:text-white">
                         <option *ngFor="let st of petStatusList" [ngValue]="st">{{ st }}</option>
                     </select>

@@ -41,7 +41,7 @@
                         <th scope="col" class="vc-th">Manzana</th>
                         <th scope="col" class="vc-th">Lote</th>
                         <th scope="col" class="vc-th">Departamento</th>
-                        <th scope="col" class="vc-th">Estado</th>
+                        <th scope="col" class="vc-th">{{ labelStatusSystem }}</th>
                         <th scope="col" class="vc-th text-center">Registrada</th>
                         <th scope="col" class="vc-th text-right">
                             Acciones
@@ -50,11 +50,17 @@
                     </tr>
                 </thead>
                 <tbody>
-                    <tr *ngFor="let h of paginatedHouses" class="vc-tbody-row bg-white dark:bg-gray-900/40">
+                    <tr *ngFor="let h of paginatedHouses" class="vc-tbody-row bg-white dark:bg-gray-900/40" [class.opacity-60]="!isRegistroActivo(h.status_system)">
                         <th scope="row" class="vc-td font-medium">{{h.block_house}}</th>
                         <td class="vc-td">{{h.lot}}</td>
                         <td class="vc-td">{{h.apartment || '—'}}</td>
-                        <td class="vc-td">{{h.status_system.toUpperCase()}}</td>
+                        <td class="vc-td">
+                            <label class="inline-flex items-center cursor-pointer" [class.opacity-50]="!canManageHousesCrud" [class.pointer-events-none]="!canManageHousesCrud">
+                                <input type="checkbox" class="sr-only peer" [checked]="isRegistroActivo(h.status_system)" (change)="toggleHouseRegistro(h)" [disabled]="!canManageHousesCrud">
+                                <div class="relative w-11 h-6 bg-gray-200 rounded-full peer dark:bg-gray-600 peer-checked:after:translate-x-full rtl:peer-checked:after:-translate-x-full after:content-[''] after:absolute after:top-[2px] after:start-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all dark:border-gray-500 peer-checked:bg-blue-600"></div>
+                                <span class="ms-2 text-xs font-medium text-gray-700 dark:text-gray-300">{{ isRegistroActivo(h.status_system) ? 'ACTIVO' : 'INACTIVO' }}</span>
+                            </label>
+                        </td>
                         <td class="vc-td text-center align-middle">
                             <span *ngIf="isOwnerRegistered(h)" class="inline-flex text-green-600 dark:text-green-400" title="Tiene propietario registrado" aria-label="Sí, registrada">
                                 <svg class="w-6 h-6 mx-auto" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
@@ -132,7 +138,13 @@
                     <label for="apartmentNew" class="block mb-2 text-sm font-medium text-gray-900 dark:text-white">Departamento</label>
                     <input [(ngModel)]="houseToAdd.apartment" type="text" name="apartmentNew" id="apartmentNew" class="vc-field w-full" placeholder="Ingresa el departamento..." required />
                 </div>
-                
+                <div>
+                    <label class="inline-flex items-center cursor-pointer">
+                        <input type="checkbox" class="sr-only peer" [ngModel]="isRegistroActivo(houseToAdd.status_system)" (ngModelChange)="onRegistroToggleModel(houseToAdd, $event)" name="houseStatusSystemNew">
+                        <div class="relative w-11 h-6 bg-gray-200 rounded-full peer dark:bg-gray-600 peer-checked:after:translate-x-full rtl:peer-checked:after:-translate-x-full after:content-[''] after:absolute after:top-[2px] after:start-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all dark:border-gray-500 peer-checked:bg-blue-600"></div>
+                        <span class="ms-3 text-sm font-medium text-gray-900 dark:text-gray-200">{{ labelStatusSystem }} ({{ isRegistroActivo(houseToAdd.status_system) ? 'ACTIVO' : 'INACTIVO' }})</span>
+                    </label>
+                </div>
             </div>
             <!-- Modal footer -->
             <div class="vc-modal-footer">
@@ -182,6 +194,13 @@
                 <div>
                     <label for="apartmentEdit" class="block mb-2 text-sm font-medium text-gray-900 dark:text-white">Departamento</label>
                     <input [(ngModel)]="houseToEdit.apartment" type="text" name="apartmentEdit" id="apartmentEdit" class="vc-field w-full" placeholder="Ingresa el departamento..." required />
+                </div>
+                <div>
+                    <label class="inline-flex items-center cursor-pointer">
+                        <input type="checkbox" class="sr-only peer" [ngModel]="isRegistroActivo(houseToEdit.status_system)" (ngModelChange)="onRegistroToggleModel(houseToEdit, $event)" name="houseStatusSystemEdit">
+                        <div class="relative w-11 h-6 bg-gray-200 rounded-full peer dark:bg-gray-600 peer-checked:after:translate-x-full rtl:peer-checked:after:-translate-x-full after:content-[''] after:absolute after:top-[2px] after:start-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all dark:border-gray-500 peer-checked:bg-blue-600"></div>
+                        <span class="ms-3 text-sm font-medium text-gray-900 dark:text-gray-200">{{ labelStatusSystem }} ({{ isRegistroActivo(houseToEdit.status_system) ? 'ACTIVO' : 'INACTIVO' }})</span>
+                    </label>
                 </div>
             </div>
             <!-- Modal footer -->

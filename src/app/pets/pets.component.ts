@@ -11,6 +11,13 @@ import { House } from '../house';
 import { AuthService } from '../auth.service';
 import { NavPermissionService } from '../nav-permission.service';
 import { ExpandableRowId, isExpandableRowOpen, toggleExpandableRow } from '../shared/expandable-row';
+import {
+  LABEL_STATUS_SYSTEM,
+  LABEL_STATUS_VALIDATED,
+  STATUS_VALIDATED,
+  isRegistroActivo as checkRegistroActivo,
+  toggleRegistroValue,
+} from '../shared/entity-status';
 
 @Component({
   selector: 'app-pets',
@@ -27,8 +34,11 @@ export class PetsComponent implements OnInit, AfterViewInit {
   viewPhotoUrl: string | null = null;
   viewPhotoTitle = '';
 
-  petToAdd: Partial<Pet> = { status_validated: 'PERMITIDO' };
+  petToAdd: Partial<Pet> = { status_validated: 'PERMITIDO', status_system: 'ACTIVO' };
   petToEdit: Pet | null = null;
+  statusValidatedOptions = [...STATUS_VALIDATED];
+  readonly labelStatusValidated = LABEL_STATUS_VALIDATED;
+  readonly labelStatusSystem = LABEL_STATUS_SYSTEM;
   
   searchTerm: string = '';
   selectedBlock: string = '';
@@ -38,7 +48,7 @@ export class PetsComponent implements OnInit, AfterViewInit {
   pageSizeOptions: number[] = [10, 25, 50, 100];
 
   expandedRowId: ExpandableRowId = null;
-  readonly tableColspan = 9;
+  readonly tableColspan = 10;
 
   constructor(
     private api: ApiService,
@@ -111,15 +121,38 @@ export class PetsComponent implements OnInit, AfterViewInit {
       breed: '', 
       color: '',
       house_id: 0,
-      status_validated: 'PERMITIDO'
+      status_validated: 'PERMITIDO',
+      status_system: 'ACTIVO'
     };
     document.getElementById('pets-new-pet-button')?.click();
   }
 
   editPet(pet: Pet): void {
     initFlowbite();
-    this.petToEdit = { ...pet };
+    this.petToEdit = { ...pet, status_system: pet.status_system || 'ACTIVO' };
     document.getElementById('pets-edit-pet-button')?.click();
+  }
+
+  isRegistroActivo(value: string | null | undefined): boolean {
+    return checkRegistroActivo(value);
+  }
+
+  onRegistroToggleModel(target: { status_system?: string }, active: boolean): void {
+    target.status_system = active ? 'ACTIVO' : 'INACTIVO';
+  }
+
+  togglePetRegistro(p: Pet): void {
+    if (!this.canManagePetsCrud || !p.id) return;
+    const prev = p.status_system || 'ACTIVO';
+    const next = toggleRegistroValue(prev);
+    p.status_system = next;
+    this.petsService.updatePet(p.id, { ...p, status_system: next }).subscribe({
+      next: () => this.toastr.success(`${LABEL_STATUS_SYSTEM}: ${next}`),
+      error: () => {
+        p.status_system = prev;
+        this.toastr.error('Error al actualizar el estado del registro');
+      }
+    });
   }
 
   get filteredPets(): Pet[] {
@@ -295,7 +328,7 @@ export class PetsComponent implements OnInit, AfterViewInit {
   }
 
   clean(): void {
-    this.petToAdd = { status_validated: 'PERMITIDO' };
+    this.petToAdd = { status_validated: 'PERMITIDO', status_system: 'ACTIVO' };
     this.petToEdit = null;
   }
 }

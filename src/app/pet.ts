@@ -18,6 +18,7 @@ export interface Pet {
   photo_url?: string;
   status_validated: 'PERMITIDO' | 'OBSERVADO' | 'DENEGADO';
   status_reason?: string;
+  status_system?: 'ACTIVO' | 'INACTIVO';
   microchip_id?: string;
   created_at?: string;
   updated_at?: string;
@@ -33,11 +34,5 @@ export const PET_SPECIES = [
   { value: 'OTRO', label: 'Otro' }
 ];
 
-/**
- * Estados de validación
- */
-export const PET_STATUS = [
-  { value: 'PERMITIDO', label: 'Permitido', color: 'green' },
-  { value: 'OBSERVADO', label: 'Observado', color: 'orange' },
-  { value: 'DENEGADO', label: 'Denegado', color: 'red' }
-];
+/** @deprecated Prefer STATUS_VALIDATED_OPTIONS from shared/entity-status */
+export { STATUS_VALIDATED_OPTIONS as PET_STATUS } from './shared/entity-status';

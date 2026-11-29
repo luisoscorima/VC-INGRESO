@@ -30,7 +30,8 @@
                         <th scope="col" class="vc-th">Raza</th>
                         <th scope="col" class="vc-th">Casa</th>
                         <th scope="col" class="vc-th">Propietario</th>
-                        <th scope="col" class="vc-th">Estado</th>
+                        <th scope="col" class="vc-th">{{ labelStatusValidated }}</th>
+                        <th scope="col" class="vc-th">{{ labelStatusSystem }}</th>
                         <th scope="col" class="vc-th text-right">
                             Acciones
                             <span class="sr-only">Editar</span>
@@ -38,7 +39,7 @@
                     </tr>
                 </thead>
                 <tbody>
-                    <tr *ngFor="let p of paginatedPets" class="vc-tbody-row bg-white dark:bg-gray-900/40">
+                    <tr *ngFor="let p of paginatedPets" class="vc-tbody-row bg-white dark:bg-gray-900/40" [class.opacity-60]="!isRegistroActivo(p.status_system)">
                         <td class="vc-td">
                             <div *ngIf="p.photo_url" class="w-10 h-10 rounded-full overflow-hidden">
                                 <img [src]="getPhotoUrl(p.photo_url)" alt="Foto" class="w-full h-full object-cover">
@@ -54,7 +55,14 @@
                         <td class="vc-td uppercase">{{p.breed || '-'}}</td>
                         <td class="vc-td uppercase">{{ getHouseDisplay(p) }}</td>
                         <td class="vc-td uppercase">{{ getOwnerName(p.owner_id) }}</td>
-                        <td class="vc-td uppercase">{{p.status_validated}}</td>
+                        <td class="vc-td uppercase">{{ p.status_validated || 'PERMITIDO' }}</td>
+                        <td class="vc-td">
+                            <label class="inline-flex items-center cursor-pointer" [class.opacity-50]="!canManagePetsCrud" [class.pointer-events-none]="!canManagePetsCrud">
+                                <input type="checkbox" class="sr-only peer" [checked]="isRegistroActivo(p.status_system)" (change)="togglePetRegistro(p)" [disabled]="!canManagePetsCrud">
+                                <div class="relative w-11 h-6 bg-gray-200 rounded-full peer dark:bg-gray-600 peer-checked:after:translate-x-full rtl:peer-checked:after:-translate-x-full after:content-[''] after:absolute after:top-[2px] after:start-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all dark:border-gray-500 peer-checked:bg-blue-600"></div>
+                                <span class="ms-2 text-xs font-medium text-gray-700 dark:text-gray-300">{{ isRegistroActivo(p.status_system) ? 'ACTIVO' : 'INACTIVO' }}</span>
+                            </label>
+                        </td>
                         <td class="vc-td text-right">
                             <div class="inline-flex flex-wrap justify-end gap-1">
                             <button *ngIf="p.photo_url" type="button" (click)="openViewPhoto(p)" class="vc-action-btn vc-action-btn--view" title="Ver foto" aria-label="Ver foto">
@@ -148,12 +156,17 @@
                     </select>
                 </div>
                 <div class="col-span-1 mb-2 mx-1">
-                    <label for="pets-statusNew" class="block mb-2 text-sm font-medium text-gray-900 dark:text-white">Estado</label>
+                    <label for="pets-statusNew" class="block mb-2 text-sm font-medium text-gray-900 dark:text-white">{{ labelStatusValidated }}</label>
                     <select [(ngModel)]="petToAdd.status_validated" name="statusNew" id="pets-statusNew" class="vc-field w-full" required>
-                        <option value="PERMITIDO">Permitido</option>
-                        <option value="DENEGADO">Denegado</option>
-                        <option value="OBSERVADO">Observado</option>
+                        <option *ngFor="let s of statusValidatedOptions" [ngValue]="s">{{ s }}</option>
                     </select>
+                </div>
+                <div class="col-span-1 mb-2 mx-1 flex items-end">
+                    <label class="inline-flex items-center cursor-pointer mb-2">
+                        <input type="checkbox" class="sr-only peer" [ngModel]="isRegistroActivo(petToAdd.status_system)" (ngModelChange)="onRegistroToggleModel(petToAdd, $event)" name="pets-statusSystemNew">
+                        <div class="relative w-11 h-6 bg-gray-200 rounded-full peer dark:bg-gray-600 peer-checked:after:translate-x-full rtl:peer-checked:after:-translate-x-full after:content-[''] after:absolute after:top-[2px] after:start-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all dark:border-gray-500 peer-checked:bg-blue-600"></div>
+                        <span class="ms-3 text-sm font-medium text-gray-900 dark:text-gray-200">{{ labelStatusSystem }} ({{ isRegistroActivo(petToAdd.status_system) ? 'ACTIVO' : 'INACTIVO' }})</span>
+                    </label>
                 </div>
             </div>
             <!-- Modal footer -->
@@ -220,12 +233,17 @@
                     </select>
                 </div>
                 <div class="col-span-1 mb-2 mx-1">
-                    <label for="pets-statusEdit" class="block mb-2 text-sm font-medium text-gray-900 dark:text-white">Estado</label>
+                    <label for="pets-statusEdit" class="block mb-2 text-sm font-medium text-gray-900 dark:text-white">{{ labelStatusValidated }}</label>
                     <select [(ngModel)]="petToEdit.status_validated" name="statusEdit" id="pets-statusEdit" class="vc-field w-full" required>
-                        <option value="PERMITIDO">Permitido</option>
-                        <option value="DENEGADO">Denegado</option>
-                        <option value="OBSERVADO">Observado</option>
+                        <option *ngFor="let s of statusValidatedOptions" [ngValue]="s">{{ s }}</option>
                     </select>
+                </div>
+                <div class="col-span-1 mb-2 mx-1 flex items-end">
+                    <label class="inline-flex items-center cursor-pointer mb-2">
+                        <input type="checkbox" class="sr-only peer" [ngModel]="isRegistroActivo(petToEdit.status_system)" (ngModelChange)="onRegistroToggleModel(petToEdit, $event)" name="pets-statusSystemEdit">
+                        <div class="relative w-11 h-6 bg-gray-200 rounded-full peer dark:bg-gray-600 peer-checked:after:translate-x-full rtl:peer-checked:after:-translate-x-full after:content-[''] after:absolute after:top-[2px] after:start-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all dark:border-gray-500 peer-checked:bg-blue-600"></div>
+                        <span class="ms-3 text-sm font-medium text-gray-900 dark:text-gray-200">{{ labelStatusSystem }} ({{ isRegistroActivo(petToEdit.status_system) ? 'ACTIVO' : 'INACTIVO' }})</span>
+                    </label>
                 </div>
             </div>
             <!-- Modal footer -->

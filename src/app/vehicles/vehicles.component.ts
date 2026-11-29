@@ -29,6 +29,13 @@ import {
 } from '../shared/identity-document';
 import { compressImageFile, MOBILE_PHOTO_COMPRESS } from '../shared/compress-image';
 import { UsersService } from '../users.service';
+import {
+  LABEL_STATUS_SYSTEM,
+  LABEL_STATUS_VALIDATED,
+  STATUS_VALIDATED,
+  isRegistroActivo as checkRegistroActivo,
+  toggleRegistroValue,
+} from '../shared/entity-status';
 
 type VehiclesPageSection = 'residents' | 'external';
 
@@ -45,7 +52,9 @@ export class VehiclesComponent implements OnInit, AfterViewInit{
 
   types: string[] = [...VEHICLE_TYPE_VALUES];
   categories: string[] = ['PROPIETARIO','RESIDENTE','INVITADO','INQUILINO'];
-  status: string[] = ['PERMITIDO','DENEGADO','OBSERVADO'];
+  status: string[] = [...STATUS_VALIDATED];
+  readonly labelStatusValidated = LABEL_STATUS_VALIDATED;
+  readonly labelStatusSystem = LABEL_STATUS_SYSTEM;
   
   vehicleTypeIcons: { [key: string]: string } = {
     'MOTOCICLETA': 'two_wheeler',
@@ -107,7 +116,7 @@ export class VehiclesComponent implements OnInit, AfterViewInit{
   expandedResidentRowId: ExpandableRowId = null;
   expandedExternalRowId: ExpandableRowId = null;
   readonly residentTableColspan = 7;
-  readonly externalTableColspan = 10;
+  readonly externalTableColspan = 11;
 
   showViewPhotoDialog = false;
   viewPhotoUrl: string | null = null;
@@ -911,26 +920,55 @@ export class VehiclesComponent implements OnInit, AfterViewInit{
     this.externalDurationMinutes = null;
   }
  
-  /* SIWTCH ON/OFF
-  toggleStatus(vehicle: any): void {
-    // Alternar el estado entre 'ACTIVO' e 'INACTIVO'
-    vehicle.status_system = vehicle.status_system === 'ACTIVO' ? 'INACTIVO' : 'ACTIVO';
-  
-    // Realizar una actualización en el servidor
+  isRegistroActivo(value: string | null | undefined): boolean {
+    return checkRegistroActivo(value);
+  }
+
+  onRegistroToggleModel(target: { status_system?: string }, active: boolean): void {
+    target.status_system = active ? 'ACTIVO' : 'INACTIVO';
+  }
+
+  toggleVehicleRegistro(vehicle: Vehicle): void {
+    if (!this.canManageVehiclesCrud) return;
+    const prev = vehicle.status_system || 'ACTIVO';
+    const next = toggleRegistroValue(prev);
+    vehicle.status_system = next;
     this.entranceService.updateVehicle(vehicle).subscribe({
       next: (res: any) => {
-        if (res.success) {
-          this.toastr.success(`Estado actualizado a ${vehicle.status_system}`);
+        if (res?.success !== false) {
+          this.toastr.success(`${LABEL_STATUS_SYSTEM}: ${next}`);
         } else {
-          this.toastr.error('Error al actualizar el estado');
+          vehicle.status_system = prev;
+          this.toastr.error('Error al actualizar el estado del registro');
         }
       },
-      error: (err) => {
-        console.error('Error al actualizar el estado:', err);
-        this.toastr.error('Error al actualizar el estado');
+      error: () => {
+        vehicle.status_system = prev;
+        this.toastr.error('Error al actualizar el estado del registro');
       }
     });
-  }*/
+  }
+
+  toggleExternalVehicleRegistro(ev: ExternalVehicle): void {
+    if (!this.canEditExternalVisits) return;
+    const prev = ev.status_system || 'ACTIVO';
+    const next = toggleRegistroValue(prev);
+    ev.status_system = next;
+    this.entranceService.updateExternalVehicle(ev).subscribe({
+      next: (res: any) => {
+        if (res?.success !== false) {
+          this.toastr.success(`${LABEL_STATUS_SYSTEM}: ${next}`);
+        } else {
+          ev.status_system = prev;
+          this.toastr.error('Error al actualizar el estado del registro');
+        }
+      },
+      error: () => {
+        ev.status_system = prev;
+        this.toastr.error('Error al actualizar el estado del registro');
+      }
+    });
+  }
 
 }
 

@@ -39,6 +39,11 @@ import {
   normalizeIdentityDocumentType,
 } from '../shared/identity-document';
 import { compressImageFile, MOBILE_PHOTO_COMPRESS } from '../shared/compress-image';
+import {
+  LABEL_STATUS_VALIDATED,
+  STATUS_VALIDATED,
+  isRegistroActivo as checkRegistroActivo,
+} from '../shared/entity-status';
 
 type MyHouseTableKey = 'residents' | 'tenants' | 'pets' | 'vehicles' | 'visits' | 'external';
 
@@ -82,7 +87,8 @@ export class MyHouseComponent implements OnInit, AfterViewInit {
   typeDocs: string[] = ['DNI','CE'];
   genders: string[] = ['F', 'M'];
   roles: string[] = ['USUARIO','ADMINISTRADOR','OPERARIO'];
-  status_validated: string[] = ['PERMITIDO','DENEGADO','OBSERVADO'];
+  status_validated: string[] = [...STATUS_VALIDATED];
+  readonly labelStatusValidated = LABEL_STATUS_VALIDATED;
   categories: string[] = ['PROPIETARIO','RESIDENTE','INQUILINO'];
   residentCategories: string[] = ['PROPIETARIO','RESIDENTE'];
   tenantCategories: string[] = ['INQUILINO'];
@@ -109,7 +115,7 @@ export class MyHouseComponent implements OnInit, AfterViewInit {
   externalVehicleToEdit = new ExternalVehicle('','','','','','','','',);
   externalVehicles: ExternalVehicle[] = [];
 
-  petToAdd: Partial<Pet> = { name: '', species: 'PERRO', breed: '', color: '', age_years: undefined, house_id: 0, status_validated: 'PERMITIDO', photo_url: undefined };
+  petToAdd: Partial<Pet> = { name: '', species: 'PERRO', breed: '', color: '', age_years: undefined, house_id: 0, status_validated: 'PERMITIDO', status_system: 'ACTIVO', photo_url: undefined };
   petToEdit: Partial<Pet> & { id?: number } = {};
   petSpecies: { value: string; label: string }[] = [
     { value: 'PERRO', label: 'Perro' },
@@ -120,7 +126,7 @@ export class MyHouseComponent implements OnInit, AfterViewInit {
     { value: 'EXÓTICO', label: 'Exótico' },
     { value: 'OTRO', label: 'Otros' }
   ];
-  petStatusList = ['PERMITIDO', 'OBSERVADO', 'DENEGADO'];
+  petStatusList = [...STATUS_VALIDATED];
 
   showTablePhotoPicker = false;
   tablePhotoPickerTarget: { kind: 'vehicle' | 'pet'; index: number } | null = null;
@@ -407,10 +413,11 @@ export class MyHouseComponent implements OnInit, AfterViewInit {
           };
         });
 
-        this.myFamily = list.filter((u: any) => ['PROPIETARIO', 'RESIDENTE', 'INQUILINO'].includes(u.property_category));
-        this.myResidents = list.filter((u: any) => ['PROPIETARIO', 'RESIDENTE'].includes(u.property_category));
-        this.myTenants = list.filter((u: any) => u.property_category === 'INQUILINO');
-        this.myVisits = list.filter((u: any) =>
+        const active = list.filter((u: any) => checkRegistroActivo(u.status_system));
+        this.myFamily = active.filter((u: any) => ['PROPIETARIO', 'RESIDENTE', 'INQUILINO'].includes(u.property_category));
+        this.myResidents = active.filter((u: any) => ['PROPIETARIO', 'RESIDENTE'].includes(u.property_category));
+        this.myTenants = active.filter((u: any) => u.property_category === 'INQUILINO');
+        this.myVisits = active.filter((u: any) =>
           ['INVITADO', 'VISITA'].includes(this.normalizeCategory(u.property_category || u.person_type || u.relation_type))
         );
 
@@ -428,10 +435,11 @@ export class MyHouseComponent implements OnInit, AfterViewInit {
                   relation_type: this.normalizeCategory(u.relation_type)
                 };
               });
-              this.myFamily = list2.filter((u: any) => ['PROPIETARIO', 'RESIDENTE', 'INQUILINO'].includes(u.property_category));
-              this.myResidents = list2.filter((u: any) => ['PROPIETARIO', 'RESIDENTE'].includes(u.property_category));
-              this.myTenants = list2.filter((u: any) => u.property_category === 'INQUILINO');
-              this.myVisits = list2.filter((u: any) =>
+              const active2 = list2.filter((u: any) => checkRegistroActivo(u.status_system));
+              this.myFamily = active2.filter((u: any) => ['PROPIETARIO', 'RESIDENTE', 'INQUILINO'].includes(u.property_category));
+              this.myResidents = active2.filter((u: any) => ['PROPIETARIO', 'RESIDENTE'].includes(u.property_category));
+              this.myTenants = active2.filter((u: any) => u.property_category === 'INQUILINO');
+              this.myVisits = active2.filter((u: any) =>
                 ['INVITADO', 'VISITA'].includes(this.normalizeCategory(u.property_category || u.person_type || u.relation_type))
               );
             },
@@ -453,7 +461,7 @@ export class MyHouseComponent implements OnInit, AfterViewInit {
   private loadPets(houseId: number): void {
     this.petsService.getPets({ house_id: houseId }).subscribe({
       next: (res: any) => {
-        this.myPets = this.safeDataArray(res);
+        this.myPets = this.safeDataArray(res).filter((p: Pet) => checkRegistroActivo(p.status_system));
       },
       error: () => {
         this.myPets = [];
@@ -464,7 +472,7 @@ export class MyHouseComponent implements OnInit, AfterViewInit {
   private loadVehicles(houseId: number): void {
     this.entranceService.getVehiclesByHouseId(houseId).subscribe({
       next: (res: any) => {
-        this.myVehicles = this.safeDataArray(res);
+        this.myVehicles = this.safeDataArray(res).filter((v: Vehicle) => checkRegistroActivo(v.status_system));
       },
       error: () => {
         this.myVehicles = [];
@@ -480,7 +488,7 @@ export class MyHouseComponent implements OnInit, AfterViewInit {
     }
     this.entranceService.getActiveExternalVehiclesByHouse(hid).subscribe({
       next: (res: any) => {
-        this.externalVehicles = this.safeDataArray(res);
+        this.externalVehicles = this.safeDataArray(res).filter((ev: ExternalVehicle) => checkRegistroActivo(ev.status_system));
       },
       error: () => {
         this.externalVehicles = [];
@@ -1011,7 +1019,8 @@ export class MyHouseComponent implements OnInit, AfterViewInit {
       person_type: 'INVITADO',
       house_id: this.userOnSes.house_id,
       status_validated: this.userToEdit.status_validated || 'PERMITIDO',
-      status_reason: this.userToEdit.status_reason || ''
+      status_reason: this.userToEdit.status_reason || '',
+      status_system: this.userToEdit.status_system || 'ACTIVO'
     };
 
     this.usersService.updatePerson(personId, updateVisitPayload).subscribe({
@@ -1036,7 +1045,7 @@ export class MyHouseComponent implements OnInit, AfterViewInit {
     this.vehicleToEdit = new Vehicle('', 'AUTOMOVIL', 0, 'PERMITIDO', '', '', 'RESIDENTE', '', '', '');
     this.externalVehicleToAdd = new ExternalVehicle('','','','','','','','',);
     this.externalVehicleToEdit = new ExternalVehicle('','','','','','','','',);
-    this.petToAdd = { name: '', species: 'PERRO', breed: '', color: '', house_id: 0, status_validated: 'PERMITIDO', photo_url: undefined };
+    this.petToAdd = { name: '', species: 'PERRO', breed: '', color: '', house_id: 0, status_validated: 'PERMITIDO', status_system: 'ACTIVO', photo_url: undefined };
     this.petToEdit = {};
   }
 
@@ -1290,7 +1299,10 @@ export class MyHouseComponent implements OnInit, AfterViewInit {
         region: this.userToEdit.region,
         civil_status: this.userToEdit.civil_status,
         person_type: ((this.userToEdit as any).property_category || (this.userToEdit as any).person_type || 'RESIDENTE').toUpperCase(),
-        house_id: this.userOnSes.house_id
+        house_id: this.userOnSes.house_id,
+        status_validated: this.userToEdit.status_validated || 'PERMITIDO',
+        status_reason: this.userToEdit.status_reason || '',
+        status_system: this.userToEdit.status_system || 'ACTIVO'
       };
       this.usersService.updatePerson(personId, updatePersonPayload).subscribe({
         next: () => {
@@ -1779,26 +1791,88 @@ saveNewVehicle(): void {
 
 
  
-  /* SIWTCH ON/OFF
-  toggleStatus(vehicle: any): void {
-    // Alternar el estado entre 'ACTIVO' e 'INACTIVO'
-    vehicle.status_system = vehicle.status_system === 'ACTIVO' ? 'INACTIVO' : 'ACTIVO';
-  
-    // Realizar una actualización en el servidor
-    this.entranceService.updateVehicle(vehicle).subscribe({
-      next: (res: any) => {
-        if (res.success) {
-          this.toastr.success(`Estado actualizado a ${vehicle.status_system}`);
-        } else {
-          this.toastr.error('Error al actualizar el estado');
-        }
+  private personRecordId(row: any): number {
+    return Number(row?.id || row?.person_id || 0);
+  }
+
+  private confirmDarDeBaja(label: string): boolean {
+    return confirm(`¿Dar de baja a ${label}? Dejará de aparecer en Mi Casa. Administración puede reactivarlo desde Gestión.`);
+  }
+
+  private removePersonFromLists(row: any): void {
+    const id = this.personRecordId(row);
+    const match = (u: any) => this.personRecordId(u) === id;
+    this.myResidents = this.myResidents.filter((u) => !match(u));
+    this.myTenants = this.myTenants.filter((u) => !match(u));
+    this.myVisits = this.myVisits.filter((u) => !match(u));
+    this.myFamily = this.myFamily.filter((u) => !match(u));
+  }
+
+  archivePerson(row: any): void {
+    const personId = this.personRecordId(row);
+    if (!personId) {
+      this.toastr.error('No se encontró el ID de la persona.');
+      return;
+    }
+    const label = `${row.first_name || ''} ${row.paternal_surname || ''}`.trim() || 'este registro';
+    if (!this.confirmDarDeBaja(label)) return;
+    this.usersService.updatePerson(personId, { status_system: 'INACTIVO' }).subscribe({
+      next: () => {
+        this.removePersonFromLists(row);
+        this.toastr.success('Registro dado de baja');
       },
-      error: (err) => {
-        console.error('Error al actualizar el estado:', err);
-        this.toastr.error('Error al actualizar el estado');
-      }
+      error: () => this.toastr.error('No se pudo dar de baja el registro')
     });
-  }*/
+  }
+
+  archiveVehicle(vehicle: Vehicle): void {
+    if (!this.canTenantEditVehicle(vehicle)) return;
+    const label = (vehicle.license_plate || '').trim() || vehicle.type_vehicle || 'este vehículo';
+    if (!this.confirmDarDeBaja(label)) return;
+    const payload = { ...vehicle, status_system: 'INACTIVO' } as Vehicle;
+    this.entranceService.updateVehicle(payload).subscribe({
+      next: (res: any) => {
+        if (res?.success === false) {
+          this.toastr.error('No se pudo dar de baja el vehículo');
+          return;
+        }
+        this.myVehicles = this.myVehicles.filter((v) => v !== vehicle && v.vehicle_id !== vehicle.vehicle_id);
+        this.toastr.success('Vehículo dado de baja');
+      },
+      error: () => this.toastr.error('No se pudo dar de baja el vehículo')
+    });
+  }
+
+  archiveExternalVehicle(ev: ExternalVehicle): void {
+    const label = (ev.temp_visit_plate || ev.temp_visit_name || 'esta visita externa').toString();
+    if (!this.confirmDarDeBaja(label)) return;
+    const payload = { ...ev, status_system: 'INACTIVO' } as ExternalVehicle;
+    this.entranceService.updateExternalVehicle(payload).subscribe({
+      next: (res: any) => {
+        if (res?.success === false) {
+          this.toastr.error('No se pudo dar de baja la visita externa');
+          return;
+        }
+        this.externalVehicles = this.externalVehicles.filter((x) => x !== ev && (x as any).temp_visit_id !== (ev as any).temp_visit_id);
+        this.toastr.success('Visita externa dada de baja');
+      },
+      error: () => this.toastr.error('No se pudo dar de baja la visita externa')
+    });
+  }
+
+  archivePet(pet: Pet): void {
+    if (!this.canTenantEditPet(pet)) return;
+    const id = Number(pet?.id || 0);
+    if (!id) return;
+    if (!this.confirmDarDeBaja(pet.name || 'esta mascota')) return;
+    this.petsService.updatePet(id, { ...pet, status_system: 'INACTIVO' }).subscribe({
+      next: () => {
+        this.myPets = this.myPets.filter((p) => p.id !== id);
+        this.toastr.success('Mascota dada de baja');
+      },
+      error: () => this.toastr.error('No se pudo dar de baja la mascota')
+    });
+  }
 
   openTablePhotoPicker(kind: 'vehicle' | 'pet', index: number): void {
     this.tablePhotoPickerTarget = { kind, index };

@@ -47,7 +47,8 @@
                         <th scope="col" class="vc-th">Usuario</th>
                         <th scope="col" class="vc-th">Domicilio</th>
                         <th scope="col" class="vc-th">Categoría</th>
-                        <th scope="col" class="vc-th">Estado</th>
+                        <th scope="col" class="vc-th">{{ labelStatusValidated }}</th>
+                        <th scope="col" class="vc-th">{{ labelStatusSystem }}</th>
                         <th scope="col" class="vc-th">Número</th>
                         <th scope="col" class="vc-th text-right">
                             Acciones
@@ -56,7 +57,7 @@
                     </tr>
                 </thead>
                 <tbody>
-                    <tr *ngFor="let u of paginatedUsers" class="vc-tbody-row bg-white dark:bg-gray-900/40">
+                    <tr *ngFor="let u of paginatedUsers" class="vc-tbody-row bg-white dark:bg-gray-900/40" [class.opacity-60]="!isRegistroActivo(u.status_system)">
                         <td class="vc-td">
                             <div *ngIf="u.photo_url" class="w-10 h-10 rounded-full overflow-hidden">
                                 <img [src]="getPhotoUrl(u.photo_url)" alt="Foto" class="w-full h-full object-cover">
@@ -71,7 +72,14 @@
                         <td class="vc-td">{{u.username_system.toUpperCase()}}</td>
                         <td class="vc-td">{{ getHouseLocation(u) }}</td>
                         <td class="vc-td">{{ listCategoryLabel(u) }}</td>
-                        <td class="vc-td">{{ (u.status_system || 'ACTIVO').toUpperCase() }}</td>
+                        <td class="vc-td uppercase">{{ u.status_validated || 'PERMITIDO' }}</td>
+                        <td class="vc-td">
+                            <label class="inline-flex items-center cursor-pointer" [class.opacity-50]="!canManageUsers" [class.pointer-events-none]="!canManageUsers">
+                                <input type="checkbox" class="sr-only peer" [checked]="isRegistroActivo(u.status_system)" (change)="toggleUserRegistro(u)" [disabled]="!canManageUsers">
+                                <div class="relative w-11 h-6 bg-gray-200 rounded-full peer dark:bg-gray-600 peer-checked:after:translate-x-full rtl:peer-checked:after:-translate-x-full after:content-[''] after:absolute after:top-[2px] after:start-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all dark:border-gray-500 peer-checked:bg-blue-600"></div>
+                                <span class="ms-2 text-xs font-medium text-gray-700 dark:text-gray-300">{{ isRegistroActivo(u.status_system) ? 'ACTIVO' : 'INACTIVO' }}</span>
+                            </label>
+                        </td>
                         <td class="vc-td">{{u.cel_number || '-'}}</td>
                         <td class="vc-td text-right">
                             <button *ngIf="canManageUsers" type="button" (click)="editUser(u)" class="vc-action-btn vc-action-btn--edit" title="Editar" aria-label="Editar">
@@ -137,12 +145,14 @@
                             <th class="vc-th">Nombre</th>
                             <th class="vc-th">Domicilio</th>
                             <th class="vc-th">Categoría</th>
+                            <th class="vc-th">{{ labelStatusValidated }}</th>
+                            <th class="vc-th">{{ labelStatusSystem }}</th>
                             <th class="vc-th">Cel / Email</th>
                             <th class="vc-th">Acciones</th>
                         </tr>
                     </thead>
                     <tbody>
-                        <tr *ngFor="let p of paginatedPersonsWithoutUser" class="vc-tbody-row bg-white dark:bg-gray-900/40">
+                        <tr *ngFor="let p of paginatedPersonsWithoutUser" class="vc-tbody-row bg-white dark:bg-gray-900/40" [class.opacity-60]="!isRegistroActivo(p.status_system)">
                             <td class="vc-td">
                                 <div *ngIf="p.photo_url" class="w-10 h-10 rounded-full overflow-hidden">
                                     <img [src]="getPhotoUrl(p.photo_url)" alt="Foto" class="w-full h-full object-cover">
@@ -155,6 +165,14 @@
                             <td class="vc-td">{{ p.paternal_surname }} {{ p.maternal_surname }} {{ p.first_name }}</td>
                             <td class="vc-td">{{ getHouseLocation(p) }}</td>
                             <td class="vc-td">{{ listCategoryLabel(p) }}</td>
+                            <td class="vc-td uppercase">{{ p.status_validated || 'PERMITIDO' }}</td>
+                            <td class="vc-td">
+                                <label class="inline-flex items-center cursor-pointer" [class.opacity-50]="!canManageUsers" [class.pointer-events-none]="!canManageUsers">
+                                    <input type="checkbox" class="sr-only peer" [checked]="isRegistroActivo(p.status_system)" (change)="togglePersonRegistro(p)" [disabled]="!canManageUsers">
+                                    <div class="relative w-11 h-6 bg-gray-200 rounded-full peer dark:bg-gray-600 peer-checked:after:translate-x-full rtl:peer-checked:after:-translate-x-full after:content-[''] after:absolute after:top-[2px] after:start-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all dark:border-gray-500 peer-checked:bg-blue-600"></div>
+                                    <span class="ms-2 text-xs font-medium text-gray-700 dark:text-gray-300">{{ isRegistroActivo(p.status_system) ? 'ACTIVO' : 'INACTIVO' }}</span>
+                                </label>
+                            </td>
                             <td class="vc-td">{{ p.cel_number || '-' }} / {{ p.email || '-' }}</td>
                             <td class="vc-td">
                                 <button *ngIf="canManageUsers" type="button" (click)="editPerson(p)" class="vc-action-btn vc-action-btn--edit" title="Editar" aria-label="Editar">
@@ -316,15 +334,21 @@
                     </select>
                 </div>
                 <div class="col-span-1 mb-2 mx-1">
-                    <label for="users-status_validatedNew" class="block mb-2 text-sm font-medium text-gray-900 dark:text-white">Estado de validación</label>
-                    <!-- <input [(ngModel)]="userToAdd.house_id" type="text" name="houseIdNew" id="users-houseIdNew" class="vc-field w-full" placeholder="Domicilio..." required /> -->
-                    <select [(ngModel)]="userToAdd.status_validated" name="status_validatedNew" id="users-status_validatedNew" class="vc-field w-full" placeholder="Estado..." required>
+                    <label for="users-status_validatedNew" class="block mb-2 text-sm font-medium text-gray-900 dark:text-white">{{ labelStatusValidated }}</label>
+                    <select [(ngModel)]="userToAdd.status_validated" name="status_validatedNew" id="users-status_validatedNew" class="vc-field w-full" required>
                         <option *ngFor="let s of status_validated" [ngValue]="s">{{s}}</option>
                     </select>
                 </div>
                 <div class="col-span-1 mb-2 mx-1">
                     <label for="users-status_reasonNew" class="block mb-2 text-sm font-medium text-gray-900 dark:text-white">Motivo</label>
                     <input [(ngModel)]="userToAdd.status_reason" type="text" name="status_reasonNew" id="users-status_reasonNew" class="vc-field w-full" placeholder="Motivo..." required />
+                </div>
+                <div class="col-span-1 mb-2 mx-1 flex items-end">
+                    <label class="inline-flex items-center cursor-pointer mb-2">
+                        <input type="checkbox" class="sr-only peer" [ngModel]="isRegistroActivo(userToAdd.status_system)" (ngModelChange)="onRegistroToggleModel(userToAdd, $event)" name="users-status_systemNew">
+                        <div class="relative w-11 h-6 bg-gray-200 rounded-full peer dark:bg-gray-600 peer-checked:after:translate-x-full rtl:peer-checked:after:-translate-x-full after:content-[''] after:absolute after:top-[2px] after:start-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all dark:border-gray-500 peer-checked:bg-blue-600"></div>
+                        <span class="ms-3 text-sm font-medium text-gray-900 dark:text-gray-200">{{ labelStatusSystem }} ({{ isRegistroActivo(userToAdd.status_system) ? 'ACTIVO' : 'INACTIVO' }})</span>
+                    </label>
                 </div>
                 <div class="col-span-full mt-2 mb-2 mx-1 pt-3 pb-2 border-t border-gray-200 dark:border-gray-600">
                     <p class="text-sm font-semibold text-gray-800 dark:text-gray-200">Acceso al sistema</p>
@@ -450,14 +474,21 @@
                     </select>
                 </div>
                 <div class="col-span-1 mb-2 mx-1">
-                    <label for="users-status_validatedEdit" class="block mb-2 text-sm font-medium text-gray-900 dark:text-white">Estado de validación</label>
-                    <select [(ngModel)]="userToEdit.status_validated" name="status_validatedEdit" id="users-status_validatedEdit" class="vc-field w-full" placeholder="Estado..." required>
+                    <label for="users-status_validatedEdit" class="block mb-2 text-sm font-medium text-gray-900 dark:text-white">{{ labelStatusValidated }}</label>
+                    <select [(ngModel)]="userToEdit.status_validated" name="status_validatedEdit" id="users-status_validatedEdit" class="vc-field w-full" required>
                         <option *ngFor="let s of status_validated" [ngValue]="s">{{s}}</option>
                     </select>
                 </div>
                 <div class="col-span-1 mb-2 mx-1">
                     <label for="users-status_reasonEdit" class="block mb-2 text-sm font-medium text-gray-900 dark:text-white">Motivo</label>
                     <input [(ngModel)]="userToEdit.status_reason" type="text" name="status_reasonEdit" id="users-status_reasonEdit" class="vc-field w-full" placeholder="Motivo..." required />
+                </div>
+                <div class="col-span-1 mb-2 mx-1 flex items-end">
+                    <label class="inline-flex items-center cursor-pointer mb-2">
+                        <input type="checkbox" class="sr-only peer" [ngModel]="isRegistroActivo(userToEdit.status_system)" (ngModelChange)="onRegistroToggleModel(userToEdit, $event)" name="users-status_systemPersonEdit">
+                        <div class="relative w-11 h-6 bg-gray-200 rounded-full peer dark:bg-gray-600 peer-checked:after:translate-x-full rtl:peer-checked:after:-translate-x-full after:content-[''] after:absolute after:top-[2px] after:start-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all dark:border-gray-500 peer-checked:bg-blue-600"></div>
+                        <span class="ms-3 text-sm font-medium text-gray-900 dark:text-gray-200">{{ labelStatusSystem }} ({{ isRegistroActivo(userToEdit.status_system) ? 'ACTIVO' : 'INACTIVO' }})</span>
+                    </label>
                 </div>
                 <div class="col-span-full mt-2 mb-2 mx-1 pt-3 pb-2 border-t border-gray-200 dark:border-gray-600">
                     <p class="text-sm font-semibold text-gray-800 dark:text-gray-200">Acceso al sistema</p>
@@ -478,12 +509,6 @@
                     <label for="users-role_systemEdit" class="block mb-2 text-sm font-medium text-gray-900 dark:text-white">Rol</label>
                     <select [(ngModel)]="userToEdit.role_system" [disabled]="modalMode === 'persons' && !enableSystemAccessEdit" name="role_systemEdit" id="users-role_systemEdit" class="bg-gray-50 border border-gray-300 text-gray-900 text-sm rounded-lg focus:ring-blue-500 focus:border-blue-500 block w-full p-2.5 disabled:bg-gray-200 dark:bg-gray-700 dark:border-gray-600 dark:placeholder-gray-400 dark:text-white dark:focus:ring-blue-500 dark:focus:border-blue-500" placeholder="Rol..." [required]="modalMode !== 'persons' || enableSystemAccessEdit">
                         <option *ngFor="let r of roles">{{r}}</option>
-                    </select>
-                </div>
-                <div class="col-span-1 mb-2 mx-1">
-                    <label for="users-status_systemEdit" class="block mb-2 text-sm font-medium text-gray-900 dark:text-white">Estado de Rol</label>
-                    <select [(ngModel)]="userToEdit.status_system" [disabled]="modalMode === 'persons' && !enableSystemAccessEdit" name="status_systemEdit" id="users-status_systemEdit" class="bg-gray-50 border border-gray-300 text-gray-900 text-sm rounded-lg focus:ring-blue-500 focus:border-blue-500 block w-full p-2.5 disabled:bg-gray-200 dark:bg-gray-700 dark:border-gray-600 dark:placeholder-gray-400 dark:text-white dark:focus:ring-blue-500 dark:focus:border-blue-500" placeholder="Estado de Rol..." [required]="modalMode !== 'persons' || enableSystemAccessEdit">
-                        <option *ngFor="let ss of status">{{ss}}</option>
                     </select>
                 </div>
                 <div class="col-span-full mb-2 mx-1">

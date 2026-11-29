@@ -19,6 +19,14 @@ import {
   normalizeIdentityDocument,
   normalizeIdentityDocumentType,
 } from '../shared/identity-document';
+import {
+  LABEL_STATUS_SYSTEM,
+  LABEL_STATUS_VALIDATED,
+  STATUS_SYSTEM,
+  STATUS_VALIDATED,
+  isRegistroActivo as checkRegistroActivo,
+  toggleRegistroValue,
+} from '../shared/entity-status';
 
 @Component({
   selector: 'app-users',
@@ -51,9 +59,11 @@ export class UsersComponent implements OnInit, AfterViewInit{
   typeDocs: readonly IdentityDocumentType[] = IDENTITY_DOCUMENT_TYPES;
   genders: string[] = ['MASCULINO','FEMENINO'];
   roles: string[] = ['USUARIO', 'ADMINISTRADOR', 'OPERARIO'];
-  status: string[] = ['ACTIVO', 'INACTIVO']
+  status: string[] = [...STATUS_SYSTEM];
   houses: House[] = [];
-  status_validated: string[] = ['PERMITIDO','DENEGADO','OBSERVADO'];
+  status_validated: string[] = [...STATUS_VALIDATED];
+  readonly labelStatusValidated = LABEL_STATUS_VALIDATED;
+  readonly labelStatusSystem = LABEL_STATUS_SYSTEM;
   categories: string[] = ['PROPIETARIO','RESIDENTE','INVITADO','INQUILINO'];
   categoriesNewUser: string[] = ['PROPIETARIO','RESIDENTE','INQUILINO'];
   /** Filtro y listados en pestaña Personas (orden solicitado). */
@@ -76,8 +86,8 @@ export class UsersComponent implements OnInit, AfterViewInit{
   /** Fila expandida en móvil (tabla unificada) */
   expandedUsersRowId: ExpandableRowId = null;
   expandedPersonsRowId: ExpandableRowId = null;
-  readonly usersTableColspan = 9;
-  readonly personsTableColspan = 8;
+  readonly usersTableColspan = 10;
+  readonly personsTableColspan = 10;
 
   constructor(
     private usersService: UsersService,
@@ -406,6 +416,8 @@ export class UsersComponent implements OnInit, AfterViewInit{
     this.userToAdd.force_password_change = 1;
     this.userToAdd.username_system = '';
     this.userToAdd.role_system = this.roles[0] || 'USUARIO';
+    this.userToAdd.status_validated = 'PERMITIDO';
+    this.userToAdd.status_system = 'ACTIVO';
     this.enableSystemAccessNew = true;
     document.getElementById('users-new-user-button')?.click();
   }
@@ -415,6 +427,7 @@ export class UsersComponent implements OnInit, AfterViewInit{
     this.userToAdd = User.empty();
     this.userToAdd.type_doc = 'DNI';
     this.userToAdd.status_validated = 'PERMITIDO';
+    this.userToAdd.status_system = 'ACTIVO';
     this.userToAdd.property_category = '';
     this.userToAdd.house_id = null as any;
     this.userToAdd.force_password_change = 0;
@@ -541,7 +554,58 @@ export class UsersComponent implements OnInit, AfterViewInit{
     this.userToEdit.force_password_change = Number((this.userToEdit as any).force_password_change || 0);
     if (!this.userToEdit.role_system) this.userToEdit.role_system = 'USUARIO';
     if (!this.userToEdit.status_validated) this.userToEdit.status_validated = 'PERMITIDO';
+    if (!this.userToEdit.status_system) this.userToEdit.status_system = 'ACTIVO';
     document.getElementById('users-edit-user-button')?.click();
+  }
+
+  isRegistroActivo(value: string | null | undefined): boolean {
+    return checkRegistroActivo(value);
+  }
+
+  onRegistroToggleModel(target: { status_system?: string }, active: boolean): void {
+    target.status_system = active ? 'ACTIVO' : 'INACTIVO';
+  }
+
+  toggleUserRegistro(u: User): void {
+    if (!this.canManageUsers) return;
+    const prev = u.status_system || 'ACTIVO';
+    const next = toggleRegistroValue(prev);
+    u.status_system = next;
+    const payload = { ...u, status_system: next } as any;
+    delete payload.password_system;
+    this.usersService.updateUser(payload).subscribe({
+      next: (res) => {
+        if (res) {
+          this.toastr.success(`${LABEL_STATUS_SYSTEM}: ${next}`);
+        } else {
+          u.status_system = prev;
+          this.toastr.error('Error al actualizar el estado del registro');
+        }
+      },
+      error: () => {
+        u.status_system = prev;
+        this.toastr.error('Error al actualizar el estado del registro');
+      }
+    });
+  }
+
+  togglePersonRegistro(p: any): void {
+    if (!this.canManageUsers) return;
+    const personId = Number(p?.id || p?.person_id || 0);
+    if (!personId) {
+      this.toastr.error('No se encontró el ID de la persona.');
+      return;
+    }
+    const prev = p.status_system || 'ACTIVO';
+    const next = toggleRegistroValue(prev);
+    p.status_system = next;
+    this.usersService.updatePerson(personId, { status_system: next }).subscribe({
+      next: () => this.toastr.success(`${LABEL_STATUS_SYSTEM}: ${next}`),
+      error: () => {
+        p.status_system = prev;
+        this.toastr.error('Error al actualizar el estado del registro');
+      }
+    });
   }
 
   /** Expuesto a la plantilla: roles staff no requieren domicilio obligatorio. */
@@ -660,7 +724,7 @@ export class UsersComponent implements OnInit, AfterViewInit{
       person_type: (personType || null) as string | null,
       status_validated: this.userToAdd.status_validated || 'PERMITIDO',
       status_reason: this.userToAdd.status_reason || '',
-      status_system: 'ACTIVO'
+      status_system: this.userToAdd.status_system || 'ACTIVO'
     };
     const photoPerson = this.optionalPhotoUrlByGender(this.userToAdd.gender);
     if (photoPerson) {
@@ -890,7 +954,8 @@ export class UsersComponent implements OnInit, AfterViewInit{
       house_id: this.userToEdit.house_id,
       person_type: this.userToEdit.property_category || 'RESIDENTE',
       status_validated: this.userToEdit.status_validated || 'PERMITIDO',
-      status_reason: this.userToEdit.status_reason || ''
+      status_reason: this.userToEdit.status_reason || '',
+      status_system: this.userToEdit.status_system || 'ACTIVO'
     };
 
     this.usersService.updatePerson(personId, personPayload).subscribe({
