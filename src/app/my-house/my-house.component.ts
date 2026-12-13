@@ -18,6 +18,9 @@ import { NgIcon, provideIcons } from '@ng-icons/core';
 import {
   lucideCamera,
   lucideCar,
+  lucideKeyRound,
+  lucideUserCheck,
+  lucideUsers,
   lucideEye,
   lucideFolderArchive,
   lucideLoader,
@@ -575,7 +578,7 @@ export class MyHouseExternalActionsCell {
       DataTableComponent,
       TableActionsDirective,
     ],
-    providers: [provideIcons({ lucidePlus, lucideX })],
+    providers: [provideIcons({ lucidePlus, lucideX, lucideUsers, lucideKeyRound, lucidePawPrint, lucideCar, lucideUserCheck, lucideTruck })],
 })
 export class MyHouseComponent implements OnInit {
   /** Petición de guardado en curso: evita doble envío mientras el modal sigue abierto. */

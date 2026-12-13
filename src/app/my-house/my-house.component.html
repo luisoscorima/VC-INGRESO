@@ -1,15 +1,15 @@
 <app-page-shell title="Mi casa" subtitle="Residentes, inquilinos, mascotas y visitas de tu vivienda">
   <div hlmTabs class="min-w-0" [tab]="currentMyHouseTab" (tabActivated)="selectMyHouseTab($event)">
-    <div class="mb-4 overflow-x-auto">
-      <div hlmTabsList variant="line" class="vc-tabs !h-auto justify-start max-sm:!grid max-sm:!w-full max-sm:grid-cols-2">
+    <div class="-mx-4 mb-4 overflow-x-auto px-4 [scrollbar-width:none] sm:mx-0 sm:px-0">
+      <div hlmTabsList variant="line" class="vc-tabs !inline-flex !h-auto !w-max justify-start">
         @if (!isTenantRestrictedInMyHouse) {
-          <button hlmTabsTrigger="family" type="button" class="vc-tab !h-11 !flex-none max-sm:!px-1">Residentes</button>
+          <button hlmTabsTrigger="family" type="button" class="vc-tab !h-10 !flex-none gap-1.5"><ng-icon name="lucideUsers" size="1rem" />Residentes</button>
         }
-        <button hlmTabsTrigger="tenants" type="button" class="vc-tab !h-11 !flex-none max-sm:!px-1">Inquilinos</button>
-        <button hlmTabsTrigger="pets" type="button" class="vc-tab !h-11 !flex-none max-sm:!px-1">Mascotas</button>
-        <button hlmTabsTrigger="vehicles" type="button" class="vc-tab !h-11 !flex-none max-sm:!px-1">Vehículos</button>
-        <button hlmTabsTrigger="visits" type="button" class="vc-tab !h-11 !flex-none max-sm:!px-1">Visitas</button>
-        <button hlmTabsTrigger="external" type="button" class="vc-tab !h-11 !flex-none max-sm:!px-1">Visitas externas</button>
+        <button hlmTabsTrigger="tenants" type="button" class="vc-tab !h-10 !flex-none gap-1.5"><ng-icon name="lucideKeyRound" size="1rem" />Inquilinos</button>
+        <button hlmTabsTrigger="pets" type="button" class="vc-tab !h-10 !flex-none gap-1.5"><ng-icon name="lucidePawPrint" size="1rem" />Mascotas</button>
+        <button hlmTabsTrigger="vehicles" type="button" class="vc-tab !h-10 !flex-none gap-1.5"><ng-icon name="lucideCar" size="1rem" />Vehículos</button>
+        <button hlmTabsTrigger="visits" type="button" class="vc-tab !h-10 !flex-none gap-1.5"><ng-icon name="lucideUserCheck" size="1rem" />Visitas</button>
+        <button hlmTabsTrigger="external" type="button" class="vc-tab !h-10 !flex-none gap-1.5"><ng-icon name="lucideTruck" size="1rem" />Visitas externas</button>
       </div>
     </div>
 

@@ -10,14 +10,13 @@ import {
   toggleExpandableRow,
 } from '../shared/expandable-row';
 import { EventLogItem, EventLogService } from './event-log.service';
-import { PageShellComponent } from '../ui/page-shell.component';
 
 @Component({
     selector: 'app-event-logs',
     templateUrl: './event-logs.component.html',
     styleUrls: ['./event-logs.component.css'],
     standalone: true,
-    imports: [CommonModule, FormsModule, SpartanSharedModule, PageShellComponent]
+    imports: [CommonModule, FormsModule, SpartanSharedModule]
 })
 export class EventLogsComponent implements OnInit {
   loading = false;

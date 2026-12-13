@@ -868,3 +868,24 @@ html { scroll-padding-block-start: calc(4rem + var(--license-banner-h, 0px)); }
     scroll-behavior: auto !important;
   }
 }
+
+/* iOS Safari: los campos de fecha/hora toman el ancho de su texto nativo e ignoran width:100%,
+   y se salen de la pantalla. Solo en iOS (-webkit-touch-callout) para no tocar el selector de Chrome. */
+@supports (-webkit-touch-callout: none) {
+  input:is([type='date'], [type='time'], [type='datetime-local'], [type='month']) {
+    -webkit-appearance: none;
+    appearance: none;
+    display: block;
+    min-width: 0;
+    max-width: 100%;
+  }
+  input::-webkit-date-and-time-value {
+    text-align: left;
+    min-height: 1.5em;
+  }
+}
+input:is([type='date'], [type='time'], [type='datetime-local'], [type='month']),
+select {
+  min-width: 0;
+  max-width: 100%;
+}

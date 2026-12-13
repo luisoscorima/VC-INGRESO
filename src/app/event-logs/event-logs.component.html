@@ -1,34 +1,34 @@
-<app-page-shell
-  title="Registro de eventos"
-  [subtitle]="'Auditoría de acciones del sistema. Se conservan los últimos ' + retentionDays + ' días (solo administrador).'">
+<!-- Dentro de Configuración (ya tiene page-shell): sin segunda tarjeta para no perder ancho en móvil. -->
+<section class="min-w-0">
+  <p class="mb-4 text-sm text-muted-foreground">Auditoría de acciones del sistema. Se conservan los últimos {{ retentionDays }} días.</p>
 
-  <div class="mb-4 grid min-w-0 gap-3 grid-cols-1 sm:grid-cols-2 lg:grid-cols-4">
+  <div class="mb-4 grid min-w-0 grid-cols-2 gap-3 lg:grid-cols-4">
     <div>
-      <label for="event-from" class="mb-1 block text-sm font-medium text-foreground">Desde</label>
-      <input id="event-from" type="date" [(ngModel)]="fromDate" class="vc-field" />
+      <label hlmLabel for="event-from" class="mb-1.5 block">Desde</label>
+      <input id="event-from" type="date" [(ngModel)]="fromDate" hlmInput class="h-11 w-full" />
     </div>
     <div>
-      <label for="event-to" class="mb-1 block text-sm font-medium text-foreground">Hasta</label>
-      <input id="event-to" type="date" [(ngModel)]="toDate" class="vc-field" />
+      <label hlmLabel for="event-to" class="mb-1.5 block">Hasta</label>
+      <input id="event-to" type="date" [(ngModel)]="toDate" hlmInput class="h-11 w-full" />
     </div>
-    <div>
-      <label for="event-action" class="mb-1 block text-sm font-medium text-foreground">Acción</label>
-      <select id="event-action" [(ngModel)]="filterAction" class="vc-field">
+    <div class="col-span-2 sm:col-span-1">
+      <label hlmLabel for="event-action" class="mb-1.5 block">Acción</label>
+      <select id="event-action" [(ngModel)]="filterAction" hlmInput class="h-11 w-full">
         <option value="">Todas</option>
         @for (a of actionOptions; track a) {
           <option [value]="a">{{ actionLabel(a) }}</option>
         }
       </select>
     </div>
-    <div>
-      <label for="event-q" class="mb-1 block text-sm font-medium text-foreground">Buscar</label>
-      <input id="event-q" type="search" [(ngModel)]="filterQuery" placeholder="Resumen, usuario..." class="vc-field" />
+    <div class="col-span-2 sm:col-span-1">
+      <label hlmLabel for="event-q" class="mb-1.5 block">Buscar</label>
+      <input id="event-q" type="search" [(ngModel)]="filterQuery" placeholder="Resumen, usuario..." hlmInput class="h-11 w-full" />
     </div>
   </div>
 
   <div class="mb-4 flex flex-wrap gap-2">
     <button type="button" (click)="applyFilters()" [disabled]="loading"
-      class="settings-btn-primary px-4 py-2 font-medium rounded-lg disabled:opacity-50">
+      hlmBtn class="h-11 w-full sm:w-auto">
       {{ loading ? 'Cargando...' : 'Aplicar filtros' }}
     </button>
   </div>
@@ -111,4 +111,4 @@
       </div>
     </div>
   }
-</app-page-shell>
+</section>
