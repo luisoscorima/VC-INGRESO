@@ -1,8 +1,13 @@
+import { EventLogsComponent } from '../event-logs/event-logs.component';
+import { SpartanSharedModule } from '../ui/spartan-shared.module';
+import { FormsModule } from '@angular/forms';
+import { CommonModule } from '@angular/common';
 import { Component, OnInit } from '@angular/core';
+import { RouterLink } from '@angular/router';
 import { AuthService } from '../auth.service';
 import { User } from '../user';
 import { UsersService } from '../users.service';
-import { ToastrService } from 'ngx-toastr';
+import { ToastService as ToastrService } from '../ui/toast.service';
 import { NavPermissionService } from '../nav-permission.service';
 import { NAV_PERMISSION_ROLES, NavModuleRow, navModuleLabelByKey } from '../nav-modules.config';
 
@@ -19,9 +24,11 @@ export interface MyPersonForm {
 }
 
 @Component({
-  selector: 'app-settings',
-  templateUrl: './settings.component.html',
-  styleUrls: ['./settings.component.css']
+    selector: 'app-settings',
+    templateUrl: './settings.component.html',
+    styleUrls: ['./settings.component.css'],
+    standalone: true,
+    imports: [CommonModule, FormsModule, RouterLink, SpartanSharedModule, EventLogsComponent]
 })
 export class SettingsComponent implements OnInit {
   user: User | null = null;

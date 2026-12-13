@@ -1,16 +1,44 @@
-import { Component, Inject, OnInit } from '@angular/core';
+import { CommonModule } from '@angular/common';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  EventEmitter,
+  Input,
+  OnInit,
+  Output,
+  computed,
+  inject,
+  signal,
+} from '@angular/core';
+import { NgIcon, provideIcons } from '@ng-icons/core';
+import {
+  lucideColumns3,
+  lucideDownload,
+  lucideScanLine,
+} from '@ng-icons/lucide';
+import { flexRenderComponent } from '@tanstack/angular-table';
+import { PageShellComponent } from '../ui/page-shell.component';
+import {
+  DataTableComponent,
+  TableFiltersDirective,
+} from '../ui/data-table.component';
+import { SpartanSharedModule } from '../ui/spartan-shared.module';
+import { createAppColumnHelper, injectAppTable, injectTableCellContext } from '../ui/table/app-table';
+import { IncidentFormDialogComponent } from '../incidents/incident-form-dialog.component';
+import { AccessDetailsDialogComponent } from '../qr/access-details-dialog.component';
 import { AccessLogService } from '../access-log.service';
 import { Visit } from '../visit';
-import { MatDialog, MatDialogRef, MAT_DIALOG_DATA } from '@angular/material/dialog';
-import { MAT_TOOLTIP_DEFAULT_OPTIONS, MatTooltipDefaultOptions } from '@angular/material/tooltip';
 import { Item } from '../item';
-import { animate, state, style, transition, trigger } from '@angular/animations';
-import { ToastrService } from 'ngx-toastr';
+import { ToastService as ToastrService } from '../ui/toast.service';
 import { EntranceService } from '../entrance.service';
 import { AuthService } from '../auth.service';
 import { NavPermissionService } from '../nav-permission.service';
-import { AccessIncident, AccessIncidentService, buildScanContextFromHistoryRow } from '../incidents/access-incident.service';
-import { IncidentFormDialogComponent, INCIDENT_DIALOG_PANEL_CLASS } from '../incidents/incident-form-dialog.component';
+import {
+  AccessIncident,
+  AccessIncidentService,
+  IncidentFormDialogData,
+  buildScanContextFromHistoryRow,
+} from '../incidents/access-incident.service';
 import { ApiService } from '../api.service';
 import { todayYmdInAppTimeZone } from '../app-date.util';
 import { operatorDecisionLabel, OperatorDecision } from '../shared/operator-decision';
@@ -21,10 +49,7 @@ import {
   hasEffectiveEntry,
   parseAccessLogScanStatus,
 } from '../shared/access-details.util';
-import {
-  AccessDetailsDialogComponent,
-  ACCESS_DETAILS_DIALOG_PANEL_CLASS,
-} from '../qr/access-details-dialog.component';
+import { AccessDetailsDialogData } from '../qr/access-details-dialog.component';
 import * as XLSX from 'xlsx';
 import {
   ExpandableRowId,
@@ -88,17 +113,10 @@ interface HistoryRow extends Record<string, unknown> {
   document_snapshot?: string | null;
   license_plate_snapshot?: string | null;
   identity_source?: 'LOCAL' | 'RENIEC' | 'LEGACY' | null;
+  date_entry?: string | number | Date | null;
+  date_exit?: string | number | Date | null;
 }
 type HistoryResultStatus = 'PERMITIDO' | 'DENEGADO' | 'RESTRINGIDO' | 'OBSERVADO' | '—';
-
-/** En móvil el long-press del tooltip cancela el pan horizontal de la tabla. */
-const HISTORY_TOOLTIP_OPTIONS: MatTooltipDefaultOptions = {
-  showDelay: 0,
-  hideDelay: 0,
-  touchendHideDelay: 1500,
-  touchGestures: 'off',
-  disableTooltipInteractivity: true,
-};
 
 const HISTORY_RESULT_STATUSES: HistoryResultStatus[] = [
   'PERMITIDO',
@@ -142,6 +160,16 @@ function hasSalidaObservation(row: HistoryRow): boolean {
     .some((part) => /^SALIDA(\s*:|$)/i.test(part));
 }
 
+const historyHelper = createAppColumnHelper<HistoryRow>();
+
+function formatHistoryStamp(value: unknown): string {
+  if (value == null || value === '') return '';
+  const d = value instanceof Date ? value : new Date(String(value));
+  if (Number.isNaN(d.getTime())) return '';
+  const pad = (n: number) => String(n).padStart(2, '0');
+  return `${pad(d.getDate())}/${pad(d.getMonth() + 1)}/${d.getFullYear()} ${pad(d.getHours())}:${pad(d.getMinutes())}`;
+}
+
 function parseResultNotes(row: HistoryRow): string[] {
   const observation = String(row['observation_raw'] ?? row['obs'] ?? '').trim();
   if (!observation) {
@@ -179,68 +207,830 @@ function parseResultNotes(row: HistoryRow): string[] {
 }
 
 @Component({
-  selector: 'app-history',
-  templateUrl: './history.component.html',
+    selector: 'dialog-history-photo-ocr',
+    template: `
+    <div class="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4" (click)="close()">
+    <div hlmCard class="flex max-h-[90vh] w-full max-w-md flex-col overflow-hidden" (click)="$event.stopPropagation()" role="dialog" aria-modal="true">
+    <header hlmCardHeader class="flex flex-row items-center justify-between gap-3">
+      <h2 hlmCardTitle>Contexto del acceso</h2>
+      <button type="button" hlmBtn variant="ghost" size="icon" class="h-11 w-11" (click)="close()" [disabled]="processing" aria-label="Cerrar">
+        <ng-icon name="lucideX" size="1.1rem" />
+      </button>
+    </header>
+    <div hlmCardContent class="overflow-y-auto">
+      <div class="mb-3 rounded-lg border border-gray-200 bg-gray-50 p-3 text-xs dark:border-gray-700 dark:bg-gray-800/50">
+        @if (data.name) {
+          <p class="m-0 text-sm font-semibold text-gray-900 dark:text-white">{{ data.name }}</p>
+        }
+        <p class="m-0 mt-1 text-gray-600 dark:text-gray-400">
+          @if (data.doc) {
+            <span>Doc. {{ data.doc }}</span>
+          }
+          @if (data.plate && data.plate !== '—') {
+            <span> · Placa {{ data.plate }}</span>
+          }
+          @if (data.house) {
+            <span> · {{ data.house }}</span>
+          }
+        </p>
+        <p class="m-0 mt-1 text-gray-600 dark:text-gray-400">
+          @if (data.accessPoint) {
+            <span>{{ data.accessPoint }}</span>
+          }
+          @if (data.source) {
+            <span> · {{ data.source }}</span>
+          }
+          @if (data.operator) {
+            <span> · Op. {{ data.operator }}</span>
+          }
+        </p>
+        <p class="m-0 mt-1 text-gray-600 dark:text-gray-400">
+          @if (data.movementLabel) {
+            <span>{{ data.movementLabel }}</span>
+          }
+          @if (data.entryAt) {
+            <span> · {{ data.entryAt }}</span>
+          }
+          @if (data.exitAt && data.movementLabel !== 'Egreso') {
+            <span> → {{ data.exitAt }}</span>
+          }
+        </p>
+        <p class="m-0 mt-1 text-gray-600 dark:text-gray-400">
+          @if (data.result && data.result !== '—') {
+            <span>Resultado: {{ data.result }}</span>
+          }
+          @if (data.decision) {
+            <span> · Decisión: {{ data.decision }}</span>
+          }
+        </p>
+        @if (data.operatorNote) {
+          <p class="m-0 mt-2 whitespace-pre-wrap text-gray-700 dark:text-gray-300">
+            Nota: {{ data.operatorNote }}
+          </p>
+        }
+      </div>
+    
+      <h3 class="m-0 mb-2 text-sm font-semibold text-gray-800 dark:text-gray-100">OCR de la foto</h3>
+      <p class="m-0 mb-3 text-xs text-gray-500 dark:text-gray-400">
+        Estado: <span class="font-semibold text-gray-800 dark:text-gray-200">{{ data.status }}</span>
+      </p>
+    
+      <dl class="m-0 grid gap-2 text-sm">
+        <div class="flex gap-2">
+          <dt class="w-24 shrink-0 text-gray-500">DNI foto</dt>
+          <dd class="m-0 font-medium text-gray-900 dark:text-white">{{ data.photoDoc || '—' }}</dd>
+        </div>
+        <div class="flex gap-2">
+          <dt class="w-24 shrink-0 text-gray-500">Placa foto</dt>
+          <dd class="m-0 font-medium text-gray-900 dark:text-white">{{ data.photoPlate || '—' }}</dd>
+        </div>
+        <div class="flex gap-2">
+          <dt class="w-24 shrink-0 text-gray-500">Nombres</dt>
+          <dd class="m-0 font-medium text-gray-900 dark:text-white">{{ data.photoFirstNames || '—' }}</dd>
+        </div>
+        <div class="flex gap-2">
+          <dt class="w-24 shrink-0 text-gray-500">Apellidos</dt>
+          <dd class="m-0 font-medium text-gray-900 dark:text-white">{{ data.photoLastNames || '—' }}</dd>
+        </div>
+      </dl>
+    
+      @if (!data.hasData && !processing) {
+        <p class="mt-3 mb-0 text-xs text-amber-700 dark:text-amber-300">
+          {{ data.photoUrls?.length ? 'No hay texto útil detectado en la foto (pruebas OCR).' : 'Sin foto de garita: no hay OCR que mostrar; arriba está el contexto del ingreso.' }}
+        </p>
+      }
+    
+      @if (processing) {
+        <p class="mt-3 mb-0 text-xs text-teal-700 dark:text-teal-300">
+          Procesando OCR… puede tardar unos segundos.
+        </p>
+      }
+    
+      @if (data.photoUrls?.length) {
+        <div class="mt-4">
+          <div class="history-media-carousel">
+            @if (data.photoUrls.length > 1) {
+              <button
+                type="button"
+                class="history-media-nav"
+                (click)="photoPrev()"
+                aria-label="Foto anterior">
+                <ng-icon name="lucideChevronLeft" size="1.1rem" />
+              </button>
+            }
+            <button
+              type="button"
+              class="history-media-frame"
+              title="Ampliar foto"
+              (click)="openCurrentZoom()">
+              <img [src]="data.photoUrls[photoIndex]" [alt]="'Foto ' + (photoIndex + 1)" />
+            </button>
+            @if (data.photoUrls.length > 1) {
+              <button
+                type="button"
+                class="history-media-nav"
+                (click)="photoNext()"
+                aria-label="Foto siguiente">
+                <ng-icon name="lucideChevronRight" size="1.1rem" />
+              </button>
+            }
+          </div>
+          @if (data.photoUrls.length > 1) {
+            <p class="mt-2 mb-0 text-center text-xs text-gray-500">
+              {{ photoIndex + 1 }} / {{ data.photoUrls.length }} · clic para ampliar
+            </p>
+          }
+        </div>
+      }
+    </div>
+    <div hlmCardFooter class="justify-end gap-2">
+      @if (data.canProcess) {
+        <button
+          type="button"
+          hlmBtn
+          variant="outline"
+          [disabled]="processing"
+          (click)="processNow()">
+          {{ data.hasData ? 'Completar / reprocesar' : 'Procesar ahora' }}
+        </button>
+      }
+      <button type="button" hlmBtn variant="outline" [disabled]="processing" (click)="close()">Cerrar</button>
+    </div>
+    </div>
+    </div>
+    `,
+    styleUrls: ['./history.component.css'],
+    standalone: true,
+    imports: [CommonModule, SpartanSharedModule],
+})
+export class DialogHistoryPhotoOcr {
+  processing = false;
+  lastResult: PhotoOcrExtractResult | undefined;
+  photoIndex = 0;
+
+  @Input({ required: true }) data!: HistoryPhotoOcrDialogData;
+  @Output() closed = new EventEmitter<PhotoOcrExtractResult | undefined>();
+
+  constructor(
+    private accessLogService: AccessLogService,
+    private toastr: ToastrService
+  ) {}
+
+  close(): void {
+    this.closed.emit(this.lastResult);
+  }
+
+  photoPrev(): void {
+    const n = this.data.photoUrls?.length ?? 0;
+    if (n <= 1) {
+      return;
+    }
+    this.photoIndex = (this.photoIndex - 1 + n) % n;
+  }
+
+  photoNext(): void {
+    const n = this.data.photoUrls?.length ?? 0;
+    if (n <= 1) {
+      return;
+    }
+    this.photoIndex = (this.photoIndex + 1) % n;
+  }
+
+  openCurrentZoom(): void {
+    const urls = this.data.photoUrls ?? [];
+    if (!urls.length) {
+      return;
+    }
+    this.data.openZoom?.(urls, this.photoIndex);
+  }
+
+  async processNow(): Promise<void> {
+    if (this.processing || !this.data.canProcess || !this.data.logRef || !this.data.photoUrls?.length) {
+      return;
+    }
+    this.processing = true;
+    try {
+      const result = await extractDocAndPlateFromPhotos(this.data.photoUrls);
+      await firstValueFrom(
+        this.accessLogService.patchPhotoOcr(this.data.logRef, {
+          photo_doc_number: result.photo_doc_number,
+          photo_license_plate: result.photo_license_plate,
+          photo_first_names: result.photo_first_names,
+          photo_last_names: result.photo_last_names,
+          photo_ocr_status: result.photo_ocr_status,
+        })
+      );
+      this.lastResult = result;
+      this.data.photoDoc = result.photo_doc_number ?? '';
+      this.data.photoPlate = result.photo_license_plate ?? '';
+      this.data.photoFirstNames = result.photo_first_names ?? '';
+      this.data.photoLastNames = result.photo_last_names ?? '';
+      this.data.statusRaw = result.photo_ocr_status;
+      this.data.hasData = !!(
+        result.photo_doc_number ||
+        result.photo_license_plate ||
+        result.photo_first_names ||
+        result.photo_last_names
+      );
+      this.data.status =
+        result.photo_ocr_status === 'done'
+          ? 'Completado'
+          : result.photo_ocr_status === 'empty'
+            ? 'Sin texto legible'
+            : result.photo_ocr_status === 'error'
+              ? 'Error'
+              : result.photo_ocr_status;
+      if (this.data.hasData) {
+        this.toastr.success('OCR guardado');
+      } else if (result.photo_ocr_status === 'error') {
+        this.toastr.warning('OCR falló al leer la foto');
+      } else {
+        this.toastr.info('OCR sin texto útil en la foto');
+      }
+    } catch (err) {
+      console.warn('[photo-ocr] processNow failed', err);
+      this.toastr.error('No se pudo procesar el OCR');
+    } finally {
+      this.processing = false;
+    }
+  }
+}
+
+@Component({
+    selector: 'dialog-history-incidents',
+    template: `
+    <div class="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4" (click)="close()">
+    <div hlmCard class="flex max-h-[90vh] w-full max-w-xl flex-col overflow-hidden" (click)="$event.stopPropagation()" role="dialog" aria-modal="true">
+    <header hlmCardHeader class="flex flex-row items-center justify-between gap-3">
+      <h2 hlmCardTitle>Incidencias del registro</h2>
+      <button type="button" hlmBtn variant="ghost" size="icon" class="h-11 w-11" (click)="close()" aria-label="Cerrar">
+        <ng-icon name="lucideX" size="1.1rem" />
+      </button>
+    </header>
+    <div hlmCardContent class="overflow-y-auto">
+      @if (loading) {
+        <div class="py-6 text-center text-sm text-gray-500">Cargando…</div>
+      }
+      @if (!loading && !rows.length) {
+        <div class="py-4 text-sm text-gray-600">Sin incidencias ligadas.</div>
+      }
+      @for (inc of rows; track inc) {
+        <div class="mb-4 rounded-lg border border-gray-200 p-3 dark:border-gray-700">
+          <p class="text-xs text-gray-500">{{ inc.created_at | date : 'dd/MM/yyyy HH:mm' }} · {{ inc.created_by_username }}</p>
+          <p class="mt-2 text-sm whitespace-pre-wrap">{{ inc.description }}</p>
+          @if (photoUrlsOf(inc).length) {
+            <div class="mt-2 flex flex-wrap gap-2">
+              @for (url of photoUrlsOf(inc); track url) {
+                <img
+                  [src]="url"
+                  alt=""
+                  class="max-h-40 rounded object-contain" />
+              }
+            </div>
+          }
+        </div>
+      }
+    </div>
+    <div hlmCardFooter class="justify-end gap-2">
+      @if (data.canCreate) {
+        <button type="button" hlmBtn variant="outline" (click)="openReportDialog()">
+          Reportar incidencia
+        </button>
+      }
+      <button type="button" hlmBtn variant="outline" (click)="close()">Cerrar</button>
+    </div>
+    </div>
+    </div>
+    `,
+    standalone: true,
+    imports: [CommonModule, SpartanSharedModule],
+})
+export class DialogHistoryIncidents implements OnInit {
+  rows: AccessIncident[] = [];
+  loading = false;
+
+  @Input({ required: true }) data!: HistoryIncidentsDialogData;
+  @Output() closed = new EventEmitter<void>();
+  @Output() report = new EventEmitter<IncidentFormDialogData>();
+
+  constructor(
+    private incidentService: AccessIncidentService,
+    private api: ApiService,
+    private toastr: ToastrService
+  ) {}
+
+  close(): void {
+    this.closed.emit();
+  }
+
+  openReportDialog(): void {
+    const row = this.data.historyRow;
+    const accessPointId = Number(row?.['access_point_id'] ?? 0);
+    if (!row || accessPointId <= 0) {
+      this.toastr.warning('No se puede reportar incidencia sobre este registro.');
+      return;
+    }
+    this.report.emit({
+      mode: 'scan',
+      accessPointId,
+      lockAccessPoint: true,
+      scanContext: buildScanContextFromHistoryRow(row),
+    });
+  }
+
+  ngOnInit(): void {
+    this.loading = true;
+    this.incidentService.getByLogId(this.data.logRef).subscribe({
+      next: (rows) => {
+        this.rows = rows;
+        this.loading = false;
+      },
+      error: (e: Error) => {
+        this.loading = false;
+        this.toastr.error(e.message || 'No se pudieron cargar las incidencias');
+      },
+    });
+  }
+
+  photoUrl(path: string | null | undefined): string | null {
+    return this.api.getPhotoUrl(path ?? null);
+  }
+
+  photoUrlsOf(inc: AccessIncident): string[] {
+    return this.incidentService.photoUrlsOf(inc);
+  }
+}
+
+@Component({
+    selector: 'dialog-history-detail',
+    templateUrl: 'dialog-history-detail.html',
+    styleUrls: ['./history.component.css'],
+    standalone: true,
+    imports: [CommonModule, NgIcon, SpartanSharedModule],
+})
+export class DialogHistoryDetail implements OnInit {
+  detailRows: HistoryRow[] = [];
+  anchorRow: HistoryRow | null = null;
+  dayLabel = '';
+
+  loading = false;
+
+  @Input({ required: true }) data!: HistoryDetailDialogData;
+  @Output() closed = new EventEmitter<void>();
+
+  constructor(
+    private accessLogService: AccessLogService,
+    private toastr: ToastrService,
+    private api: ApiService
+  ) {}
+
+  get anchorDoc(): string {
+    return String(this.anchorRow?.['doc_number'] ?? '').trim();
+  }
+
+  get anchorPlate(): string {
+    if (!this.anchorRow) {
+      return '';
+    }
+    return parseDisplayPlate(this.anchorRow);
+  }
+
+  get anchorHouse(): string {
+    const h = String(this.anchorRow?.['house_address'] ?? '').trim();
+    return h && h !== '—' ? h : '';
+  }
+
+  ngOnInit(): void {
+    const row = this.data?.data as unknown as HistoryRow | undefined;
+    this.anchorRow = row ?? null;
+    const accessPointId = this.data?.accessPointId;
+    const doc = String(row?.['doc_number'] ?? '').trim();
+    const rawDate = row?.['date_entry'] ?? row?.['created_at'];
+    const fecha =
+      typeof rawDate === 'string'
+        ? rawDate.slice(0, 10)
+        : rawDate instanceof Date
+          ? rawDate.toISOString().slice(0, 10)
+          : '';
+
+    if (fecha) {
+      const [y, m, d] = fecha.split('-');
+      this.dayLabel = `${d}/${m}/${y}`;
+    }
+
+    if (!fecha || !doc) {
+      this.toastr.error('Faltan datos para cargar el detalle.');
+      return;
+    }
+
+    this.loading = true;
+    const ap =
+      accessPointId != null && accessPointId > 0 ? String(accessPointId) : undefined;
+    this.accessLogService.getHistoryByDocumentDay(fecha, doc, ap, { limit: 500, offset: 0 }).subscribe({
+      next: (list: unknown) => {
+        const rows = Array.isArray(list)
+          ? list
+          : list && typeof list === 'object' && Array.isArray((list as { data?: unknown }).data)
+            ? (list as { data: HistoryRow[] }).data
+            : [];
+        this.detailRows = (rows as HistoryRow[]).sort((a, b) =>
+          String(a['date_entry'] ?? '').localeCompare(String(b['date_entry'] ?? ''))
+        );
+        this.loading = false;
+      },
+      error: () => {
+        this.loading = false;
+        this.toastr.error('No se pudo cargar el detalle.');
+      },
+    });
+  }
+
+  onNoClick(): void {
+    this.closed.emit();
+  }
+
+  resultStatus(row: HistoryRow): HistoryResultStatus {
+    return parseResultStatus(row);
+  }
+
+  resultNotes(row: HistoryRow): string[] {
+    return parseResultNotes(row);
+  }
+
+  timelineTime(row: HistoryRow): string {
+    const h = String(row['hour_entrance'] ?? '').trim();
+    if (h) {
+      return h;
+    }
+    const raw = row['date_entry'];
+    if (!raw) {
+      return '—';
+    }
+    const d = raw instanceof Date ? raw : new Date(String(raw));
+    if (Number.isNaN(d.getTime())) {
+      return '—';
+    }
+    const pad = (n: number) => String(n).padStart(2, '0');
+    return `${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}`;
+  }
+
+  timelineMovement(row: HistoryRow): string {
+    const mt = String(row['movement_type'] ?? '').toUpperCase();
+    if (mt === 'EGRESO') {
+      return '· Salida';
+    }
+    const src = String(row['entry_source'] ?? 'manual').toLowerCase();
+    const srcLabel = src === 'camera' ? 'Cámara' : src === 'qr' ? 'QR' : 'Manual';
+    return `· Ingreso (${srcLabel})`;
+  }
+
+  timelinePoint(row: HistoryRow): string {
+    return String(row['access_point_name'] ?? '').trim();
+  }
+
+  timelineDecision(row: HistoryRow): string {
+    const label = operatorDecisionLabel(String(row['operator_decision'] ?? ''));
+    return label !== '—' ? label : '';
+  }
+
+  timelineOperatorNote(row: HistoryRow): string {
+    return String(row['operator_notes'] ?? '').trim();
+  }
+
+  timelineSystemNotes(row: HistoryRow): string[] {
+    return parseResultNotes(row);
+  }
+
+  timelinePhotoUrls(row: HistoryRow): string[] {
+    const raw = row['access_photo_urls'];
+    if (Array.isArray(raw)) {
+      return raw
+        .map((u) => this.api.getPhotoUrl(String(u ?? '')))
+        .filter((u): u is string => !!u);
+    }
+    const single = this.api.getPhotoUrl(String(row['access_photo_url'] ?? ''));
+    return single ? [single] : [];
+  }
+
+  statusBadgeClass(status: HistoryResultStatus): string {
+    return `history-status-badge--${status === '—' ? 'unknown' : status.toLowerCase()}`;
+  }
+
+  statusIcon(status: HistoryResultStatus): string {
+    if (status === 'PERMITIDO') return 'lucideCircleCheck';
+    if (status === 'DENEGADO') return 'lucideBan';
+    if (status === 'RESTRINGIDO' || status === 'OBSERVADO') return 'lucideTriangleAlert';
+    return 'lucideCircleHelp';
+  }
+}
+
+@Component({
+  selector: 'app-history-row-cell',
+  standalone: true,
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  imports: [CommonModule, NgIcon],
   styleUrls: ['./history.component.css'],
-  providers: [{ provide: MAT_TOOLTIP_DEFAULT_OPTIONS, useValue: HISTORY_TOOLTIP_OPTIONS }],
-  animations: [
-    trigger('detailExpand', [
-      state('collapsed', style({ height: '0px', minHeight: '0', display: 'none' })),
-      state('expanded', style({ height: '*' })),
-      transition('expanded <=> collapsed', animate('225ms cubic-bezier(0.4, 0.0, 0.2, 1)')),
-    ]),
-  ],
+  template: `
+    @switch (col()) {
+      @case ('ocr') {
+        <button
+          type="button"
+          class="inline-flex h-11 w-11 items-center justify-center rounded-md border border-border bg-muted/40 text-muted-foreground"
+          [class.border-teal-300]="host.hasPhotoOcrData(row())"
+          [class.bg-teal-50]="host.hasPhotoOcrData(row())"
+          [class.text-teal-700]="host.hasPhotoOcrData(row())"
+          [title]="host.tooltipPhotoOcr(row())"
+          aria-label="Ver texto OCR de la foto"
+          (click)="host.viewPhotoOcr(row(), $event)"
+        >
+          <ng-icon name="lucideEye" size="1.1rem" />
+        </button>
+      }
+      @case ('type') {
+        <span class="inline-flex h-11 w-11 items-center justify-center text-muted-foreground" [title]="host.tooltipType(row())">
+          @if (host.isVehicleRow(row())) {
+            <ng-icon name="lucideCar" size="1.15rem" />
+          } @else {
+            <ng-icon name="lucideUser" size="1.15rem" />
+          }
+        </span>
+      }
+      @case ('doc') {
+        <span class="whitespace-nowrap font-medium" [title]="host.tooltipDocument(row())">{{ row()['doc_number'] }}</span>
+      }
+      @case ('name') {
+        <span class="block max-w-[14rem] truncate" [title]="host.tooltipDatos(row())">{{ row()['name'] }}</span>
+      }
+      @case ('plate') {
+        <span class="whitespace-nowrap font-semibold tracking-wide" [title]="host.tooltipPlate(row())">{{ host.displayPlate(row()) }}</span>
+      }
+      @case ('house') {
+        <span [title]="host.tooltipHouse(row())">{{ row()['house_address'] }}</span>
+      }
+      @case ('accessPoint') {
+        <span class="block max-w-[12rem] truncate" [title]="host.tooltipAccessPoint(row())">{{ row()['access_point_name'] || '—' }}</span>
+      }
+      @case ('source') {
+        <span
+          class="history-source-badge"
+          [class.history-source-badge--camera]="host.isCameraRow(row())"
+          [title]="host.tooltipSource(row())"
+        >{{ host.entrySourceLabel(row()) }}</span>
+      }
+      @case ('movement') {
+        <div class="history-movement-stack" [title]="host.tooltipMovement(row())">
+          @if (!host.isEgressOnlyRow(row())) {
+            <div class="history-movement-line history-movement-line--entry">
+              <ng-icon name="lucideArrowDown" class="history-movement-icon" aria-hidden="true" />
+              <span class="whitespace-nowrap">{{ stamp(row()['date_entry']) }}</span>
+            </div>
+          }
+          <div class="history-movement-line history-movement-line--exit">
+            <ng-icon name="lucideArrowUp" class="history-movement-icon" aria-hidden="true" />
+            @if (host.isEgressOnlyRow(row())) {
+              <span class="whitespace-nowrap">{{ stamp(row()['date_entry']) }}</span>
+            } @else if (host.hasRecordedExit(row())) {
+              <span class="whitespace-nowrap">{{ stamp(row()['date_exit']) }}</span>
+            } @else if (host.isSessionOpen(row())) {
+              <span class="history-movement-pending">Aún dentro</span>
+            } @else {
+              —
+            }
+          </div>
+        </div>
+      }
+      @case ('permanence') {
+        <span
+          class="whitespace-nowrap text-sm"
+          [title]="host.tooltipPermanence(row())"
+          [class.text-amber-700]="host.isExternalRow(row()) && row()['stay_exceeded'] == 1"
+          [class.dark:text-amber-400]="host.isExternalRow(row()) && row()['stay_exceeded'] == 1"
+        >{{ host.isExternalRow(row()) ? host.formatPermanence(row()) : '—' }}</span>
+      }
+      @case ('result') {
+        <div [title]="host.tooltipResult(row())">
+          <span class="history-status-badge" [ngClass]="host.statusBadgeClass(host.resultStatus(row()))">
+            <ng-icon [name]="host.statusIcon(rowStatus())" />
+            {{ rowStatus() }}
+          </span>
+          @if (host.resultNotes(row()); as notes) {
+            <div class="history-result-notes">
+              @for (note of notes; track note) {
+                <span class="history-note-chip">{{ note }}</span>
+              }
+            </div>
+          }
+        </div>
+      }
+      @case ('decision') {
+        <span [title]="host.tooltipDecision(row())">
+          @if (host.operatorDecisionText(row()); as dec) {
+            <span class="history-decision-chip">{{ dec }}</span>
+          } @else {
+            <span class="text-muted-foreground">—</span>
+          }
+        </span>
+      }
+      @case ('operator') {
+        <span [title]="host.tooltipOperator(row())">{{ row()['operator'] }}</span>
+      }
+      @case ('detail') {
+        <div class="flex flex-col items-start gap-1">
+          @if (host.detailPreviewText(row()); as detailText) {
+            <span class="line-clamp-2 max-w-[12rem] text-xs" [title]="detailText">{{ detailText }}</span>
+          }
+          @if (host.capturePhotoUrls(row()).length) {
+            <button
+              type="button"
+              class="relative h-11 w-11 overflow-hidden rounded-md focus:outline-none focus:ring-2 focus:ring-primary"
+              [title]="host.tooltipDetail(row())"
+              aria-label="Ver foto del detalle"
+              (click)="host.showHistoryPhoto(row(), $event)"
+            >
+              <img [src]="host.capturePhotoUrls(row())[0]" alt="" loading="lazy" decoding="async" class="h-11 w-11 object-cover" />
+              @if (host.capturePhotoUrls(row()).length > 1) {
+                <span class="absolute -right-1 -top-1 rounded-full bg-primary px-1 text-[10px] font-semibold text-primary-foreground">
+                  +{{ host.capturePhotoUrls(row()).length - 1 }}
+                </span>
+              }
+            </button>
+          }
+          @if (host.canEditAccessDetails()) {
+            <button
+              type="button"
+              class="inline-flex min-h-11 items-center gap-1 rounded-md border border-teal-200 bg-teal-50 px-2 text-xs font-semibold text-teal-800 dark:border-teal-900 dark:bg-teal-950/40 dark:text-teal-200"
+              [title]="host.hasAccessLogDetails(row()) ? 'Editar nota, decisión o fotos de garita' : 'Agregar nota, decisión o fotos de garita'"
+              (click)="host.openAccessDetailsDialog(row(), $event)"
+            >
+              <ng-icon [name]="host.hasAccessLogDetails(row()) ? 'lucideCircleCheck' : 'lucideFilePen'" size="1rem" />
+              {{ host.accessDetailsActionLabel(row()) }}
+            </button>
+          }
+          @if (!host.canEditAccessDetails() && !host.detailPreviewText(row()) && !host.capturePhotoUrls(row()).length) {
+            <span class="text-muted-foreground" [title]="host.tooltipDetail(row())">—</span>
+          }
+        </div>
+      }
+      @case ('incident') {
+        <div class="flex flex-col items-start gap-1">
+          @if (host.rowIncidentCount(row()) > 0) {
+            <button
+              type="button"
+              class="inline-flex min-h-11 max-w-[12rem] flex-col items-start gap-1 rounded-md px-1 text-left"
+              [title]="host.tooltipIncident(row())"
+              (click)="host.viewIncidents(row())"
+            >
+              @if (host.incidentPreviewDescription(row()); as incDesc) {
+                <span class="line-clamp-2 text-xs">{{ incDesc }}</span>
+              }
+              <span class="inline-flex items-center gap-1">
+                @if (host.incidentPreviewPhotoUrl(row()); as incPhoto) {
+                  <img
+                    [src]="incPhoto"
+                    alt=""
+                    loading="lazy"
+                    class="h-11 w-11 rounded object-cover"
+                    (click)="host.showPhotoUrl(incPhoto, $event)"
+                  />
+                } @else {
+                  <ng-icon name="lucideAlertTriangle" size="1.1rem" class="text-amber-600" />
+                }
+                @if (host.rowIncidentCount(row()) > 1) {
+                  <span class="text-xs font-semibold text-muted-foreground">+{{ host.rowIncidentCount(row()) - 1 }}</span>
+                }
+              </span>
+            </button>
+          }
+          @if (host.canCreateIncident()) {
+            <button
+              type="button"
+              class="inline-flex min-h-11 items-center gap-1 rounded-md px-2 text-xs font-medium text-amber-800 hover:bg-amber-50 dark:text-amber-200 dark:hover:bg-amber-950/40"
+              [title]="host.rowIncidentCount(row()) > 0 ? 'Añadir otra incidencia' : 'Reportar incidencia sobre este acceso'"
+              (click)="host.reportIncident(row(), $event)"
+            >
+              <ng-icon name="lucideBellPlus" size="1rem" />
+              Reportar
+            </button>
+          }
+          @if (!host.canCreateIncident() && host.rowIncidentCount(row()) <= 0) {
+            <span class="text-muted-foreground" [title]="host.tooltipIncident(row())">—</span>
+          }
+        </div>
+      }
+      @case ('day') {
+        @if (host.canOpenDayDetail(row())) {
+          <button
+            type="button"
+            class="relative inline-flex h-11 w-11 items-center justify-center rounded-md text-primary hover:bg-primary/10"
+            [title]="host.tooltipDay(row())"
+            aria-label="Ver movimientos del día"
+            (click)="host.viewDetail(row())"
+          >
+            <ng-icon name="lucideClock" size="1.15rem" />
+            <span class="absolute -right-1 -top-1 rounded-full bg-primary px-1 text-[10px] font-bold text-primary-foreground">
+              {{ host.sameDayCount(row()) }}×
+            </span>
+          </button>
+        }
+      }
+    }
+  `,
+})
+export class HistoryRowCell {
+  private readonly ctx = injectTableCellContext<unknown, HistoryRow>();
+  readonly host = inject(HistoryComponent);
+  readonly col = computed(() => this.ctx().column.id);
+  readonly row = computed(() => this.ctx().row.original);
+  readonly rowStatus = computed(() => this.host.resultStatus(this.row()));
+  readonly stamp = formatHistoryStamp;
+}
+
+@Component({
+    selector: 'app-history',
+    templateUrl: './history.component.html',
+    styleUrls: ['./history.component.css'],
+    standalone: true,
+    changeDetection: ChangeDetectionStrategy.OnPush,
+    imports: [
+        CommonModule,
+        NgIcon,
+        PageShellComponent,
+        DataTableComponent,
+        TableFiltersDirective,
+        SpartanSharedModule,
+        DialogHistoryPhotoOcr,
+        DialogHistoryIncidents,
+        DialogHistoryDetail,
+        IncidentFormDialogComponent,
+        AccessDetailsDialogComponent,
+    ],
+    providers: [provideIcons({ lucideDownload, lucideColumns3, lucideScanLine })],
 })
 export class HistoryComponent implements OnInit {
   expandedElement!: Item;
 
-  fecha_inicial!: Date;
-  fecha_final!: Date;
+  fechaInicial = signal<Date | null>(null);
+  fechaFinal = signal<Date | null>(null);
 
-  access_point: number | null = null;
+  readonly accessPointId = signal<number | null>(null);
 
-  accessPointOptions: HistoryAccessPointOption[] = [];
+  readonly accessPointOptions = signal<HistoryAccessPointOption[]>([]);
 
-  loading = false;
+  readonly loading = signal(false);
   /** Ignora respuestas obsoletas si el usuario cambia filtros mientras carga. */
   private historyRequestSeq = 0;
 
   /** Filas crudas del API */
-  allRows: HistoryRow[] = [];
+  readonly allRows = signal<HistoryRow[]>([]);
 
   /** Total reportado por el servidor (antes de filtros locales). */
-  serverTotal = 0;
+  readonly serverTotal = signal(0);
 
   /** true = la página actual viene del servidor; false = filtros locales sobre un tope de 500. */
-  private serverPagingActive = true;
+  private readonly serverPagingActive = signal(true);
 
-  filterQuery = '';
-  sourceFilter: '' | 'manual' | 'qr' | 'camera' = '';
-  sortKey: keyof HistoryRow | string = 'date_entry';
-  sortAsc = false;
+  readonly filterQuery = signal('');
+  readonly sourceFilter = signal<'' | 'manual' | 'qr' | 'camera'>('');
 
-  pageIndex = 0;
-  pageSize = 50;
+  readonly pagination = signal({ pageIndex: 0, pageSize: 50 });
+  readonly sorting = signal<{ id: string; desc: boolean }[]>([{ id: 'movement', desc: true }]);
+  readonly colsMenuOpen = signal(false);
 
   readonly pageSizeOptions = [25, 50, 100, 200];
 
-  private get hasLocalFilter(): boolean {
-    return !!(this.filterQuery.trim() || this.sourceFilter);
-  }
+  private readonly hasLocalFilter = computed(
+    () => !!(this.filterQuery().trim() || this.sourceFilter())
+  );
 
   /** Columna documento: solo personal (admin/operario), no vecinos USUARIO. */
-  showDocColumn = true;
+  readonly showDocColumn = signal(true);
 
-  showIncidentsColumn = false;
+  readonly showIncidentsColumn = signal(false);
+
+  photoOcrOpen = false;
+  photoOcrData: HistoryPhotoOcrDialogData | null = null;
+  private photoOcrRow: HistoryRow | null = null;
+
+  detailOpen = false;
+  detailData: HistoryDetailDialogData | null = null;
+
+  incidentsOpen = false;
+  incidentsData: HistoryIncidentsDialogData | null = null;
+
+  incidentFormOpen = false;
+  incidentFormData: IncidentFormDialogData | null = null;
+
+  accessDetailsOpen = false;
+  accessDetailsData: AccessDetailsDialogData | null = null;
 
   /** Staff con permiso manage: puede registrar incidencias desde historial o escáner. */
-  canCreateIncident = false;
+  readonly canCreateIncident = signal(false);
 
   /** Staff: puede agregar o editar detalle de acceso (nota, decisión, fotos). */
-  canEditAccessDetails = false;
+  readonly canEditAccessDetails = signal(false);
 
   /** Preferencia de columnas visibles (solo UI; Excel sigue completo). */
-  private columnVisibility: Record<HistoryTableCol, boolean> = {
+  private readonly columnVisibility = signal<Record<HistoryTableCol, boolean>>({
     ocr: true,
     type: true,
     doc: true,
@@ -257,12 +1047,12 @@ export class HistoryComponent implements OnInit {
     detail: true,
     incident: true,
     day: true,
-  };
+  });
 
   /** Backfill OCR en curso (lote histórico). */
-  ocrBackfillRunning = false;
-  ocrBackfillCurrent = 0;
-  ocrBackfillTotal = 0;
+  readonly ocrBackfillRunning = signal(false);
+  readonly ocrBackfillCurrent = signal(0);
+  readonly ocrBackfillTotal = signal(0);
 
   readonly hasAccessLogDetails = hasAccessLogDetails;
   readonly accessDetailsActionLabel = accessDetailsActionLabel;
@@ -296,13 +1086,13 @@ export class HistoryComponent implements OnInit {
   isColAvailable(id: HistoryTableCol): boolean {
     switch (id) {
       case 'ocr':
-        return this.canEditAccessDetails;
+        return this.canEditAccessDetails();
       case 'doc':
-        return this.showDocColumn;
+        return this.showDocColumn();
       case 'permanence':
         return this.hasExternalRows;
       case 'incident':
-        return this.showIncidentsColumn || this.canCreateIncident;
+        return this.showIncidentsColumn() || this.canCreateIncident();
       case 'day':
         return this.showDayColumn;
       default:
@@ -318,11 +1108,11 @@ export class HistoryComponent implements OnInit {
     if (def?.locked) {
       return true;
     }
-    return this.columnVisibility[id] !== false;
+    return this.columnVisibility()[id] !== false;
   }
 
   isColChecked(id: HistoryTableCol): boolean {
-    return this.columnVisibility[id] !== false;
+    return this.columnVisibility()[id] !== false;
   }
 
   toggleHistoryColumn(id: HistoryTableCol, checked: boolean): void {
@@ -330,14 +1120,18 @@ export class HistoryComponent implements OnInit {
     if (!def || def.locked) {
       return;
     }
-    this.columnVisibility[id] = checked;
+    this.columnVisibility.update((current) => ({ ...current, [id]: checked }));
     this.persistColumnVisibility();
   }
 
   showAllHistoryColumns(): void {
-    for (const def of HISTORY_COLUMN_DEFS) {
-      this.columnVisibility[def.id] = true;
-    }
+    this.columnVisibility.update((current) => {
+      const next = { ...current };
+      for (const def of HISTORY_COLUMN_DEFS) {
+        next[def.id] = true;
+      }
+      return next;
+    });
     this.persistColumnVisibility();
   }
 
@@ -348,13 +1142,17 @@ export class HistoryComponent implements OnInit {
         return;
       }
       const parsed = JSON.parse(raw) as Partial<Record<HistoryTableCol, boolean>>;
-      for (const def of HISTORY_COLUMN_DEFS) {
-        if (typeof parsed[def.id] === 'boolean') {
-          this.columnVisibility[def.id] = parsed[def.id] as boolean;
+      this.columnVisibility.update((current) => {
+        const next = { ...current };
+        for (const def of HISTORY_COLUMN_DEFS) {
+          if (typeof parsed[def.id] === 'boolean') {
+            next[def.id] = parsed[def.id] as boolean;
+          }
         }
-      }
-      this.columnVisibility.name = true;
-      this.columnVisibility.movement = true;
+        next.name = true;
+        next.movement = true;
+        return next;
+      });
     } catch {
       /* ignore */
     }
@@ -362,7 +1160,7 @@ export class HistoryComponent implements OnInit {
 
   private persistColumnVisibility(): void {
     try {
-      localStorage.setItem(HISTORY_COLS_STORAGE_KEY, JSON.stringify(this.columnVisibility));
+      localStorage.setItem(HISTORY_COLS_STORAGE_KEY, JSON.stringify(this.columnVisibility()));
     } catch {
       /* ignore */
     }
@@ -370,13 +1168,12 @@ export class HistoryComponent implements OnInit {
 
   /** Columna Día: solo si hay al menos un documento con varios movimientos el mismo día. */
   get showDayColumn(): boolean {
-    return this.showDocColumn && this.filteredRows.some((r) => this.sameDayCount(r) > 1);
+    return this.showDocColumn() && this.filteredRows().some((r) => this.sameDayCount(r) > 1);
   }
 
   constructor(
     private accessLogService: AccessLogService,
     private entranceService: EntranceService,
-    public dialog: MatDialog,
     private toastr: ToastrService,
     private auth: AuthService,
     private navPerm: NavPermissionService,
@@ -384,12 +1181,13 @@ export class HistoryComponent implements OnInit {
     private api: ApiService
   ) {}
 
-  get filteredRows(): HistoryRow[] {
-    let rows = [...this.allRows];
-    if (this.sourceFilter) {
-      rows = rows.filter((r) => String(r['entry_source'] ?? 'manual').toLowerCase() === this.sourceFilter);
+  readonly filteredRows = computed(() => {
+    let rows = [...this.allRows()];
+    const source = this.sourceFilter();
+    if (source) {
+      rows = rows.filter((r) => String(r['entry_source'] ?? 'manual').toLowerCase() === source);
     }
-    const f = this.filterQuery.trim().toLowerCase();
+    const f = this.filterQuery().trim().toLowerCase();
     if (f) {
       rows = rows.filter((r) =>
         Object.values(r)
@@ -397,86 +1195,135 @@ export class HistoryComponent implements OnInit {
           .some((v) => String(v).toLowerCase().includes(f))
       );
     }
-    const key = this.sortKey;
-    const dir = this.sortAsc ? 1 : -1;
-    rows.sort((a, b) => {
-      const va =
-        key === 'result_status'
-          ? this.resultStatus(a)
-          : key === 'display_plate'
-            ? this.displayPlate(a)
-            : a[key as string];
-      const vb =
-        key === 'result_status'
-          ? this.resultStatus(b)
-          : key === 'display_plate'
-            ? this.displayPlate(b)
-            : b[key as string];
-      const sa = va == null ? '' : String(va);
-      const sb = vb == null ? '' : String(vb);
-      if (sa < sb) {
-        return -1 * dir;
-      }
-      if (sa > sb) {
-        return 1 * dir;
-      }
-      return 0;
-    });
     return rows;
-  }
+  });
 
-  get pagedRows(): HistoryRow[] {
-    if (this.serverPagingActive && !this.hasLocalFilter) {
-      return this.filteredRows;
+  private readonly manualPage = computed(
+    () => this.serverPagingActive() && !this.hasLocalFilter()
+  );
+
+  readonly emptyMessage = computed(() => {
+    const q = this.filterQuery().trim();
+    return q
+      ? `No hay filas que coincidan con «${q}».`
+      : 'No hay registros en el rango seleccionado.';
+  });
+
+  private sortValue(row: HistoryRow, id: string): string {
+    switch (id) {
+      case 'plate':
+        return this.displayPlate(row);
+      case 'result':
+        return this.resultStatus(row);
+      case 'decision':
+        return this.operatorDecisionText(row);
+      case 'source':
+        return this.entrySourceLabel(row);
+      case 'movement':
+        return String(row['date_entry'] ?? '');
+      case 'permanence':
+        return String(this.permanenceMinutes(row) ?? '');
+      case 'doc':
+        return String(row['doc_number'] ?? '');
+      case 'name':
+        return String(row['name'] ?? '');
+      case 'house':
+        return String(row['house_address'] ?? '');
+      case 'accessPoint':
+        return String(row['access_point_name'] ?? '');
+      case 'operator':
+        return String(row['operator'] ?? '');
+      case 'type':
+        return this.isVehicleRow(row) ? 'Vehículo' : 'Persona';
+      default:
+        return '';
     }
-    const start = this.pageIndex * this.pageSize;
-    return this.filteredRows.slice(start, start + this.pageSize);
   }
 
-  get totalFiltered(): number {
-    if (this.serverPagingActive && !this.hasLocalFilter) {
-      return this.serverTotal;
-    }
-    return this.filteredRows.length;
+  private buildColumns() {
+    const sortable = (id: HistoryTableCol, header: string) =>
+      historyHelper.accessor((row) => this.sortValue(row, id), {
+        id,
+        header,
+        enableSorting: true,
+        cell: () => flexRenderComponent(HistoryRowCell),
+      });
+    const plain = (id: HistoryTableCol, header: string) =>
+      historyHelper.display({
+        id,
+        header,
+        enableSorting: false,
+        cell: () => flexRenderComponent(HistoryRowCell),
+      });
+    const cols = [];
+    if (this.isColVisible('ocr')) cols.push(plain('ocr', 'OCR'));
+    if (this.isColVisible('type')) cols.push(sortable('type', 'Tipo'));
+    if (this.isColVisible('doc')) cols.push(sortable('doc', 'Documento'));
+    if (this.isColVisible('name')) cols.push(sortable('name', 'Datos'));
+    if (this.isColVisible('plate')) cols.push(sortable('plate', 'Placa'));
+    if (this.isColVisible('house')) cols.push(sortable('house', 'Domicilio'));
+    if (this.isColVisible('accessPoint')) cols.push(sortable('accessPoint', 'Punto'));
+    if (this.isColVisible('source')) cols.push(sortable('source', 'Origen'));
+    if (this.isColVisible('movement')) cols.push(sortable('movement', 'Movimiento'));
+    if (this.isColVisible('permanence')) cols.push(sortable('permanence', 'Permanencia'));
+    if (this.isColVisible('result')) cols.push(sortable('result', 'Resultado'));
+    if (this.isColVisible('decision')) cols.push(sortable('decision', 'Decisión'));
+    if (this.isColVisible('operator')) cols.push(sortable('operator', 'Operario'));
+    if (this.isColVisible('detail')) cols.push(plain('detail', 'Detalle'));
+    if (this.isColVisible('incident')) cols.push(plain('incident', 'Incid.'));
+    if (this.isColVisible('day')) cols.push(plain('day', 'Día'));
+    return historyHelper.columns(cols);
   }
 
-  get totalPages(): number {
-    return Math.max(1, Math.ceil(this.totalFiltered / this.pageSize));
-  }
+  readonly table = injectAppTable(() => ({
+    columns: this.buildColumns(),
+    data: this.manualPage() ? this.allRows() : this.filteredRows(),
+    manualPagination: this.manualPage(),
+    rowCount: this.manualPage() ? this.serverTotal() : undefined,
+    autoResetPageIndex: false,
+    getRowId: (row) => this.getHistoryRowId(row),
+    state: {
+      pagination: this.pagination(),
+      sorting: this.sorting(),
+    },
+    onPaginationChange: (updater) => {
+      const prev = this.pagination();
+      const next = typeof updater === 'function' ? updater(prev) : updater;
+      this.pagination.set(next);
+      if (
+        this.manualPage() &&
+        (next.pageIndex !== prev.pageIndex || next.pageSize !== prev.pageSize)
+      ) {
+        this.expandedHistoryRowId = null;
+        this.fetchHistory();
+      }
+    },
+    onSortingChange: (updater) => {
+      this.sorting.update((prev) => (typeof updater === 'function' ? updater(prev) : updater));
+    },
+  }));
 
-  get displayRangeEnd(): number {
-    if (!this.totalFiltered) {
-      return 0;
-    }
-    return this.pageIndex * this.pageSize + this.pagedRows.length;
-  }
-
-  get fechaInicialInput(): string {
-    return this.toYmd(this.fecha_inicial) ?? '';
-  }
-
-  get fechaFinalInput(): string {
-    return this.toYmd(this.fecha_final) ?? '';
-  }
+  readonly fechaInicialInput = computed(() => this.toYmd(this.fechaInicial()) ?? '');
+  readonly fechaFinalInput = computed(() => this.toYmd(this.fechaFinal()) ?? '');
 
   onFechaInicialInput(s: string): void {
     if (s) {
-      this.fecha_inicial = new Date(s + 'T12:00:00');
+      this.fechaInicial.set(new Date(s + 'T12:00:00'));
     }
-    this.pageIndex = 0;
+    this.pagination.update((p) => ({ ...p, pageIndex: 0 }));
     this.onDateRangeChange();
   }
 
   onFechaFinalInput(s: string): void {
     if (s) {
-      this.fecha_final = new Date(s + 'T12:00:00');
+      this.fechaFinal.set(new Date(s + 'T12:00:00'));
     }
-    this.pageIndex = 0;
+    this.pagination.update((p) => ({ ...p, pageIndex: 0 }));
     this.onDateRangeChange();
   }
 
   get hasExternalRows(): boolean {
-    return this.filteredRows.some((r) => String(r['log_source'] ?? '').toUpperCase() === 'EXTERNAL');
+    return this.filteredRows().some((r) => String(r['log_source'] ?? '').toUpperCase() === 'EXTERNAL');
   }
 
   isExternalRow(r: HistoryRow): boolean {
@@ -508,12 +1355,11 @@ export class HistoryComponent implements OnInit {
   }
 
   onFilterInput(value: string): void {
-    const hadFilter = this.hasLocalFilter;
-    this.filterQuery = value;
-    this.pageIndex = 0;
+    const hadFilter = this.hasLocalFilter();
+    this.filterQuery.set(value);
+    this.pagination.update((p) => ({ ...p, pageIndex: 0 }));
     this.expandedHistoryRowId = null;
-    if (hadFilter !== this.hasLocalFilter) {
-      // El filtro local ya aplica sobre allRows; no bloquear la UI con overlay.
+    if (hadFilter !== this.hasLocalFilter()) {
       this.fetchHistory({ silent: true });
     }
   }
@@ -533,62 +1379,24 @@ export class HistoryComponent implements OnInit {
     );
   }
 
-  toggleSort(key: string): void {
-    if (this.sortKey === key) {
-      this.sortAsc = !this.sortAsc;
-    } else {
-      this.sortKey = key;
-      this.sortAsc = key === 'date_entry' || key === 'date_exit' ? false : true;
-    }
-  }
-
-  sortIndicator(key: string): string {
-    if (this.sortKey !== key) {
-      return '';
-    }
-    return this.sortAsc ? '↑' : '↓';
-  }
-
-  goPrevPage(): void {
-    this.pageIndex = Math.max(0, this.pageIndex - 1);
-    this.expandedHistoryRowId = null;
-    if (this.serverPagingActive && !this.hasLocalFilter) {
-      this.fetchHistory();
-    }
-  }
-
-  goNextPage(): void {
-    this.pageIndex = Math.min(this.totalPages - 1, this.pageIndex + 1);
-    this.expandedHistoryRowId = null;
-    if (this.serverPagingActive && !this.hasLocalFilter) {
-      this.fetchHistory();
-    }
-  }
-
-  onPageSizeChange(): void {
-    this.pageIndex = 0;
-    this.expandedHistoryRowId = null;
-    this.fetchHistory();
-  }
-
   exportExcel(): void {
-    const rows = this.hasLocalFilter
-      ? this.filteredRows
-      : this.serverPagingActive && this.serverTotal > this.allRows.length
-        ? this.allRows
-        : this.filteredRows;
+    const rows = this.hasLocalFilter()
+      ? this.filteredRows()
+      : this.serverPagingActive() && this.serverTotal() > this.allRows().length
+        ? this.allRows()
+        : this.filteredRows();
     if (!rows.length) {
       this.toastr.warning('No hay datos para exportar.');
       return;
     }
-    if (this.serverPagingActive && !this.hasLocalFilter && this.serverTotal > rows.length) {
+    if (this.serverPagingActive() && !this.hasLocalFilter() && this.serverTotal() > rows.length) {
       this.toastr.info(
         `Se exportan ${rows.length} filas de esta página. Amplía el tamaño de página o filtra para acotar.`
       );
     }
     const data = rows.map((r) => ({
       TIPO: r['type'],
-      ...(this.showDocColumn ? { DOCUMENTO: r['doc_number'] } : {}),
+      ...(this.showDocColumn() ? { DOCUMENTO: r['doc_number'] } : {}),
       DATOS: r['name'],
       PLACA: this.displayPlate(r),
       DOMICILIO: r['house_address'],
@@ -612,7 +1420,7 @@ export class HistoryComponent implements OnInit {
         : this.capturePhotoUrls(r).length
           ? `${this.capturePhotoUrls(r).length} foto(s)`
           : '—',
-      ...(this.showIncidentsColumn
+      ...(this.showIncidentsColumn()
         ? {
             INCIDENCIAS: this.rowIncidentCount(r),
             INCIDENCIA_DESCRIPCION: this.incidentPreviewDescription(r),
@@ -626,14 +1434,16 @@ export class HistoryComponent implements OnInit {
     XLSX.writeFile(wb, 'Reporte_ingresos_por_fecha.xlsx');
   }
 
-  onAccessPointChange(): void {
-    this.pageIndex = 0;
+  onAccessPointChange(value: string): void {
+    this.accessPointId.set(value ? Number(value) : null);
+    this.pagination.update((p) => ({ ...p, pageIndex: 0 }));
     this.expandedHistoryRowId = null;
     this.fetchHistory();
   }
 
-  onSourceFilterChange(): void {
-    this.pageIndex = 0;
+  onSourceFilterChange(value: string): void {
+    this.sourceFilter.set(value === 'manual' || value === 'qr' || value === 'camera' ? value : '');
+    this.pagination.update((p) => ({ ...p, pageIndex: 0 }));
     this.expandedHistoryRowId = null;
     this.fetchHistory({ silent: true });
   }
@@ -718,7 +1528,7 @@ export class HistoryComponent implements OnInit {
 
   /** Filas del rango/filtro actual con foto y sin OCR procesado. */
   rowsPendingPhotoOcr(): HistoryRow[] {
-    return this.filteredRows.filter((row) => this.needsPhotoOcrBackfill(row));
+    return this.filteredRows().filter((row) => this.needsPhotoOcrBackfill(row));
   }
 
   needsPhotoOcrBackfill(row: HistoryRow): boolean {
@@ -743,6 +1553,7 @@ export class HistoryComponent implements OnInit {
     row['photo_first_names'] = result.photo_first_names;
     row['photo_last_names'] = result.photo_last_names;
     row['photo_ocr_status'] = result.photo_ocr_status;
+    this.allRows.update((list) => [...list]);
   }
 
   async runPhotoOcrForRow(row: HistoryRow): Promise<PhotoOcrExtractResult> {
@@ -772,7 +1583,7 @@ export class HistoryComponent implements OnInit {
   }
 
   async startPhotoOcrBackfill(): Promise<void> {
-    if (!this.canEditAccessDetails || this.ocrBackfillRunning) {
+    if (!this.canEditAccessDetails() || this.ocrBackfillRunning()) {
       return;
     }
     const pending = this.rowsPendingPhotoOcr();
@@ -790,16 +1601,16 @@ export class HistoryComponent implements OnInit {
       return;
     }
 
-    this.ocrBackfillRunning = true;
-    this.ocrBackfillTotal = batch.length;
-    this.ocrBackfillCurrent = 0;
+    this.ocrBackfillRunning.set(true);
+    this.ocrBackfillTotal.set(batch.length);
+    this.ocrBackfillCurrent.set(0);
     let done = 0;
     let empty = 0;
     let error = 0;
 
     try {
       for (const row of batch) {
-        this.ocrBackfillCurrent += 1;
+        this.ocrBackfillCurrent.update((n) => n + 1);
         try {
           const result = await this.runPhotoOcrForRow(row);
           if (result.photo_ocr_status === 'error') {
@@ -812,6 +1623,7 @@ export class HistoryComponent implements OnInit {
         } catch (err) {
           console.warn('[photo-ocr] backfill row failed', err);
           row['photo_ocr_status'] = 'error';
+          this.allRows.update((list) => [...list]);
           error += 1;
         }
       }
@@ -819,9 +1631,9 @@ export class HistoryComponent implements OnInit {
         `OCR histórico: ${done} con datos, ${empty} sin texto, ${error} error(es).`
       );
     } finally {
-      this.ocrBackfillRunning = false;
-      this.ocrBackfillCurrent = 0;
-      this.ocrBackfillTotal = 0;
+      this.ocrBackfillRunning.set(false);
+      this.ocrBackfillCurrent.set(0);
+      this.ocrBackfillTotal.set(0);
     }
   }
 
@@ -854,41 +1666,43 @@ export class HistoryComponent implements OnInit {
             minute: '2-digit',
           })
         : '';
-    const ref = this.dialog.open(DialogHistoryPhotoOcr, {
-      width: 'min(440px, 96vw)',
-      maxHeight: '90vh',
-      data: {
-        logRef: Number(row['id'] ?? 0),
-        name: String(row['name'] ?? '').trim(),
-        doc: String(row['doc_number'] ?? '').trim(),
-        plate: this.displayPlate(row),
-        house: String(row['house_address'] ?? '').trim(),
-        accessPoint: String(row['access_point_name'] ?? '').trim(),
-        source: this.entrySourceLabel(row),
-        result: this.resultStatus(row),
-        decision: this.operatorDecisionText(row),
-        operatorNote: this.operatorNotesText(row),
-        operator: String(row['operator'] ?? '').trim(),
-        entryAt: fmt(entry),
-        exitAt: this.isEgressOnlyRow(row) ? fmt(entry) : fmt(exit),
-        movementLabel: this.isEgressOnlyRow(row) ? 'Egreso' : this.hasRecordedExit(row) ? 'Ingreso / egreso' : 'Ingreso',
-        status: this.photoOcrStatusLabel(row),
-        statusRaw: this.photoOcrStatus(row),
-        photoDoc: this.photoOcrDoc(row),
-        photoPlate: this.photoOcrPlate(row),
-        photoFirstNames: this.photoOcrFirstNames(row),
-        photoLastNames: this.photoOcrLastNames(row),
-        hasData: this.hasPhotoOcrData(row),
-        photoUrls: this.capturePhotoUrls(row),
-        canProcess: this.canEditAccessDetails && this.capturePhotoUrls(row).length > 0,
-        openZoom: (urls: string[], index: number) => this.openPhotoZoom(urls, index, 'Foto de garita'),
-      },
-    });
-    ref.afterClosed().subscribe((result: PhotoOcrExtractResult | undefined) => {
-      if (result) {
-        this.applyPhotoOcrToRow(row, result);
-      }
-    });
+    this.photoOcrRow = row;
+    this.photoOcrData = {
+      logRef: Number(row['id'] ?? 0),
+      name: String(row['name'] ?? '').trim(),
+      doc: String(row['doc_number'] ?? '').trim(),
+      plate: this.displayPlate(row),
+      house: String(row['house_address'] ?? '').trim(),
+      accessPoint: String(row['access_point_name'] ?? '').trim(),
+      source: this.entrySourceLabel(row),
+      result: this.resultStatus(row),
+      decision: this.operatorDecisionText(row),
+      operatorNote: this.operatorNotesText(row),
+      operator: String(row['operator'] ?? '').trim(),
+      entryAt: fmt(entry),
+      exitAt: this.isEgressOnlyRow(row) ? fmt(entry) : fmt(exit),
+      movementLabel: this.isEgressOnlyRow(row) ? 'Egreso' : this.hasRecordedExit(row) ? 'Ingreso / egreso' : 'Ingreso',
+      status: this.photoOcrStatusLabel(row),
+      statusRaw: this.photoOcrStatus(row),
+      photoDoc: this.photoOcrDoc(row),
+      photoPlate: this.photoOcrPlate(row),
+      photoFirstNames: this.photoOcrFirstNames(row),
+      photoLastNames: this.photoOcrLastNames(row),
+      hasData: this.hasPhotoOcrData(row),
+      photoUrls: this.capturePhotoUrls(row),
+      canProcess: this.canEditAccessDetails() && this.capturePhotoUrls(row).length > 0,
+      openZoom: (urls: string[], index: number) => this.openPhotoZoom(urls, index, 'Foto de garita'),
+    };
+    this.photoOcrOpen = true;
+  }
+
+  onPhotoOcrClosed(result?: PhotoOcrExtractResult): void {
+    if (result && this.photoOcrRow) {
+      this.applyPhotoOcrToRow(this.photoOcrRow, result);
+    }
+    this.photoOcrOpen = false;
+    this.photoOcrData = null;
+    this.photoOcrRow = null;
   }
 
   displayPlate(row: HistoryRow): string {
@@ -900,10 +1714,10 @@ export class HistoryComponent implements OnInit {
   }
 
   statusIcon(status: HistoryResultStatus): string {
-    if (status === 'PERMITIDO') return 'check_circle';
-    if (status === 'DENEGADO') return 'block';
-    if (status === 'RESTRINGIDO' || status === 'OBSERVADO') return 'warning';
-    return 'help_outline';
+    if (status === 'PERMITIDO') return 'lucideCircleCheck';
+    if (status === 'DENEGADO') return 'lucideBan';
+    if (status === 'RESTRINGIDO' || status === 'OBSERVADO') return 'lucideTriangleAlert';
+    return 'lucideCircleHelp';
   }
 
   showHistoryPhoto(row: HistoryRow, event?: Event): void {
@@ -1021,14 +1835,14 @@ export class HistoryComponent implements OnInit {
   }
 
   onDateRangeChange(): void {
-    if (!this.fecha_inicial || !this.fecha_final) {
+    if (!this.fechaInicial() || !this.fechaFinal()) {
       return;
     }
-    if (this.fecha_final < this.fecha_inicial) {
+    if (this.fechaFinal()! < this.fechaInicial()!) {
       this.toastr.warning('La fecha final no puede ser anterior a la inicial.');
       return;
     }
-    this.pageIndex = 0;
+    this.pagination.update((p) => ({ ...p, pageIndex: 0 }));
     this.expandedHistoryRowId = null;
     this.fetchHistory();
   }
@@ -1065,23 +1879,24 @@ export class HistoryComponent implements OnInit {
   }
 
   fetchHistory(opts?: { silent?: boolean }): void {
-    const fi = this.toYmd(this.fecha_inicial);
-    const ff = this.toYmd(this.fecha_final);
+    const fi = this.toYmd(this.fechaInicial());
+    const ff = this.toYmd(this.fechaFinal());
     if (!fi || !ff) {
       return;
     }
-    const silent = !!opts?.silent && this.allRows.length > 0;
+    const silent = !!opts?.silent && this.allRows().length > 0;
     if (!silent) {
-      this.loading = true;
+      this.loading.set(true);
     }
     const requestSeq = ++this.historyRequestSeq;
-    const ap =
-      this.access_point != null && this.access_point > 0 ? String(this.access_point) : undefined;
+    const point = this.accessPointId();
+    const ap = point != null && point > 0 ? String(point) : undefined;
 
-    const useServerPage = !this.hasLocalFilter;
-    this.serverPagingActive = useServerPage;
-    const limit = useServerPage ? Math.min(500, this.pageSize) : 500;
-    const offset = useServerPage ? this.pageIndex * this.pageSize : 0;
+    const useServerPage = !this.hasLocalFilter();
+    this.serverPagingActive.set(useServerPage);
+    const page = this.pagination();
+    const limit = useServerPage ? Math.min(500, page.pageSize) : 500;
+    const offset = useServerPage ? page.pageIndex * page.pageSize : 0;
 
     this.accessLogService.getHistoryByRange(fi, ff, ap, { limit, offset }).subscribe({
       next: (raw: unknown) => {
@@ -1089,16 +1904,16 @@ export class HistoryComponent implements OnInit {
           return;
         }
         const rows = this.unwrapHistoryRows(raw);
-        this.allRows = rows;
-        this.serverTotal = this.unwrapHistoryTotal(raw, rows);
-        this.loading = false;
+        this.allRows.set(rows);
+        this.serverTotal.set(this.unwrapHistoryTotal(raw, rows));
+        this.loading.set(false);
       },
       error: (err) => {
         if (requestSeq !== this.historyRequestSeq) {
           return;
         }
         console.error('Error al obtener el historial:', err);
-        this.loading = false;
+        this.loading.set(false);
         this.toastr.error('No se pudo cargar el historial.');
       },
     });
@@ -1106,11 +1921,11 @@ export class HistoryComponent implements OnInit {
 
   ngOnInit(): void {
     this.loadColumnVisibility();
-    this.showDocColumn = this.auth.isStaff();
-    this.canEditAccessDetails = this.auth.isStaff();
+    this.showDocColumn.set(this.auth.isStaff());
+    this.canEditAccessDetails.set(this.auth.isStaff());
     this.navPerm.load().subscribe(() => {
-      this.showIncidentsColumn = this.auth.isStaff() && this.navPerm.canView('incidents');
-      this.canCreateIncident = this.auth.isStaff() && this.navPerm.canManage('incidents');
+      this.showIncidentsColumn.set(this.auth.isStaff() && this.navPerm.canView('incidents'));
+      this.canCreateIncident.set(this.auth.isStaff() && this.navPerm.canManage('incidents'));
     });
     const ymd = todayYmdInAppTimeZone();
     const [y, m, d] = ymd.split('-').map((n) => Number(n));
@@ -1118,22 +1933,22 @@ export class HistoryComponent implements OnInit {
     // Últimos 7 días inclusive (hoy y 6 anteriores).
     const from = new Date(today);
     from.setDate(from.getDate() - 6);
-    this.fecha_inicial = from;
-    this.fecha_final = today;
+    this.fechaInicial.set(from);
+    this.fechaFinal.set(today);
 
     this.entranceService.getAllAccessPoints({ includeInactive: true }).subscribe({
       next: (raw: unknown) => {
         const list = Array.isArray(raw) ? raw : [];
-        this.accessPointOptions = list.map((p: Record<string, unknown>) => {
+        this.accessPointOptions.set(list.map((p: Record<string, unknown>) => {
           const name = String(p['name'] ?? p['ap_location'] ?? p['location'] ?? `Punto ${p['id'] ?? ''}`);
           const active = Number(p['is_active'] ?? 1) === 1;
           return {
             id: Number(p['id'] ?? p['ap_id'] ?? 0),
             label: active ? name : `${name} (INACTIVO)`,
           };
-        }).filter((o) => o.id > 0);
+        }).filter((o) => o.id > 0));
 
-        if (!this.accessPointOptions.length) {
+        if (!this.accessPointOptions().length) {
           this.toastr.warning('No hay puntos de acceso configurados.');
         }
 
@@ -1141,20 +1956,19 @@ export class HistoryComponent implements OnInit {
       },
       error: () => {
         this.toastr.error('No se pudieron cargar los puntos de acceso.');
-        this.loading = false;
+        this.loading.set(false);
       },
     });
   }
 
   viewDetail(row: HistoryRow): void {
-    this.dialog
-      .open(DialogHistoryDetail, {
-        width: 'min(720px, 96vw)',
-        maxHeight: '90vh',
-        data: { data: row as unknown as Visit, accessPointId: this.access_point },
-      })
-      .afterClosed()
-      .subscribe(() => {});
+    this.detailData = { data: row as unknown as Visit, accessPointId: this.accessPointId() };
+    this.detailOpen = true;
+  }
+
+  closeDetailDialog(): void {
+    this.detailOpen = false;
+    this.detailData = null;
   }
 
   rowIncidentCount(row: HistoryRow): number {
@@ -1256,11 +2070,30 @@ export class HistoryComponent implements OnInit {
     if (!logRef) {
       return;
     }
-    this.dialog.open(DialogHistoryIncidents, {
-      width: 'min(560px, 96vw)',
-      maxHeight: '90vh',
-      data: { logRef, historyRow: row, canCreate: this.canCreateIncident },
-    });
+    this.incidentsData = { logRef, historyRow: row, canCreate: this.canCreateIncident() };
+    this.incidentsOpen = true;
+  }
+
+  closeIncidentsDialog(): void {
+    this.incidentsOpen = false;
+    this.incidentsData = null;
+  }
+
+  openIncidentForm(data: IncidentFormDialogData): void {
+    this.incidentsOpen = false;
+    this.incidentsData = null;
+    this.incidentFormData = data;
+    this.incidentFormOpen = true;
+  }
+
+  closeIncidentForm(): void {
+    this.incidentFormOpen = false;
+    this.incidentFormData = null;
+  }
+
+  onIncidentSaved(): void {
+    this.closeIncidentForm();
+    this.fetchHistory();
   }
 
   reportIncident(row: HistoryRow, event?: Event): void {
@@ -1271,64 +2104,51 @@ export class HistoryComponent implements OnInit {
       this.toastr.warning('No se puede reportar incidencia: falta referencia del acceso.');
       return;
     }
-    this.dialog
-      .open(IncidentFormDialogComponent, {
-        width: 'min(480px, 96vw)',
-        panelClass: INCIDENT_DIALOG_PANEL_CLASS,
-        disableClose: true,
-        data: {
-          mode: 'scan',
-          accessPointId,
-          lockAccessPoint: true,
-          scanContext: buildScanContextFromHistoryRow(row),
-        },
-      })
-      .afterClosed()
-      .subscribe((saved) => {
-        if (saved) {
-          this.fetchHistory();
-        }
-      });
+    this.openIncidentForm({
+      mode: 'scan',
+      accessPointId,
+      lockAccessPoint: true,
+      scanContext: buildScanContextFromHistoryRow(row),
+    });
   }
 
   openAccessDetailsDialog(row: HistoryRow, event?: Event): void {
     event?.stopPropagation();
     const logRef = Number(row['id'] ?? 0);
-    const accessPointId = Number(row['access_point_id'] ?? this.access_point ?? 0);
+    const accessPointId = Number(row['access_point_id'] ?? this.accessPointId() ?? 0);
     if (!logRef || accessPointId <= 0) {
       this.toastr.warning('No se puede editar detalle: falta referencia del acceso.');
       return;
     }
     const movementRaw = String(row['movement_type'] ?? 'INGRESO').toUpperCase();
-    this.dialog
-      .open(AccessDetailsDialogComponent, {
-        width: 'min(480px, 96vw)',
-        panelClass: ACCESS_DETAILS_DIALOG_PANEL_CLASS,
-        disableClose: true,
-        data: {
-          logRef,
-          scanStatus: parseAccessLogScanStatus(row),
-          accessPointId,
-          movementMode: movementRaw === 'EGRESO' ? 'EGRESO' : 'INGRESO',
-          incidentContext: buildScanContextFromHistoryRow(row),
-          canReportIncident: this.canCreateIncident,
-          initialNotes: String(row['operator_notes'] ?? '').trim() || null,
-          initialDecision: (String(row['operator_decision'] ?? '').trim() as OperatorDecision) || '',
-          initialHouseId: Number(row['house_id'] ?? 0) > 0 ? Number(row['house_id']) : null,
-          effectiveEntryAt: String(row['effective_entry_at'] ?? '').trim() || null,
-          rowLabel: accessLogRowLabel(row),
-        },
-      })
-      .afterClosed()
-      .subscribe((saved) => {
-        if (saved) {
-          this.fetchHistory();
-        }
-      });
+    this.accessDetailsData = {
+      logRef,
+      scanStatus: parseAccessLogScanStatus(row),
+      accessPointId,
+      movementMode: movementRaw === 'EGRESO' ? 'EGRESO' : 'INGRESO',
+      incidentContext: buildScanContextFromHistoryRow(row),
+      canReportIncident: this.canCreateIncident(),
+      initialNotes: String(row['operator_notes'] ?? '').trim() || null,
+      initialDecision: (String(row['operator_decision'] ?? '').trim() as OperatorDecision) || '',
+      initialHouseId: Number(row['house_id'] ?? 0) > 0 ? Number(row['house_id']) : null,
+      effectiveEntryAt: String(row['effective_entry_at'] ?? '').trim() || null,
+      rowLabel: accessLogRowLabel(row),
+    };
+    this.accessDetailsOpen = true;
+  }
+
+  closeAccessDetailsDialog(): void {
+    this.accessDetailsOpen = false;
+    this.accessDetailsData = null;
+  }
+
+  onAccessDetailsSaved(): void {
+    this.closeAccessDetailsDialog();
+    this.fetchHistory();
   }
 
   canOpenDayDetail(row: HistoryRow): boolean {
-    if (!this.showDocColumn) {
+    if (!this.showDocColumn()) {
       return false;
     }
     const doc = String(row?.['doc_number'] ?? '').trim();
@@ -1658,477 +2478,41 @@ export class HistoryComponent implements OnInit {
   }
 }
 
-@Component({
-  selector: 'dialog-history-photo-ocr',
-  template: `
-    <h2 mat-dialog-title class="!text-lg !font-semibold">Contexto del acceso</h2>
-    <mat-dialog-content>
-      <div class="mb-3 rounded-lg border border-gray-200 bg-gray-50 p-3 text-xs dark:border-gray-700 dark:bg-gray-800/50">
-        <p *ngIf="data.name" class="m-0 text-sm font-semibold text-gray-900 dark:text-white">{{ data.name }}</p>
-        <p class="m-0 mt-1 text-gray-600 dark:text-gray-400">
-          <span *ngIf="data.doc">Doc. {{ data.doc }}</span>
-          <span *ngIf="data.plate && data.plate !== '—'"> · Placa {{ data.plate }}</span>
-          <span *ngIf="data.house"> · {{ data.house }}</span>
-        </p>
-        <p class="m-0 mt-1 text-gray-600 dark:text-gray-400">
-          <span *ngIf="data.accessPoint">{{ data.accessPoint }}</span>
-          <span *ngIf="data.source"> · {{ data.source }}</span>
-          <span *ngIf="data.operator"> · Op. {{ data.operator }}</span>
-        </p>
-        <p class="m-0 mt-1 text-gray-600 dark:text-gray-400">
-          <span *ngIf="data.movementLabel">{{ data.movementLabel }}</span>
-          <span *ngIf="data.entryAt"> · {{ data.entryAt }}</span>
-          <span *ngIf="data.exitAt && data.movementLabel !== 'Egreso'"> → {{ data.exitAt }}</span>
-        </p>
-        <p class="m-0 mt-1 text-gray-600 dark:text-gray-400">
-          <span *ngIf="data.result && data.result !== '—'">Resultado: {{ data.result }}</span>
-          <span *ngIf="data.decision"> · Decisión: {{ data.decision }}</span>
-        </p>
-        <p *ngIf="data.operatorNote" class="m-0 mt-2 whitespace-pre-wrap text-gray-700 dark:text-gray-300">
-          Nota: {{ data.operatorNote }}
-        </p>
-      </div>
-
-      <h3 class="m-0 mb-2 text-sm font-semibold text-gray-800 dark:text-gray-100">OCR de la foto</h3>
-      <p class="m-0 mb-3 text-xs text-gray-500 dark:text-gray-400">
-        Estado: <span class="font-semibold text-gray-800 dark:text-gray-200">{{ data.status }}</span>
-      </p>
-
-      <dl class="m-0 grid gap-2 text-sm">
-        <div class="flex gap-2">
-          <dt class="w-24 shrink-0 text-gray-500">DNI foto</dt>
-          <dd class="m-0 font-medium text-gray-900 dark:text-white">{{ data.photoDoc || '—' }}</dd>
-        </div>
-        <div class="flex gap-2">
-          <dt class="w-24 shrink-0 text-gray-500">Placa foto</dt>
-          <dd class="m-0 font-medium text-gray-900 dark:text-white">{{ data.photoPlate || '—' }}</dd>
-        </div>
-        <div class="flex gap-2">
-          <dt class="w-24 shrink-0 text-gray-500">Nombres</dt>
-          <dd class="m-0 font-medium text-gray-900 dark:text-white">{{ data.photoFirstNames || '—' }}</dd>
-        </div>
-        <div class="flex gap-2">
-          <dt class="w-24 shrink-0 text-gray-500">Apellidos</dt>
-          <dd class="m-0 font-medium text-gray-900 dark:text-white">{{ data.photoLastNames || '—' }}</dd>
-        </div>
-      </dl>
-
-      <p *ngIf="!data.hasData && !processing" class="mt-3 mb-0 text-xs text-amber-700 dark:text-amber-300">
-        {{ data.photoUrls?.length ? 'No hay texto útil detectado en la foto (pruebas OCR).' : 'Sin foto de garita: no hay OCR que mostrar; arriba está el contexto del ingreso.' }}
-      </p>
-
-      <p *ngIf="processing" class="mt-3 mb-0 text-xs text-teal-700 dark:text-teal-300">
-        Procesando OCR… puede tardar unos segundos.
-      </p>
-
-      <div *ngIf="data.photoUrls?.length" class="mt-4">
-        <div class="history-media-carousel">
-          <button
-            *ngIf="data.photoUrls.length > 1"
-            type="button"
-            class="history-media-nav"
-            (click)="photoPrev()"
-            aria-label="Foto anterior">
-            <mat-icon>chevron_left</mat-icon>
-          </button>
-          <button
-            type="button"
-            class="history-media-frame"
-            title="Ampliar foto"
-            (click)="openCurrentZoom()">
-            <img [src]="data.photoUrls[photoIndex]" [alt]="'Foto ' + (photoIndex + 1)" />
-          </button>
-          <button
-            *ngIf="data.photoUrls.length > 1"
-            type="button"
-            class="history-media-nav"
-            (click)="photoNext()"
-            aria-label="Foto siguiente">
-            <mat-icon>chevron_right</mat-icon>
-          </button>
-        </div>
-        <p *ngIf="data.photoUrls.length > 1" class="mt-2 mb-0 text-center text-xs text-gray-500">
-          {{ photoIndex + 1 }} / {{ data.photoUrls.length }} · clic para ampliar
-        </p>
-      </div>
-    </mat-dialog-content>
-    <mat-dialog-actions align="end" class="!gap-2">
-      <button
-        *ngIf="data.canProcess"
-        type="button"
-        mat-stroked-button
-        color="primary"
-        [disabled]="processing"
-        (click)="processNow()">
-        {{ data.hasData ? 'Completar / reprocesar' : 'Procesar ahora' }}
-      </button>
-      <button type="button" mat-button [disabled]="processing" (click)="dialogRef.close(lastResult)">Cerrar</button>
-    </mat-dialog-actions>
-  `,
-  styleUrls: ['./history.component.css'],
-})
-export class DialogHistoryPhotoOcr {
-  processing = false;
-  lastResult: PhotoOcrExtractResult | undefined;
-  photoIndex = 0;
-
-  constructor(
-    public dialogRef: MatDialogRef<DialogHistoryPhotoOcr>,
-    @Inject(MAT_DIALOG_DATA)
-    public data: {
-      logRef: number;
-      name: string;
-      doc: string;
-      plate: string;
-      house: string;
-      accessPoint: string;
-      source: string;
-      result: string;
-      decision: string;
-      operatorNote: string;
-      operator: string;
-      entryAt: string;
-      exitAt: string;
-      movementLabel: string;
-      status: string;
-      statusRaw: string;
-      photoDoc: string;
-      photoPlate: string;
-      photoFirstNames: string;
-      photoLastNames: string;
-      hasData: boolean;
-      photoUrls: string[];
-      canProcess: boolean;
-      openZoom?: (urls: string[], index: number) => void;
-    },
-    private accessLogService: AccessLogService,
-    private toastr: ToastrService
-  ) {}
-
-  photoPrev(): void {
-    const n = this.data.photoUrls?.length ?? 0;
-    if (n <= 1) {
-      return;
-    }
-    this.photoIndex = (this.photoIndex - 1 + n) % n;
-  }
-
-  photoNext(): void {
-    const n = this.data.photoUrls?.length ?? 0;
-    if (n <= 1) {
-      return;
-    }
-    this.photoIndex = (this.photoIndex + 1) % n;
-  }
-
-  openCurrentZoom(): void {
-    const urls = this.data.photoUrls ?? [];
-    if (!urls.length) {
-      return;
-    }
-    this.data.openZoom?.(urls, this.photoIndex);
-  }
-
-  async processNow(): Promise<void> {
-    if (this.processing || !this.data.canProcess || !this.data.logRef || !this.data.photoUrls?.length) {
-      return;
-    }
-    this.processing = true;
-    try {
-      const result = await extractDocAndPlateFromPhotos(this.data.photoUrls);
-      await firstValueFrom(
-        this.accessLogService.patchPhotoOcr(this.data.logRef, {
-          photo_doc_number: result.photo_doc_number,
-          photo_license_plate: result.photo_license_plate,
-          photo_first_names: result.photo_first_names,
-          photo_last_names: result.photo_last_names,
-          photo_ocr_status: result.photo_ocr_status,
-        })
-      );
-      this.lastResult = result;
-      this.data.photoDoc = result.photo_doc_number ?? '';
-      this.data.photoPlate = result.photo_license_plate ?? '';
-      this.data.photoFirstNames = result.photo_first_names ?? '';
-      this.data.photoLastNames = result.photo_last_names ?? '';
-      this.data.statusRaw = result.photo_ocr_status;
-      this.data.hasData = !!(
-        result.photo_doc_number ||
-        result.photo_license_plate ||
-        result.photo_first_names ||
-        result.photo_last_names
-      );
-      this.data.status =
-        result.photo_ocr_status === 'done'
-          ? 'Completado'
-          : result.photo_ocr_status === 'empty'
-            ? 'Sin texto legible'
-            : result.photo_ocr_status === 'error'
-              ? 'Error'
-              : result.photo_ocr_status;
-      if (this.data.hasData) {
-        this.toastr.success('OCR guardado');
-      } else if (result.photo_ocr_status === 'error') {
-        this.toastr.warning('OCR falló al leer la foto');
-      } else {
-        this.toastr.info('OCR sin texto útil en la foto');
-      }
-    } catch (err) {
-      console.warn('[photo-ocr] processNow failed', err);
-      this.toastr.error('No se pudo procesar el OCR');
-    } finally {
-      this.processing = false;
-    }
-  }
+export interface HistoryPhotoOcrDialogData {
+  logRef: number;
+  name: string;
+  doc: string;
+  plate: string;
+  house: string;
+  accessPoint: string;
+  source: string;
+  result: string;
+  decision: string;
+  operatorNote: string;
+  operator: string;
+  entryAt: string;
+  exitAt: string;
+  movementLabel: string;
+  status: string;
+  statusRaw: string;
+  photoDoc: string;
+  photoPlate: string;
+  photoFirstNames: string;
+  photoLastNames: string;
+  hasData: boolean;
+  photoUrls: string[];
+  canProcess: boolean;
+  openZoom?: (urls: string[], index: number) => void;
 }
 
-@Component({
-  selector: 'dialog-history-incidents',
-  template: `
-    <h2 mat-dialog-title class="!text-lg !font-semibold">Incidencias del registro</h2>
-    <mat-dialog-content>
-      <div *ngIf="loading" class="py-6 text-center text-sm text-gray-500">Cargando…</div>
-      <div *ngIf="!loading && !rows.length" class="py-4 text-sm text-gray-600">Sin incidencias ligadas.</div>
-      <div *ngFor="let inc of rows" class="mb-4 rounded-lg border border-gray-200 p-3 dark:border-gray-700">
-        <p class="text-xs text-gray-500">{{ inc.created_at | date : 'dd/MM/yyyy HH:mm' }} · {{ inc.created_by_username }}</p>
-        <p class="mt-2 text-sm whitespace-pre-wrap">{{ inc.description }}</p>
-        <div *ngIf="photoUrlsOf(inc).length" class="mt-2 flex flex-wrap gap-2">
-          <img
-            *ngFor="let url of photoUrlsOf(inc)"
-            [src]="url"
-            alt=""
-            class="max-h-40 rounded object-contain" />
-        </div>
-      </div>
-    </mat-dialog-content>
-    <mat-dialog-actions align="end" class="!gap-2">
-      <button
-        *ngIf="data.canCreate"
-        type="button"
-        mat-stroked-button
-        color="warn"
-        (click)="openReportDialog()">
-        Reportar incidencia
-      </button>
-      <button type="button" mat-button (click)="dialogRef.close()">Cerrar</button>
-    </mat-dialog-actions>
-  `,
-})
-export class DialogHistoryIncidents implements OnInit {
-  rows: AccessIncident[] = [];
-  loading = false;
-
-  constructor(
-    public dialogRef: MatDialogRef<DialogHistoryIncidents>,
-    @Inject(MAT_DIALOG_DATA) public data: { logRef: number; historyRow?: HistoryRow; canCreate?: boolean },
-    private incidentService: AccessIncidentService,
-    private api: ApiService,
-    private toastr: ToastrService,
-    private dialog: MatDialog
-  ) {}
-
-  openReportDialog(): void {
-    const row = this.data.historyRow;
-    const accessPointId = Number(row?.['access_point_id'] ?? 0);
-    if (!row || accessPointId <= 0) {
-      this.toastr.warning('No se puede reportar incidencia sobre este registro.');
-      return;
-    }
-    this.dialogRef.close();
-    this.dialog
-      .open(IncidentFormDialogComponent, {
-        width: 'min(480px, 96vw)',
-        panelClass: INCIDENT_DIALOG_PANEL_CLASS,
-        disableClose: true,
-        data: {
-          mode: 'scan',
-          accessPointId,
-          lockAccessPoint: true,
-          scanContext: buildScanContextFromHistoryRow(row),
-        },
-      })
-      .afterClosed()
-      .subscribe();
-  }
-
-  ngOnInit(): void {
-    this.loading = true;
-    this.incidentService.getByLogId(this.data.logRef).subscribe({
-      next: (rows) => {
-        this.rows = rows;
-        this.loading = false;
-      },
-      error: (e: Error) => {
-        this.loading = false;
-        this.toastr.error(e.message || 'No se pudieron cargar las incidencias');
-      },
-    });
-  }
-
-  photoUrl(path: string | null | undefined): string | null {
-    return this.api.getPhotoUrl(path ?? null);
-  }
-
-  photoUrlsOf(inc: AccessIncident): string[] {
-    return this.incidentService.photoUrlsOf(inc);
-  }
+export interface HistoryIncidentsDialogData {
+  logRef: number;
+  historyRow?: HistoryRow;
+  canCreate?: boolean;
 }
 
-@Component({
-  selector: 'dialog-history-detail',
-  templateUrl: 'dialog-history-detail.html',
-  styleUrls: ['./history.component.css'],
-})
-export class DialogHistoryDetail implements OnInit {
-  detailRows: HistoryRow[] = [];
-  anchorRow: HistoryRow | null = null;
-  dayLabel = '';
-
-  loading = false;
-
-  constructor(
-    public dialogRef: MatDialogRef<DialogHistoryDetail>,
-    @Inject(MAT_DIALOG_DATA) public data: { data: Visit; accessPointId: number | null },
-    private accessLogService: AccessLogService,
-    private toastr: ToastrService,
-    private api: ApiService
-  ) {}
-
-  get anchorDoc(): string {
-    return String(this.anchorRow?.['doc_number'] ?? '').trim();
-  }
-
-  get anchorPlate(): string {
-    if (!this.anchorRow) {
-      return '';
-    }
-    return parseDisplayPlate(this.anchorRow);
-  }
-
-  get anchorHouse(): string {
-    const h = String(this.anchorRow?.['house_address'] ?? '').trim();
-    return h && h !== '—' ? h : '';
-  }
-
-  ngOnInit(): void {
-    const row = this.data?.data as unknown as HistoryRow | undefined;
-    this.anchorRow = row ?? null;
-    const accessPointId = this.data?.accessPointId;
-    const doc = String(row?.['doc_number'] ?? '').trim();
-    const rawDate = row?.['date_entry'] ?? row?.['created_at'];
-    const fecha =
-      typeof rawDate === 'string'
-        ? rawDate.slice(0, 10)
-        : rawDate instanceof Date
-          ? rawDate.toISOString().slice(0, 10)
-          : '';
-
-    if (fecha) {
-      const [y, m, d] = fecha.split('-');
-      this.dayLabel = `${d}/${m}/${y}`;
-    }
-
-    if (!fecha || !doc) {
-      this.toastr.error('Faltan datos para cargar el detalle.');
-      return;
-    }
-
-    this.loading = true;
-    const ap =
-      accessPointId != null && accessPointId > 0 ? String(accessPointId) : undefined;
-    this.accessLogService.getHistoryByDocumentDay(fecha, doc, ap, { limit: 500, offset: 0 }).subscribe({
-      next: (list: unknown) => {
-        const rows = Array.isArray(list)
-          ? list
-          : list && typeof list === 'object' && Array.isArray((list as { data?: unknown }).data)
-            ? (list as { data: HistoryRow[] }).data
-            : [];
-        this.detailRows = (rows as HistoryRow[]).sort((a, b) =>
-          String(a['date_entry'] ?? '').localeCompare(String(b['date_entry'] ?? ''))
-        );
-        this.loading = false;
-      },
-      error: () => {
-        this.loading = false;
-        this.toastr.error('No se pudo cargar el detalle.');
-      },
-    });
-  }
-
-  onNoClick(): void {
-    this.dialogRef.close();
-  }
-
-  resultStatus(row: HistoryRow): HistoryResultStatus {
-    return parseResultStatus(row);
-  }
-
-  resultNotes(row: HistoryRow): string[] {
-    return parseResultNotes(row);
-  }
-
-  timelineTime(row: HistoryRow): string {
-    const h = String(row['hour_entrance'] ?? '').trim();
-    if (h) {
-      return h;
-    }
-    const raw = row['date_entry'];
-    if (!raw) {
-      return '—';
-    }
-    const d = raw instanceof Date ? raw : new Date(String(raw));
-    if (Number.isNaN(d.getTime())) {
-      return '—';
-    }
-    const pad = (n: number) => String(n).padStart(2, '0');
-    return `${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}`;
-  }
-
-  timelineMovement(row: HistoryRow): string {
-    const mt = String(row['movement_type'] ?? '').toUpperCase();
-    if (mt === 'EGRESO') {
-      return '· Salida';
-    }
-    const src = String(row['entry_source'] ?? 'manual').toLowerCase();
-    const srcLabel = src === 'camera' ? 'Cámara' : src === 'qr' ? 'QR' : 'Manual';
-    return `· Ingreso (${srcLabel})`;
-  }
-
-  timelinePoint(row: HistoryRow): string {
-    return String(row['access_point_name'] ?? '').trim();
-  }
-
-  timelineDecision(row: HistoryRow): string {
-    const label = operatorDecisionLabel(String(row['operator_decision'] ?? ''));
-    return label !== '—' ? label : '';
-  }
-
-  timelineOperatorNote(row: HistoryRow): string {
-    return String(row['operator_notes'] ?? '').trim();
-  }
-
-  timelineSystemNotes(row: HistoryRow): string[] {
-    return parseResultNotes(row);
-  }
-
-  timelinePhotoUrls(row: HistoryRow): string[] {
-    const raw = row['access_photo_urls'];
-    if (Array.isArray(raw)) {
-      return raw
-        .map((u) => this.api.getPhotoUrl(String(u ?? '')))
-        .filter((u): u is string => !!u);
-    }
-    const single = this.api.getPhotoUrl(String(row['access_photo_url'] ?? ''));
-    return single ? [single] : [];
-  }
-
-  statusBadgeClass(status: HistoryResultStatus): string {
-    return `history-status-badge--${status === '—' ? 'unknown' : status.toLowerCase()}`;
-  }
-
-  statusIcon(status: HistoryResultStatus): string {
-    if (status === 'PERMITIDO') return 'check_circle';
-    if (status === 'DENEGADO') return 'block';
-    if (status === 'RESTRINGIDO' || status === 'OBSERVADO') return 'warning';
-    return 'help_outline';
-  }
+export interface HistoryDetailDialogData {
+  data: Visit;
+  accessPointId: number | null;
 }
+

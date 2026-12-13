@@ -1,10 +1,12 @@
-import { Component, Inject, OnDestroy, OnInit } from '@angular/core';
-import { MAT_DIALOG_DATA, MatDialog, MatDialogModule, MatDialogRef } from '@angular/material/dialog';
-import { CommonModule } from '@angular/common';
+import { SpartanSharedModule } from '../ui/spartan-shared.module';
+import { Component, EventEmitter, Input, OnDestroy, OnInit, Output } from '@angular/core';
+
 import { FormsModule } from '@angular/forms';
-import { MatIconModule } from '@angular/material/icon';
-import { MatButtonModule } from '@angular/material/button';
-import { ToastrService } from 'ngx-toastr';
+import { NgIcon, provideIcons } from '@ng-icons/core';
+import { lucideAlertTriangle, lucideX } from '@ng-icons/lucide';
+import { HlmButtonImports } from '@spartan-ng/helm/button';
+import { HlmCardImports } from '@spartan-ng/helm/card';
+import { ToastService as ToastrService } from '../ui/toast.service';
 import { ApiService } from '../api.service';
 import { AccessLogService } from '../access-log.service';
 import { compressImageFile, MOBILE_PHOTO_COMPRESS } from '../shared/compress-image';
@@ -16,10 +18,7 @@ import {
   normalizeOperatorDecisionForForm,
   shouldShowOperatorDecision,
 } from '../shared/operator-decision';
-import {
-  IncidentFormDialogComponent,
-  INCIDENT_DIALOG_PANEL_CLASS,
-} from '../incidents/incident-form-dialog.component';
+import { IncidentFormDialogComponent } from '../incidents/incident-form-dialog.component';
 import { IncidentFormDialogData, IncidentScanContext } from '../incidents/access-incident.service';
 import {
   canOfferAuthorizeEntry,
@@ -33,7 +32,8 @@ import {
 import { schedulePhotoOcr } from '../shared/photo-ocr';
 import { catchError, of, switchMap } from 'rxjs';
 
-export const ACCESS_DETAILS_DIALOG_PANEL_CLASS = 'vc-incident-dialog';
+/** Antes era panelClass de MatDialog. Se conserva para no romper imports. */
+export const ACCESS_DETAILS_DIALOG_PANEL_CLASS = '';
 
 export interface AccessDetailsDialogData {
   logRef: number;
@@ -64,177 +64,233 @@ interface PendingPhoto {
 }
 
 @Component({
-  selector: 'app-access-details-dialog',
-  standalone: true,
-  imports: [CommonModule, FormsModule, MatDialogModule, MatIconModule, MatButtonModule, PhotoSourcePickerComponent],
-  template: `
-    <h2 mat-dialog-title class="vc-incident-dialog__title">
-      Detalles del acceso
-    </h2>
-    <p *ngIf="data.rowLabel" class="mx-6 -mt-2 mb-0 text-xs text-gray-500 dark:text-gray-400">{{ data.rowLabel }}</p>
-    <mat-dialog-content class="!pt-2">
-      <div class="space-y-3">
-        <div *ngIf="showOperatorDecisionSelect">
-          <label class="vc-incident-dialog__label mb-1 block text-xs font-medium text-gray-700 dark:text-gray-300">
-            Qué hizo el operario
-          </label>
-          <select [(ngModel)]="operatorDecision" class="vc-select-sm w-full" (ngModelChange)="onDecisionChange($event)">
-            <option *ngFor="let opt of operatorDecisionOptions" [ngValue]="opt.value">{{ opt.label }}</option>
-          </select>
-        </div>
-
-        <label
-          *ngIf="showAuthorizeEntryCheckbox"
-          class="flex cursor-pointer items-start gap-2 rounded-lg border border-teal-200 bg-teal-50/80 p-2.5 text-xs text-gray-800 dark:border-teal-900 dark:bg-teal-950/30 dark:text-gray-200">
-          <input
-            type="checkbox"
-            class="mt-0.5"
-            [(ngModel)]="personEnteredNow"
-            [disabled]="saving || compressingPhoto" />
-          <span>
-            <span class="font-semibold">Persona ingresó ahora</span>
-            <span class="mt-0.5 block text-[11px] font-normal text-gray-600 dark:text-gray-400">
-              Empieza a contar el tiempo dentro.
-            </span>
-          </span>
-        </label>
-        <p
-          *ngIf="!showAuthorizeEntryCheckbox && effectiveEntryAt"
-          class="rounded-lg border border-teal-200 bg-teal-50 px-2.5 py-2 text-xs text-teal-900 dark:border-teal-900 dark:bg-teal-950/40 dark:text-teal-100">
-          Ingreso ya registrado.
-        </p>
-
-        <div class="space-y-2">
-          <p
-            *ngIf="showHouseSummary"
-            class="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-gray-800 dark:text-gray-200">
-            <span>{{ houseSummary }}</span>
-            <button
-              type="button"
-              class="text-xs font-medium text-teal-700 hover:underline dark:text-teal-300"
-              (click)="houseEditing = true">
-              Cambiar
-            </button>
-          </p>
-          <ng-container *ngIf="!showHouseSummary">
-            <label class="flex items-center gap-2 text-xs text-gray-700 dark:text-gray-300">
-              <input type="checkbox" [(ngModel)]="noHouse" (ngModelChange)="onNoHouseChange($event)" />
-              Sin domicilio / no aplica
-            </label>
-            <div *ngIf="showHouseSelectors" class="grid grid-cols-2 gap-2 sm:grid-cols-3">
-              <div>
-                <label class="mb-1 block text-xs text-gray-600 dark:text-gray-400">Manzana</label>
-                <select [(ngModel)]="block" class="vc-select-sm w-full">
-                  <option value="">—</option>
-                  <option *ngFor="let b of blocks" [value]="b">{{ b }}</option>
-                </select>
-              </div>
-              <div>
-                <label class="mb-1 block text-xs text-gray-600 dark:text-gray-400">Lote</label>
-                <select [(ngModel)]="lot" class="vc-select-sm w-full">
-                  <option value="">—</option>
-                  <option *ngFor="let l of lots" [value]="l">{{ l }}</option>
-                </select>
-              </div>
-              <div *ngIf="apartments.length">
-                <label class="mb-1 block text-xs text-gray-600 dark:text-gray-400">Dpto</label>
-                <select [(ngModel)]="apartment" class="vc-select-sm w-full">
-                  <option value="">—</option>
-                  <option *ngFor="let a of apartments" [value]="a">{{ a }}</option>
-                </select>
-              </div>
-            </div>
-          </ng-container>
-        </div>
-
-        <div>
-          <label class="vc-incident-dialog__label mb-1 block text-xs font-medium text-gray-700 dark:text-gray-300">
-            Nota (opcional)
-          </label>
-          <div *ngIf="noteSuggestionPhrases.length" class="mb-1.5 flex flex-wrap gap-1.5">
-            <button
-              *ngFor="let phrase of noteSuggestionPhrases"
-              type="button"
-              class="rounded-full border px-2.5 py-0.5 text-[11px] font-medium transition-colors"
-              [class.border-teal-500]="operatorNotes.trim() === phrase"
-              [class.bg-teal-50]="operatorNotes.trim() === phrase"
-              [class.text-teal-800]="operatorNotes.trim() === phrase"
-              [class.dark:bg-teal-950]="operatorNotes.trim() === phrase"
-              [class.dark:text-teal-100]="operatorNotes.trim() === phrase"
-              [class.border-gray-300]="operatorNotes.trim() !== phrase"
-              [class.bg-white]="operatorNotes.trim() !== phrase"
-              [class.text-gray-700]="operatorNotes.trim() !== phrase"
-              [class.dark:border-gray-600]="operatorNotes.trim() !== phrase"
-              [class.dark:bg-gray-800]="operatorNotes.trim() !== phrase"
-              [class.dark:text-gray-200]="operatorNotes.trim() !== phrase"
-              [disabled]="saving"
-              (click)="applyNoteSuggestion(phrase)">
-              {{ phrase }}
-            </button>
-          </div>
-          <textarea
-            [(ngModel)]="operatorNotes"
-            rows="3"
-            maxlength="2000"
-            placeholder="Observaciones…"
-            class="vc-field w-full resize-y"></textarea>
-        </div>
-
-        <div>
-          <label class="mb-1 block text-xs font-medium text-gray-700 dark:text-gray-300">
-            Fotos (opcional, máx. {{ maxPhotos }})
-          </label>
-          <div *ngIf="photos.length" class="mt-2 grid grid-cols-2 gap-2 sm:grid-cols-3">
-            <div
-              *ngFor="let ph of photos; let i = index"
-              class="relative overflow-hidden rounded-lg border border-gray-200 dark:border-gray-600">
-              <img [src]="ph.preview" [alt]="'Foto ' + (i + 1)" class="h-28 w-full object-cover" />
-              <button
-                type="button"
-                class="absolute right-1 top-1 rounded-full bg-black/60 p-1 text-white hover:bg-black/80"
-                [disabled]="compressingPhoto || saving"
-                (click)="removePhoto(i)"
-                title="Quitar foto"
-                aria-label="Quitar foto">
-                <mat-icon class="!h-4 !w-4 !text-base">close</mat-icon>
-              </button>
-            </div>
-          </div>
-          <app-photo-source-picker
-            *ngIf="canAddPhoto"
-            [showGallery]="true"
-            [zoneTitle]="photos.length ? 'Añadir otra foto' : 'Añadir foto'"
-            [cameraLabel]="photos.length ? 'Tomar otra' : 'Tomar foto'"
-            [galleryLabel]="photos.length ? 'Subir otra' : 'Subir foto'"
-            [compressing]="compressingPhoto"
-            [disabled]="saving"
-            (fileSelected)="onPhotoSelected($event)"
-          />
-        </div>
+    selector: 'app-access-details-dialog',
+    imports: [SpartanSharedModule, 
+        FormsModule,
+        NgIcon,
+        ...HlmButtonImports,
+        ...HlmCardImports,
+        PhotoSourcePickerComponent,
+        IncidentFormDialogComponent,
+    ],
+    providers: [provideIcons({ lucideX, lucideAlertTriangle })],
+    host: {
+        class: 'fixed inset-0 z-[70] flex items-center justify-center bg-black/50 p-4',
+    },
+    template: `
+    <div
+      hlmCard
+      class="flex max-h-[90vh] w-full max-w-lg flex-col"
+      (click)="$event.stopPropagation()"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="access-details-title">
+    <header hlmCardHeader class="flex flex-row items-start justify-between gap-3">
+      <div>
+        <h2 id="access-details-title" hlmCardTitle>Detalles del acceso</h2>
+        @if (data.rowLabel) {
+          <p hlmCardDescription>{{ data.rowLabel }}</p>
+        }
       </div>
-    </mat-dialog-content>
-    <mat-dialog-actions class="!flex-col !items-center !gap-2 !px-6 !pb-4">
-      <div class="flex justify-center gap-2">
-        <button type="button" class="vc-btn-cancel" (click)="close()" [disabled]="saving">Cancelar</button>
-        <button
-          type="button"
-          class="vc-btn-primary !px-5 !py-2.5"
-          (click)="submit()"
-          [disabled]="saving || compressingPhoto">
-          {{ primaryLabel }}
-        </button>
-      </div>
-      <button
-        *ngIf="data.canReportIncident"
-        type="button"
-        class="inline-flex items-center gap-1 text-xs font-medium text-amber-800 hover:underline dark:text-amber-200"
-        [disabled]="saving"
-        (click)="openReportDialog()">
-        <mat-icon class="!h-4 !w-4">report_problem</mat-icon>
-        Reportar problema
+      <button type="button" hlmBtn variant="ghost" size="icon" (click)="close()" [disabled]="saving" aria-label="Cerrar">
+        <ng-icon name="lucideX" size="1.1rem" />
       </button>
-    </mat-dialog-actions>
-  `,
+    </header>
+    <div hlmCardContent class="overflow-y-auto">
+      <div class="space-y-3">
+        @if (showOperatorDecisionSelect) {
+          <div>
+            <label class="vc-incident-dialog__label mb-1 block text-xs font-medium text-gray-700 dark:text-gray-300">
+              Qué hizo el operario
+            </label>
+            <select [(ngModel)]="operatorDecision" class="vc-select-sm w-full" (ngModelChange)="onDecisionChange($event)">
+              @for (opt of operatorDecisionOptions; track opt) {
+                <option [ngValue]="opt.value">{{ opt.label }}</option>
+              }
+            </select>
+          </div>
+        }
+    
+        @if (showAuthorizeEntryCheckbox) {
+          <label
+            class="flex cursor-pointer items-start gap-2 rounded-lg border border-teal-200 bg-teal-50/80 p-2.5 text-xs text-gray-800 dark:border-teal-900 dark:bg-teal-950/30 dark:text-gray-200">
+            <input
+              type="checkbox"
+              class="mt-0.5"
+              [(ngModel)]="personEnteredNow"
+              [disabled]="saving || compressingPhoto" />
+              <span>
+                <span class="font-semibold">Persona ingresó ahora</span>
+                <span class="mt-0.5 block text-[11px] font-normal text-gray-600 dark:text-gray-400">
+                  Empieza a contar el tiempo dentro.
+                </span>
+              </span>
+            </label>
+          }
+          @if (!showAuthorizeEntryCheckbox && effectiveEntryAt) {
+            <p
+              class="rounded-lg border border-teal-200 bg-teal-50 px-2.5 py-2 text-xs text-teal-900 dark:border-teal-900 dark:bg-teal-950/40 dark:text-teal-100">
+              Ingreso ya registrado.
+            </p>
+          }
+    
+          <div class="space-y-2">
+            @if (showHouseSummary) {
+              <p
+                class="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-gray-800 dark:text-gray-200">
+                <span>{{ houseSummary }}</span>
+                <button
+                  type="button"
+                  class="text-xs font-medium text-teal-700 hover:underline dark:text-teal-300"
+                  (click)="houseEditing = true">
+                  Cambiar
+                </button>
+              </p>
+            }
+            @if (!showHouseSummary) {
+              <label class="flex items-center gap-2 text-xs text-gray-700 dark:text-gray-300">
+                <input type="checkbox" [(ngModel)]="noHouse" (ngModelChange)="onNoHouseChange($event)" />
+                Sin domicilio / no aplica
+              </label>
+              @if (showHouseSelectors) {
+                <div class="grid grid-cols-2 gap-2 sm:grid-cols-3">
+                  <div>
+                    <label class="mb-1 block text-xs text-gray-600 dark:text-gray-400">Manzana</label>
+                    <select [(ngModel)]="block" class="vc-select-sm w-full">
+                      <option value="">—</option>
+                      @for (b of blocks; track b) {
+                        <option [value]="b">{{ b }}</option>
+                      }
+                    </select>
+                  </div>
+                  <div>
+                    <label class="mb-1 block text-xs text-gray-600 dark:text-gray-400">Lote</label>
+                    <select [(ngModel)]="lot" class="vc-select-sm w-full">
+                      <option value="">—</option>
+                      @for (l of lots; track l) {
+                        <option [value]="l">{{ l }}</option>
+                      }
+                    </select>
+                  </div>
+                  @if (apartments.length) {
+                    <div>
+                      <label class="mb-1 block text-xs text-gray-600 dark:text-gray-400">Dpto</label>
+                      <select [(ngModel)]="apartment" class="vc-select-sm w-full">
+                        <option value="">—</option>
+                        @for (a of apartments; track a) {
+                          <option [value]="a">{{ a }}</option>
+                        }
+                      </select>
+                    </div>
+                  }
+                </div>
+              }
+            }
+          </div>
+    
+          <div>
+            <label class="vc-incident-dialog__label mb-1 block text-xs font-medium text-gray-700 dark:text-gray-300">
+              Nota (opcional)
+            </label>
+            @if (noteSuggestionPhrases.length) {
+              <div class="mb-1.5 flex flex-wrap gap-1.5">
+                @for (phrase of noteSuggestionPhrases; track phrase) {
+                  <button
+                    type="button"
+                    class="rounded-full border px-2.5 py-0.5 text-[11px] font-medium transition-colors"
+                    [class.border-teal-500]="operatorNotes.trim() === phrase"
+                    [class.bg-teal-50]="operatorNotes.trim() === phrase"
+                    [class.text-teal-800]="operatorNotes.trim() === phrase"
+                    [class.dark:bg-teal-950]="operatorNotes.trim() === phrase"
+                    [class.dark:text-teal-100]="operatorNotes.trim() === phrase"
+                    [class.border-gray-300]="operatorNotes.trim() !== phrase"
+                    [class.bg-white]="operatorNotes.trim() !== phrase"
+                    [class.text-gray-700]="operatorNotes.trim() !== phrase"
+                    [class.dark:border-gray-600]="operatorNotes.trim() !== phrase"
+                    [class.dark:bg-gray-800]="operatorNotes.trim() !== phrase"
+                    [class.dark:text-gray-200]="operatorNotes.trim() !== phrase"
+                    [disabled]="saving"
+                    (click)="applyNoteSuggestion(phrase)">
+                    {{ phrase }}
+                  </button>
+                }
+              </div>
+            }
+            <textarea
+              [(ngModel)]="operatorNotes"
+              rows="3"
+              maxlength="2000"
+              placeholder="Observaciones…"
+            class="vc-field w-full resize-y"></textarea>
+          </div>
+    
+          <div>
+            <label class="mb-1 block text-xs font-medium text-gray-700 dark:text-gray-300">
+              Fotos (opcional, máx. {{ maxPhotos }})
+            </label>
+            @if (photos.length) {
+              <div class="mt-2 grid grid-cols-2 gap-2 sm:grid-cols-3">
+                @for (ph of photos; track ph; let i = $index) {
+                  <div
+                    class="relative overflow-hidden rounded-lg border border-gray-200 dark:border-gray-600">
+                    <img [src]="ph.preview" [alt]="'Foto ' + (i + 1)" class="h-28 w-full object-cover" />
+                    <button
+                      type="button"
+                      class="absolute right-1 top-1 rounded-full bg-black/60 p-1 text-white hover:bg-black/80"
+                      [disabled]="compressingPhoto || saving"
+                      (click)="removePhoto(i)"
+                      title="Quitar foto"
+                      aria-label="Quitar foto">
+                      <ng-icon name="lucideX" size="0.9rem" />
+                    </button>
+                  </div>
+                }
+              </div>
+            }
+            @if (canAddPhoto) {
+              <app-photo-source-picker
+                [showGallery]="true"
+                [zoneTitle]="photos.length ? 'Añadir otra foto' : 'Añadir foto'"
+                [cameraLabel]="photos.length ? 'Tomar otra' : 'Tomar foto'"
+                [galleryLabel]="photos.length ? 'Subir otra' : 'Subir foto'"
+                [compressing]="compressingPhoto"
+                [disabled]="saving"
+                (fileSelected)="onPhotoSelected($event)"
+                />
+            }
+          </div>
+        </div>
+    </div>
+      <div hlmCardFooter class="flex-col items-center gap-2">
+        <div class="flex justify-center gap-2">
+          <button type="button" hlmBtn variant="outline" (click)="close()" [disabled]="saving">Cancelar</button>
+          <button
+            type="button"
+            hlmBtn
+            (click)="submit()"
+            [disabled]="saving || compressingPhoto">
+            {{ primaryLabel }}
+          </button>
+        </div>
+        @if (data.canReportIncident) {
+          <button
+            type="button"
+            class="inline-flex items-center gap-1 text-xs font-medium text-amber-800 hover:underline disabled:opacity-50 dark:text-amber-200"
+            [disabled]="saving"
+            (click)="openReportDialog()">
+            <ng-icon name="lucideAlertTriangle" size="0.95rem" />
+            Reportar problema
+          </button>
+        }
+      </div>
+    </div>
+    @if (incidentFormOpen && incidentFormData) {
+      <app-incident-form-dialog
+        [data]="incidentFormData"
+        (closed)="incidentFormOpen = false"
+        (saved)="incidentFormOpen = false" />
+    }
+    `
 })
 export class AccessDetailsDialogComponent implements OnInit, OnDestroy {
   readonly maxPhotos = 5;
@@ -257,17 +313,18 @@ export class AccessDetailsDialogComponent implements OnInit, OnDestroy {
 
   private photoPickSeq = 0;
   private nextPhotoId = 1;
+  incidentFormOpen = false;
+  incidentFormData: IncidentFormDialogData | null = null;
+
+  @Input({ required: true }) data!: AccessDetailsDialogData;
+  @Output() closed = new EventEmitter<boolean>();
+  @Output() saved = new EventEmitter<void>();
 
   constructor(
-    private readonly dialogRef: MatDialogRef<AccessDetailsDialogComponent, boolean>,
-    @Inject(MAT_DIALOG_DATA) public readonly data: AccessDetailsDialogData,
     private readonly accessLogService: AccessLogService,
     private readonly api: ApiService,
-    private readonly toastr: ToastrService,
-    private readonly dialog: MatDialog
-  ) {
-    this.dialogRef.disableClose = true;
-  }
+    private readonly toastr: ToastrService
+  ) {}
 
   ngOnInit(): void {
     this.noteSuggestionPhrases = getTopOperatorNotePhrases(8);
@@ -381,18 +438,13 @@ export class AccessDetailsDialogComponent implements OnInit, OnDestroy {
   }
 
   openReportDialog(): void {
-    const incidentData: IncidentFormDialogData = {
+    this.incidentFormData = {
       mode: 'scan',
       accessPointId: this.data.accessPointId,
       lockAccessPoint: true,
       scanContext: this.data.incidentContext,
     };
-    this.dialog.open(IncidentFormDialogComponent, {
-      width: 'min(480px, 96vw)',
-      panelClass: INCIDENT_DIALOG_PANEL_CLASS,
-      disableClose: true,
-      data: incidentData,
-    });
+    this.incidentFormOpen = true;
   }
 
   submit(): void {
@@ -400,7 +452,7 @@ export class AccessDetailsDialogComponent implements OnInit, OnDestroy {
   }
 
   close(): void {
-    this.dialogRef.close(false);
+    this.closed.emit(false);
   }
 
   applyNoteSuggestion(phrase: string): void {
@@ -516,7 +568,7 @@ export class AccessDetailsDialogComponent implements OnInit, OnDestroy {
             this.toastr.warning(
               `Detalles guardados. ${(authRes as { message?: string }).message || 'No se pudo registrar el ingreso efectivo.'}`
             );
-            this.dialogRef.close(true);
+            this.saved.emit();
             return;
           }
           const effectiveAt = String((authRes as { data?: { effective_entry_at?: string } })?.data?.effective_entry_at ?? '').trim();
@@ -529,7 +581,7 @@ export class AccessDetailsDialogComponent implements OnInit, OnDestroy {
           } else {
             this.toastr.success('Detalles guardados');
           }
-          this.dialogRef.close(true);
+          this.saved.emit();
         },
         error: (err) => {
           this.saving = false;

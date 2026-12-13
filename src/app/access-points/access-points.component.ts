@@ -1,8 +1,23 @@
-import { AfterViewInit, Component, OnInit } from '@angular/core';
+import { SpartanSharedModule } from '../ui/spartan-shared.module';
+import { FormsModule } from '@angular/forms';
+import { NgIcon } from '@ng-icons/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  OnInit,
+  computed,
+  inject,
+  signal,
+} from '@angular/core';
+import { flexRenderComponent } from '@tanstack/angular-table';
 import { EntranceService } from '../entrance.service';
-import { initFlowbite } from 'flowbite';
-import { ToastrService } from 'ngx-toastr';
-import { ExpandableRowId, isExpandableRowOpen, toggleExpandableRow } from '../shared/expandable-row';
+import { ToastService as ToastrService } from '../ui/toast.service';
+import {
+  DataTableComponent,
+  TableActionsDirective,
+} from '../ui/data-table.component';
+import { PageShellComponent } from '../ui/page-shell.component';
+import { createAppColumnHelper, injectAppTable, injectTableCellContext } from '../ui/table/app-table';
 
 /** Fila de `access_points` (catálogo / gestión). */
 export interface AccessPointRow {
@@ -22,42 +37,172 @@ export interface AccessPointRow {
   current_capacity?: number | null;
 }
 
+const helper = createAppColumnHelper<AccessPointRow>();
+
+@Component({
+  selector: 'app-access-point-actions-cell',
+  standalone: true,
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  imports: [NgIcon, SpartanSharedModule],
+  template: `
+    <button
+      hlmBtn
+      variant="ghost"
+      size="icon"
+      type="button"
+      class="h-11 w-11"
+      aria-label="Editar"
+      (click)="edit()"
+    >
+      <ng-icon name="lucidePencil" size="1.1rem" />
+    </button>
+  `,
+})
+export class AccessPointActionsCell {
+  private readonly cell = injectTableCellContext<unknown, AccessPointRow>();
+  private readonly host = inject(AccessPointsComponent);
+
+  edit(): void {
+    this.host.editPoint(this.cell().row.original);
+  }
+}
+
 @Component({
   selector: 'app-access-points',
   templateUrl: './access-points.component.html',
   styleUrls: ['./access-points.component.css'],
+  standalone: true,
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  imports: [
+    FormsModule,
+    NgIcon,
+    PageShellComponent,
+    DataTableComponent,
+    TableActionsDirective,
+    SpartanSharedModule,
+  ],
 })
-export class AccessPointsComponent implements OnInit, AfterViewInit {
-  accessPoints: AccessPointRow[] = [];
+export class AccessPointsComponent implements OnInit {
+  private readonly entranceService = inject(EntranceService);
+  private readonly toastr = inject(ToastrService);
+
+  readonly accessPoints = signal<AccessPointRow[]>([]);
+  readonly searchTerm = signal('');
+  readonly pagination = signal({ pageIndex: 0, pageSize: 10 });
+  readonly sorting = signal<{ id: string; desc: boolean }[]>([]);
+  readonly showNewAccessPointModal = signal(false);
+  readonly showEditAccessPointModal = signal(false);
 
   pointToAdd: AccessPointRow = this.emptyPoint();
   pointToEdit: AccessPointRow = this.emptyPoint();
 
-  types: string[] = ['ENTRADA', 'AREA_COMUN', 'AREA_LIMITADA'];
-  modosReserva: { value: string; label: string }[] = [
+  readonly types: string[] = ['ENTRADA', 'AREA_COMUN', 'AREA_LIMITADA'];
+  readonly modosReserva: { value: string; label: string }[] = [
     { value: 'DIA_COMPLETO', label: 'Día completo (8:00–8:00)' },
     { value: 'FRANJA_HORARIA', label: 'Franja horaria' },
   ];
 
-  searchTerm = '';
-  currentPage = 1;
-  pageSize = 10;
-  pageSizeOptions: number[] = [10, 25, 50, 100];
+  readonly filteredPoints = computed(() => {
+    const term = this.searchTerm().trim().toLowerCase();
+    const list = this.accessPoints();
+    if (!term) {
+      return list;
+    }
+    return list.filter(
+      (p) =>
+        (p.name && p.name.toLowerCase().includes(term)) ||
+        (p.type && p.type.toLowerCase().includes(term)) ||
+        (p.location && String(p.location).toLowerCase().includes(term))
+    );
+  });
 
-  expandedRowId: ExpandableRowId = null;
-  readonly tableColspan = 14;
+  private readonly columns = helper.columns([
+    helper.accessor('name', { header: 'Nombre', enableSorting: true }),
+    helper.accessor((row) => this.typeLabel(row.type), {
+      id: 'type',
+      header: 'Tipo',
+      enableSorting: true,
+    }),
+    helper.accessor((row) => row.location || '—', {
+      id: 'location',
+      header: 'Ubicación',
+      enableSorting: true,
+    }),
+    helper.accessor((row) => this.siNo(row.permite_reserva), {
+      id: 'reserva',
+      header: 'Reserva',
+      enableSorting: true,
+    }),
+    helper.accessor((row) => this.modoReservaCell(row), {
+      id: 'modo',
+      header: 'Modo',
+      enableSorting: true,
+    }),
+    helper.accessor((row) => this.maxSimCell(row), {
+      id: 'solapes',
+      header: 'Solapes',
+      enableSorting: true,
+    }),
+    helper.accessor((row) => this.horarioCell(row), {
+      id: 'horario',
+      header: 'Horario',
+      enableSorting: true,
+    }),
+    helper.accessor((row) => this.siNo(row.permite_registro), {
+      id: 'escaner',
+      header: 'Escáner',
+      enableSorting: true,
+    }),
+    helper.accessor((row) => this.isActiveLabel(row.is_active), {
+      id: 'estado',
+      header: 'Estado',
+      enableSorting: true,
+    }),
+    helper.accessor((row) => this.siNo(row.controla_aforo), {
+      id: 'aforo',
+      header: 'Aforo',
+      enableSorting: true,
+    }),
+    helper.accessor((row) => (row.max_capacity == null ? '—' : String(row.max_capacity)), {
+      id: 'max_capacity',
+      header: 'Aforo máx.',
+      enableSorting: true,
+    }),
+    helper.accessor((row) => (row.current_capacity == null ? '—' : String(row.current_capacity)), {
+      id: 'current_capacity',
+      header: 'Ocupación',
+      enableSorting: true,
+    }),
+    helper.display({
+      id: 'actions',
+      header: 'Acciones',
+      cell: () => flexRenderComponent(AccessPointActionsCell),
+      enableSorting: false,
+    }),
+  ]);
 
-  constructor(
-    private entranceService: EntranceService,
-    private toastr: ToastrService
-  ) {}
+  readonly table = injectAppTable(() => ({
+    columns: this.columns,
+    data: this.filteredPoints(),
+    getRowId: (row) => String(row.id),
+    state: {
+      pagination: this.pagination(),
+      sorting: this.sorting(),
+    },
+    onPaginationChange: (updater) => {
+      this.pagination.update((prev) =>
+        typeof updater === 'function' ? updater(prev) : updater
+      );
+    },
+    onSortingChange: (updater) => {
+      this.sorting.update((prev) =>
+        typeof updater === 'function' ? updater(prev) : updater
+      );
+    },
+  }));
 
   ngOnInit(): void {
     this.reload();
-  }
-
-  ngAfterViewInit(): void {
-    initFlowbite();
   }
 
   private emptyPoint(): AccessPointRow {
@@ -83,15 +228,20 @@ export class AccessPointsComponent implements OnInit, AfterViewInit {
     this.entranceService.getAllAreas().subscribe({
       next: (res: any) => {
         const list = Array.isArray(res) ? res : (res?.data ?? []);
-        this.accessPoints = list as AccessPointRow[];
+        this.accessPoints.set(list as AccessPointRow[]);
       },
       error: (err) => console.error('Error cargando puntos de acceso:', err),
     });
   }
 
+  onSearchChange(value: string): void {
+    this.searchTerm.set(value);
+    this.pagination.update((p) => ({ ...p, pageIndex: 0 }));
+  }
+
   newPoint(): void {
     this.pointToAdd = this.emptyPoint();
-    document.getElementById('access-points-new-button')?.click();
+    this.showNewAccessPointModal.set(true);
   }
 
   editPoint(row: AccessPointRow): void {
@@ -110,7 +260,12 @@ export class AccessPointsComponent implements OnInit, AfterViewInit {
       hora_apertura: this.timeInputValue(row.hora_apertura),
       hora_cierre: this.timeInputValue(row.hora_cierre),
     };
-    document.getElementById('access-points-edit-button')?.click();
+    this.showEditAccessPointModal.set(true);
+  }
+
+  closeAccessPointModals(): void {
+    this.showNewAccessPointModal.set(false);
+    this.showEditAccessPointModal.set(false);
   }
 
   saveNewPoint(): void {
@@ -203,6 +358,7 @@ export class AccessPointsComponent implements OnInit, AfterViewInit {
   private handleSuccess(): void {
     this.pointToAdd = this.emptyPoint();
     this.pointToEdit = this.emptyPoint();
+    this.closeAccessPointModals();
     this.reload();
   }
 
@@ -239,7 +395,6 @@ export class AccessPointsComponent implements OnInit, AfterViewInit {
     return u || '—';
   }
 
-  /** Solo tiene sentido si permite_reserva; si no, no mostrar el default de BD. */
   permiteReservaOn(p: AccessPointRow): boolean {
     return p.permite_reserva === 1 || p.permite_reserva === true;
   }
@@ -325,59 +480,6 @@ export class AccessPointsComponent implements OnInit, AfterViewInit {
       this.pointToEdit.max_capacity = null;
       this.pointToEdit.current_capacity = null;
     }
-  }
-
-  get filteredPoints(): AccessPointRow[] {
-    if (!this.searchTerm.trim()) {
-      return this.accessPoints;
-    }
-    const s = this.searchTerm.toLowerCase();
-    return this.accessPoints.filter(
-      (p) =>
-        (p.name && p.name.toLowerCase().includes(s)) ||
-        (p.type && p.type.toLowerCase().includes(s)) ||
-        (p.location && String(p.location).toLowerCase().includes(s))
-    );
-  }
-
-  get totalPages(): number {
-    return Math.max(1, Math.ceil(this.filteredPoints.length / this.pageSize));
-  }
-
-  get paginatedPoints(): AccessPointRow[] {
-    const safe = Math.min(this.currentPage, this.totalPages);
-    if (safe !== this.currentPage) {
-      this.currentPage = safe;
-    }
-    const start = (safe - 1) * this.pageSize;
-    return this.filteredPoints.slice(start, start + this.pageSize);
-  }
-
-  onPageSizeChange(): void {
-    this.currentPage = 1;
-    this.expandedRowId = null;
-  }
-
-  previousPage(): void {
-    if (this.currentPage > 1) {
-      this.currentPage -= 1;
-      this.expandedRowId = null;
-    }
-  }
-
-  nextPage(): void {
-    if (this.currentPage < this.totalPages) {
-      this.currentPage += 1;
-      this.expandedRowId = null;
-    }
-  }
-
-  isRowOpen(p: AccessPointRow): boolean {
-    return isExpandableRowOpen(this.expandedRowId, p.id);
-  }
-
-  toggleRow(p: AccessPointRow): void {
-    this.expandedRowId = toggleExpandableRow(this.expandedRowId, p.id);
   }
 
   private normalizeMaxCapacity(v: number | string | null | undefined): number | null {

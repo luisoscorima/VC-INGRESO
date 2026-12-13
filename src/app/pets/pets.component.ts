@@ -1,16 +1,23 @@
-import { AfterViewInit, Component, OnInit } from '@angular/core';
-import { ToastrService } from 'ngx-toastr';
-import { initFlowbite } from 'flowbite';
-import { Pet } from '../pet';
+import { CommonModule } from '@angular/common';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  OnInit,
+  computed,
+  inject,
+  signal,
+} from '@angular/core';
+import { FormsModule } from '@angular/forms';
+import { NgIcon, provideIcons } from '@ng-icons/core';
+import { lucideEye, lucidePawPrint, lucidePencil, lucidePlus, lucideX } from '@ng-icons/lucide';
+import { flexRenderComponent } from '@tanstack/angular-table';
 import { ApiService } from '../api.service';
-import { PetsService } from '../pets.service';
-import { UsersService } from '../users.service';
-import { User } from '../user';
+import { AuthService } from '../auth.service';
 import { EntranceService } from '../entrance.service';
 import { House } from '../house';
-import { AuthService } from '../auth.service';
 import { NavPermissionService } from '../nav-permission.service';
-import { ExpandableRowId, isExpandableRowOpen, toggleExpandableRow } from '../shared/expandable-row';
+import { Pet } from '../pet';
+import { PetsService } from '../pets.service';
 import {
   LABEL_STATUS_SYSTEM,
   LABEL_STATUS_VALIDATED,
@@ -18,51 +25,297 @@ import {
   isRegistroActivo as checkRegistroActivo,
   toggleRegistroValue,
 } from '../shared/entity-status';
+import { User } from '../user';
+import { UsersService } from '../users.service';
+import { DataTableComponent, TableActionsDirective, TableFiltersDirective } from '../ui/data-table.component';
+import { PageShellComponent } from '../ui/page-shell.component';
+import { SpartanSharedModule } from '../ui/spartan-shared.module';
+import { createAppColumnHelper, injectAppTable, injectTableCellContext } from '../ui/table/app-table';
+import { ToastService as ToastrService } from '../ui/toast.service';
+
+const helper = createAppColumnHelper<Pet>();
+
+@Component({
+  selector: 'app-pet-photo-cell',
+  standalone: true,
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  imports: [NgIcon],
+  providers: [provideIcons({ lucidePawPrint })],
+  template: `
+    @if (src()) {
+      <div class="h-10 w-10 overflow-hidden rounded-full">
+        <img [src]="src()" alt="Foto" class="h-full w-full object-cover" />
+      </div>
+    } @else {
+      <div class="flex h-10 w-10 items-center justify-center rounded-full bg-muted text-muted-foreground">
+        <ng-icon name="lucidePawPrint" size="1.15rem" />
+      </div>
+    }
+  `,
+})
+export class PetPhotoCell {
+  private readonly cell = injectTableCellContext<unknown, Pet>();
+  private readonly host = inject(PetsComponent);
+  readonly src = computed(() => this.host.getPhotoUrl(this.cell().row.original.photo_url) ?? '');
+}
+
+@Component({
+  selector: 'app-pet-status-cell',
+  standalone: true,
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  template: `
+    <label
+      class="inline-flex min-h-11 items-center gap-2"
+      [class.opacity-50]="!canManage()"
+      [class.pointer-events-none]="!canManage()"
+    >
+      <input
+        type="checkbox"
+        class="sr-only peer"
+        [checked]="active()"
+        [disabled]="!canManage()"
+        (change)="toggle()"
+      />
+      <div
+        class="relative h-6 w-11 rounded-full bg-muted peer-checked:bg-primary after:absolute after:start-[2px] after:top-[2px] after:h-5 after:w-5 after:rounded-full after:border after:bg-background after:transition-all peer-checked:after:translate-x-full"
+      ></div>
+      <span class="text-xs font-medium">{{ active() ? 'ACTIVO' : 'INACTIVO' }}</span>
+    </label>
+  `,
+})
+export class PetStatusCell {
+  private readonly cell = injectTableCellContext<unknown, Pet>();
+  private readonly host = inject(PetsComponent);
+  readonly active = computed(() => checkRegistroActivo(this.cell().row.original.status_system));
+  readonly canManage = computed(() => this.host.canManagePetsCrud());
+
+  toggle(): void {
+    this.host.togglePetRegistro(this.cell().row.original);
+  }
+}
+
+@Component({
+  selector: 'app-pet-actions-cell',
+  standalone: true,
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  imports: [NgIcon, SpartanSharedModule],
+  providers: [provideIcons({ lucideEye, lucidePencil })],
+  template: `
+    <div class="inline-flex items-center gap-1">
+      @if (hasPhoto()) {
+        <button
+          hlmBtn
+          variant="ghost"
+          size="icon"
+          type="button"
+          class="h-11 w-11"
+          aria-label="Ver foto"
+          (click)="view()"
+        >
+          <ng-icon name="lucideEye" size="1.1rem" />
+        </button>
+      }
+      @if (canManage()) {
+        <button
+          hlmBtn
+          variant="ghost"
+          size="icon"
+          type="button"
+          class="h-11 w-11"
+          aria-label="Editar"
+          (click)="edit()"
+        >
+          <ng-icon name="lucidePencil" size="1.1rem" />
+        </button>
+      }
+    </div>
+  `,
+})
+export class PetActionsCell {
+  private readonly cell = injectTableCellContext<unknown, Pet>();
+  private readonly host = inject(PetsComponent);
+  readonly canManage = computed(() => this.host.canManagePetsCrud());
+  readonly hasPhoto = computed(() => !!this.cell().row.original.photo_url);
+
+  view(): void {
+    this.host.openViewPhoto(this.cell().row.original);
+  }
+
+  edit(): void {
+    this.host.editPet(this.cell().row.original);
+  }
+}
 
 @Component({
   selector: 'app-pets',
   templateUrl: './pets.component.html',
-  styleUrls: ['./pets.component.css']
+  styleUrls: ['./pets.component.css'],
+  standalone: true,
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  imports: [
+    CommonModule,
+    FormsModule,
+    NgIcon,
+    PageShellComponent,
+    DataTableComponent,
+    TableFiltersDirective,
+    TableActionsDirective,
+    SpartanSharedModule,
+  ],
+  providers: [provideIcons({ lucidePlus, lucideX })],
 })
-export class PetsComponent implements OnInit, AfterViewInit {
+export class PetsComponent implements OnInit {
+  private readonly api = inject(ApiService);
+  private readonly petsService = inject(PetsService);
+  private readonly usersService = inject(UsersService);
+  private readonly entranceService = inject(EntranceService);
+  private readonly toastr = inject(ToastrService);
+  private readonly auth = inject(AuthService);
+  private readonly navPerm = inject(NavPermissionService);
 
-  pets: Pet[] = [];
-  houses: House[] = [];
-  owners: User[] = [];
-  
-  showViewPhotoDialog = false;
-  viewPhotoUrl: string | null = null;
-  viewPhotoTitle = '';
+  readonly pets = signal<Pet[]>([]);
+  readonly houses = signal<House[]>([]);
+  readonly owners = signal<User[]>([]);
+  readonly searchTerm = signal('');
+  readonly selectedBlock = signal('');
+  readonly selectedLot = signal('');
+  readonly pagination = signal({ pageIndex: 0, pageSize: 10 });
+  readonly sorting = signal<{ id: string; desc: boolean }[]>([]);
+
+  readonly showViewPhotoDialog = signal(false);
+  readonly viewPhotoUrl = signal<string | null>(null);
+  readonly viewPhotoTitle = signal('');
+  readonly showNewPetModal = signal(false);
+  readonly showEditPetModal = signal(false);
 
   petToAdd: Partial<Pet> = { status_validated: 'PERMITIDO', status_system: 'ACTIVO' };
   petToEdit: Pet | null = null;
   statusValidatedOptions = [...STATUS_VALIDATED];
   readonly labelStatusValidated = LABEL_STATUS_VALIDATED;
   readonly labelStatusSystem = LABEL_STATUS_SYSTEM;
-  
-  searchTerm: string = '';
-  selectedBlock: string = '';
-  selectedLot: string = '';
-  currentPage: number = 1;
-  pageSize: number = 10;
-  pageSizeOptions: number[] = [10, 25, 50, 100];
+  readonly speciesOptions: { value: string; label: string }[] = [
+    { value: 'PERRO', label: 'Perro' },
+    { value: 'GATO', label: 'Gato' },
+    { value: 'AVE', label: 'Ave' },
+    { value: 'PEQUEÑO MAMÍFERO', label: 'Pequeño Mamífero' },
+    { value: 'ACUÁTICO', label: 'Acuático' },
+    { value: 'EXÓTICO', label: 'Exótico' },
+    { value: 'OTRO', label: 'Otro' },
+  ];
 
-  expandedRowId: ExpandableRowId = null;
-  readonly tableColspan = 10;
+  readonly canManagePetsCrud = computed(() => this.navPerm.canManage('pets'));
 
-  constructor(
-    private api: ApiService,
-    private petsService: PetsService,
-    private usersService: UsersService,
-    private entranceService: EntranceService,
-    private toastr: ToastrService,
-    private auth: AuthService,
-    private navPerm: NavPermissionService
-  ) {}
+  readonly uniqueBlocks = computed(() =>
+    [...new Set(this.houses().map((h) => String(h.block_house ?? '')))].filter(Boolean).sort()
+  );
 
-  get canManagePetsCrud(): boolean {
-    return this.navPerm.canManage('pets');
-  }
+  readonly uniqueLots = computed(() => {
+    const block = this.selectedBlock();
+    const source = block
+      ? this.houses().filter((h) => String(h.block_house ?? '') === block)
+      : this.houses();
+    return [...new Set(source.map((h) => String(h.lot ?? '')))].filter(Boolean).sort(
+      (a, b) => parseInt(a, 10) - parseInt(b, 10)
+    );
+  });
+
+  readonly filteredPets = computed(() => {
+    const houses = this.houses();
+    const owners = this.owners();
+    void owners;
+    const searchTerm = this.searchTerm().trim();
+    const search = searchTerm.toLowerCase();
+    const block = this.selectedBlock();
+    const lot = this.selectedLot();
+    return this.pets().filter((p) => {
+      const matchesSearch =
+        !searchTerm ||
+        (p.name || '').toLowerCase().includes(search) ||
+        (p.species || '').toLowerCase().includes(search) ||
+        (p.breed && p.breed.toLowerCase().includes(search));
+      const house = houses.find((h) => h.house_id === p.house_id);
+      const blockVal = (house?.block_house ?? '').toString();
+      const lotVal = (house?.lot ?? '').toString();
+      const matchesBlock = !block || blockVal === block;
+      const matchesLot = !lot || lotVal === lot;
+      return matchesSearch && matchesBlock && matchesLot;
+    });
+  });
+
+  readonly emptyMessage = computed(() =>
+    this.pets().length === 0 ? 'No hay mascotas' : 'No hay mascotas con estos filtros'
+  );
+
+  private readonly columns = helper.columns([
+    helper.display({
+      id: 'photo',
+      header: 'Foto',
+      cell: () => flexRenderComponent(PetPhotoCell),
+      enableSorting: false,
+    }),
+    helper.accessor((row) => (row.name || '').toUpperCase(), {
+      id: 'name',
+      header: 'Nombre',
+      enableSorting: true,
+    }),
+    helper.accessor((row) => (row.species || '').toUpperCase(), {
+      id: 'species',
+      header: 'Especie',
+      enableSorting: true,
+    }),
+    helper.accessor((row) => (row.breed || '-').toUpperCase(), {
+      id: 'breed',
+      header: 'Raza',
+      enableSorting: true,
+    }),
+    helper.accessor((row) => this.getHouseDisplay(row).toUpperCase(), {
+      id: 'house',
+      header: 'Casa',
+      enableSorting: true,
+    }),
+    helper.accessor((row) => this.getOwnerName(row.owner_id).toUpperCase(), {
+      id: 'owner',
+      header: 'Propietario',
+      enableSorting: true,
+    }),
+    helper.accessor((row) => (row.status_validated || 'PERMITIDO').toUpperCase(), {
+      id: 'status_validated',
+      header: LABEL_STATUS_VALIDATED,
+      enableSorting: true,
+    }),
+    helper.display({
+      id: 'status',
+      header: LABEL_STATUS_SYSTEM,
+      cell: () => flexRenderComponent(PetStatusCell),
+      enableSorting: false,
+    }),
+    helper.display({
+      id: 'actions',
+      header: 'Acciones',
+      cell: () => flexRenderComponent(PetActionsCell),
+      enableSorting: false,
+    }),
+  ]);
+
+  readonly table = injectAppTable(() => ({
+    columns: this.columns,
+    data: this.filteredPets(),
+    getRowId: (row) => String(row.id ?? row.name),
+    state: {
+      pagination: this.pagination(),
+      sorting: this.sorting(),
+    },
+    onPaginationChange: (updater) => {
+      this.pagination.update((prev) =>
+        typeof updater === 'function' ? updater(prev) : updater
+      );
+    },
+    onSortingChange: (updater) => {
+      this.sorting.update((prev) =>
+        typeof updater === 'function' ? updater(prev) : updater
+      );
+    },
+  }));
 
   ngOnInit(): void {
     this.loadPets();
@@ -70,67 +323,78 @@ export class PetsComponent implements OnInit, AfterViewInit {
     this.loadOwners();
   }
 
-  ngAfterViewInit(): void {
-    initFlowbite();
-  }
-
-  /** URL completa para mostrar la foto de la mascota (desde el servidor o API). */
   getPhotoUrl(url: string | null | undefined): string | null {
     return this.api.getPhotoUrl(url);
   }
 
+  closePetModals(): void {
+    this.showNewPetModal.set(false);
+    this.showEditPetModal.set(false);
+  }
+
   loadHouses(): void {
     this.entranceService.getAllHouses().subscribe({
-      next: (res: any) => {
-        const list = Array.isArray(res) ? res : (res?.data ?? []);
-        this.houses = list;
+      next: (res: unknown) => {
+        this.houses.set(this.unwrapList<House>(res));
       },
-      error: () => this.toastr.error('Error al cargar casas')
+      error: () => this.toastr.error('Error al cargar casas'),
     });
   }
 
   loadPets(): void {
     this.petsService.getPets().subscribe({
       next: (res) => {
-        const pets = (res && (res as any).data) ? (res as any).data : (Array.isArray(res) ? res : []);
-        this.pets = pets;
+        this.pets.set(this.unwrapList<Pet>(res));
       },
       error: (err) => {
         this.toastr.error('Error al cargar mascotas: ' + err.message);
-      }
+      },
     });
   }
 
   loadOwners(): void {
     this.usersService.getPersons({}).subscribe({
       next: (res) => {
-        const persons = (res && (res as any).data) ? (res as any).data : (Array.isArray(res) ? res : []);
-        this.owners = persons;
+        this.owners.set(this.unwrapList<User>(res));
       },
-      error: (err) => {
+      error: () => {
         this.toastr.error('Error al cargar propietarios');
-      }
+      },
     });
   }
 
+  onSearchChange(value: string): void {
+    this.searchTerm.set(value);
+    this.pagination.update((p) => ({ ...p, pageIndex: 0 }));
+  }
+
+  onBlockChange(value: string): void {
+    this.selectedBlock.set(value);
+    this.selectedLot.set('');
+    this.pagination.update((p) => ({ ...p, pageIndex: 0 }));
+  }
+
+  onLotChange(value: string): void {
+    this.selectedLot.set(value);
+    this.pagination.update((p) => ({ ...p, pageIndex: 0 }));
+  }
+
   newPet(): void {
-    initFlowbite();
-    this.petToAdd = { 
-      name: '', 
-      species: 'PERRO', 
-      breed: '', 
+    this.petToAdd = {
+      name: '',
+      species: 'PERRO',
+      breed: '',
       color: '',
       house_id: 0,
       status_validated: 'PERMITIDO',
-      status_system: 'ACTIVO'
+      status_system: 'ACTIVO',
     };
-    document.getElementById('pets-new-pet-button')?.click();
+    this.showNewPetModal.set(true);
   }
 
   editPet(pet: Pet): void {
-    initFlowbite();
     this.petToEdit = { ...pet, status_system: pet.status_system || 'ACTIVO' };
-    document.getElementById('pets-edit-pet-button')?.click();
+    this.showEditPetModal.set(true);
   }
 
   isRegistroActivo(value: string | null | undefined): boolean {
@@ -142,105 +406,33 @@ export class PetsComponent implements OnInit, AfterViewInit {
   }
 
   togglePetRegistro(p: Pet): void {
-    if (!this.canManagePetsCrud || !p.id) return;
+    if (!this.canManagePetsCrud() || !p.id) return;
     const prev = p.status_system || 'ACTIVO';
     const next = toggleRegistroValue(prev);
-    p.status_system = next;
-    this.petsService.updatePet(p.id, { ...p, status_system: next }).subscribe({
+    const id = p.id;
+    this.pets.update((list) =>
+      list.map((item) => (item.id === id ? { ...item, status_system: next } : item))
+    );
+    this.petsService.updatePet(id, { ...p, status_system: next }).subscribe({
       next: () => this.toastr.success(`${LABEL_STATUS_SYSTEM}: ${next}`),
       error: () => {
-        p.status_system = prev;
+        this.pets.update((list) =>
+          list.map((item) => (item.id === id ? { ...item, status_system: prev } : item))
+        );
         this.toastr.error('Error al actualizar el estado del registro');
-      }
+      },
     });
-  }
-
-  get filteredPets(): Pet[] {
-    if (!this.searchTerm.trim() && !this.selectedBlock && !this.selectedLot) {
-      return this.pets;
-    }
-    const search = this.searchTerm.toLowerCase();
-    return this.pets.filter(p => {
-      const matchesSearch = !this.searchTerm.trim() ||
-        p.name.toLowerCase().includes(search) ||
-        p.species.toLowerCase().includes(search) ||
-        (p.breed && p.breed.toLowerCase().includes(search));
-      
-      const house = this.houses.find(h => h.house_id === p.house_id);
-      const blockVal = (house?.block_house ?? '').toString();
-      const lotVal = (house?.lot ?? '').toString();
-      
-      const matchesBlock = !this.selectedBlock || blockVal === this.selectedBlock;
-      const matchesLot = !this.selectedLot || lotVal === this.selectedLot;
-      
-      return matchesSearch && matchesBlock && matchesLot;
-    });
-  }
-
-  get uniqueBlocks(): string[] {
-    return [...new Set(this.houses.map(h => h.block_house.toString()))].sort();
-  }
-
-  get uniqueLots(): string[] {
-    const filtered = this.selectedBlock 
-      ? this.houses.filter(h => h.block_house.toString() === this.selectedBlock)
-      : this.houses;
-    return [...new Set(filtered.map(h => h.lot.toString()))].sort((a, b) => parseInt(a) - parseInt(b));
-  }
-
-  get petsTotalPages(): number {
-    return Math.max(1, Math.ceil(this.filteredPets.length / this.pageSize));
-  }
-
-  get paginatedPets(): Pet[] {
-    const safePage = Math.min(this.currentPage, this.petsTotalPages);
-    if (safePage !== this.currentPage) {
-      this.currentPage = safePage;
-    }
-    const start = (safePage - 1) * this.pageSize;
-    return this.filteredPets.slice(start, start + this.pageSize);
-  }
-
-  onPageSizeChange(): void {
-    this.currentPage = 1;
-    this.expandedRowId = null;
-  }
-
-  previousPage(): void {
-    if (this.currentPage > 1) {
-      this.currentPage -= 1;
-      this.expandedRowId = null;
-    }
-  }
-
-  nextPage(): void {
-    if (this.currentPage < this.petsTotalPages) {
-      this.currentPage += 1;
-      this.expandedRowId = null;
-    }
-  }
-
-  getPetRowId(p: Pet): string | number {
-    return p.id ?? p.name;
-  }
-
-  isRowOpen(p: Pet): boolean {
-    return isExpandableRowOpen(this.expandedRowId, this.getPetRowId(p));
-  }
-
-  toggleRow(p: Pet): void {
-    this.expandedRowId = toggleExpandableRow(this.expandedRowId, this.getPetRowId(p));
   }
 
   openViewPhoto(pet: Pet): void {
-    this.viewPhotoUrl = this.api.getPhotoUrl(pet.photo_url);
-    this.viewPhotoTitle = pet.name || 'Foto';
-    this.showViewPhotoDialog = true;
+    this.viewPhotoUrl.set(this.api.getPhotoUrl(pet.photo_url));
+    this.viewPhotoTitle.set(pet.name || 'Foto');
+    this.showViewPhotoDialog.set(true);
   }
 
   closeViewPhoto(): void {
-    this.showViewPhotoDialog = false;
-    this.viewPhotoUrl = null;
+    this.showViewPhotoDialog.set(false);
+    this.viewPhotoUrl.set(null);
   }
 
   createPet(): void {
@@ -250,14 +442,13 @@ export class PetsComponent implements OnInit, AfterViewInit {
     }
 
     this.petsService.createPet(this.petToAdd).subscribe({
-      next: (created) => {
+      next: () => {
         this.toastr.success('Mascota registrada exitosamente');
-        this.clean();
-        this.loadPets();
+        this.handleSuccess();
       },
       error: (err) => {
         this.toastr.error('Error al crear mascota: ' + err.message);
-      }
+      },
     });
   }
 
@@ -272,12 +463,11 @@ export class PetsComponent implements OnInit, AfterViewInit {
     this.petsService.updatePet(this.petToEdit.id, this.petToEdit).subscribe({
       next: () => {
         this.toastr.success('Mascota actualizada');
-        this.clean();
-        this.loadPets();
+        this.handleSuccess();
       },
       error: (err) => {
         this.toastr.error('Error al actualizar: ' + err.message);
-      }
+      },
     });
   }
 
@@ -291,7 +481,7 @@ export class PetsComponent implements OnInit, AfterViewInit {
       },
       error: (err) => {
         this.toastr.error('Error al eliminar: ' + err.message);
-      }
+      },
     });
   }
 
@@ -303,32 +493,35 @@ export class PetsComponent implements OnInit, AfterViewInit {
     if (pet.block_house != null && pet.lot != null) {
       return `Mz:${pet.block_house} Lt:${pet.lot}`;
     }
-    const house = this.houses.find(h => h.house_id === pet.house_id);
+    const house = this.houses().find((h) => h.house_id === pet.house_id);
     if (house) return `Mz:${house.block_house} Lt:${house.lot}`;
     return `Casa #${pet.house_id}`;
   }
 
   getOwnerName(ownerId: number | undefined): string {
     if (ownerId == null) return '-';
-    const owner = this.owners.find(o => (o as any).id === ownerId || o.user_id === ownerId);
+    const owner = this.owners().find((o) => (o as { id?: number }).id === ownerId || o.user_id === ownerId);
     return owner ? `${owner.first_name} ${owner.paternal_surname}` : 'Desconocido';
   }
 
-  getPetIcon(species: string): string {
-    const icons: { [key: string]: string } = {
-      'PERRO': 'pets',
-      'GATO': 'pets',
-      'AVE': 'pets',
-      'PEQUEÑO MAMÍFERO': 'pets',
-      'ACUÁTICO': 'pets',
-      'EXÓTICO': 'pets',
-      'OTRO': 'pets'
-    };
-    return icons[species] || 'pets';
+  getPetIcon(_species: string): string {
+    return 'lucidePawPrint';
   }
 
   clean(): void {
     this.petToAdd = { status_validated: 'PERMITIDO', status_system: 'ACTIVO' };
     this.petToEdit = null;
+    this.closePetModals();
+  }
+
+  private handleSuccess(): void {
+    this.clean();
+    this.loadPets();
+  }
+
+  private unwrapList<T>(res: unknown): T[] {
+    if (Array.isArray(res)) return res as T[];
+    const data = (res as { data?: T[] } | null)?.data;
+    return Array.isArray(data) ? data : [];
   }
 }

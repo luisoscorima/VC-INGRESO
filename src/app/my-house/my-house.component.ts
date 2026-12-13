@@ -1,14 +1,43 @@
-import { AfterViewInit, Component, OnInit } from '@angular/core';
+import { ModalUppercaseDirective } from './modal-uppercase.directive';
+import { PhotoSourcePickerComponent } from '../shared/photo-source-picker/photo-source-picker.component';
+import { SpartanSharedModule } from '../ui/spartan-shared.module';
+import { FormsModule } from '@angular/forms';
+import { CommonModule } from '@angular/common';
+import {
+  ChangeDetectionStrategy,
+  ChangeDetectorRef,
+  Component,
+  OnInit,
+  computed,
+  inject,
+  signal,
+  WritableSignal,
+} from '@angular/core';
+import { NgIcon, provideIcons } from '@ng-icons/core';
+import {
+  lucideCamera,
+  lucideCar,
+  lucideEye,
+  lucideFolderArchive,
+  lucideLoader,
+  lucidePawPrint,
+  lucidePencil,
+  lucidePlus,
+  lucideQrCode,
+  lucideTruck,
+  lucideUser,
+  lucideX,
+} from '@ng-icons/lucide';
+import { flexRenderComponent } from '@tanstack/angular-table';
 import { User } from '../user';
 import { House } from '../house';
-import { initFlowbite } from 'flowbite';
 import { EntranceService } from '../entrance.service';
 import { AuthService } from '../auth.service';
 import { UsersService } from '../users.service';
 import { ApiService } from '../api.service';
 import { ExternalVehicle, EXTERNAL_VISIT_DURATION_OPTIONS, EXTERNAL_VISIT_MAX_PHOTOS, EXTERNAL_VISIT_TYPE_VALUES, buildExternalVisitLookupQuery, normalizeExternalVisitPhotoUrls, syncExternalVisitPhotoFields } from '../externalVehicle';
 import { Vehicle } from '../vehicle';
-import { ToastrService } from 'ngx-toastr';
+import { ToastService as ToastrService } from '../ui/toast.service';
 import { environment } from '../../environments/environment';
 import { PetsService } from '../pets.service';
 import { Pet } from '../pet';
@@ -44,50 +73,597 @@ import {
   STATUS_VALIDATED,
   isRegistroActivo as checkRegistroActivo,
 } from '../shared/entity-status';
+import {
+  DataTableComponent,
+  TableActionsDirective,
+} from '../ui/data-table.component';
+import { PageShellComponent } from '../ui/page-shell.component';
+import { createAppColumnHelper, injectAppTable, injectTableCellContext } from '../ui/table/app-table';
 
 type MyHouseTableKey = 'residents' | 'tenants' | 'pets' | 'vehicles' | 'visits' | 'external';
+type MyHouseTab = 'family' | 'tenants' | 'pets' | 'vehicles' | 'visits' | 'external';
+
+const userHelper = createAppColumnHelper<User>();
+const petHelper = createAppColumnHelper<Pet>();
+const vehicleHelper = createAppColumnHelper<Vehicle>();
+const externalHelper = createAppColumnHelper<ExternalVehicle>();
+
+const actionIcons = {
+  lucideCamera,
+  lucideEye,
+  lucideFolderArchive,
+  lucideLoader,
+  lucidePencil,
+  lucideQrCode,
+};
 
 @Component({
-  selector: 'app-my-house',
-  templateUrl: './my-house.component.html',
-  styleUrls: ['./my-house.component.css']
+  selector: 'app-my-house-person-photo',
+  standalone: true,
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  imports: [NgIcon, SpartanSharedModule],
+  providers: [provideIcons({ lucideUser })],
+  template: `
+    @if (photo()) {
+      <div class="h-10 w-10 overflow-hidden rounded-full border border-border">
+        <img [src]="photo()" alt="" class="h-full w-full object-cover" />
+      </div>
+    } @else {
+      <div class="flex h-10 w-10 items-center justify-center rounded-full bg-muted text-muted-foreground">
+        <ng-icon name="lucideUser" size="1.15rem" />
+      </div>
+    }
+  `,
 })
-export class MyHouseComponent implements OnInit, AfterViewInit {
+export class MyHousePersonPhotoCell {
+  private readonly cell = injectTableCellContext<unknown, User>();
+  private readonly host = inject(MyHouseComponent);
+  readonly photo = computed(() => {
+    const url = this.cell().row.original.photo_url;
+    return url ? this.host.api.getPhotoUrl(url) : '';
+  });
+}
+
+@Component({
+  selector: 'app-my-house-pet-photo',
+  standalone: true,
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  imports: [NgIcon, SpartanSharedModule],
+  providers: [provideIcons({ lucidePawPrint })],
+  template: `
+    @if (photo()) {
+      <div class="h-10 w-10 overflow-hidden rounded-full border border-border">
+        <img [src]="photo()" alt="" class="h-full w-full object-cover" />
+      </div>
+    } @else {
+      <div class="flex h-10 w-10 items-center justify-center rounded-full bg-muted text-muted-foreground">
+        <ng-icon name="lucidePawPrint" size="1.15rem" />
+      </div>
+    }
+  `,
+})
+export class MyHousePetPhotoCell {
+  private readonly cell = injectTableCellContext<unknown, Pet>();
+  private readonly host = inject(MyHouseComponent);
+  readonly photo = computed(() => {
+    const url = this.cell().row.original.photo_url;
+    return url ? this.host.api.getPhotoUrl(url) : '';
+  });
+}
+
+@Component({
+  selector: 'app-my-house-vehicle-photo',
+  standalone: true,
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  imports: [NgIcon, SpartanSharedModule],
+  providers: [provideIcons({ lucideCar })],
+  template: `
+    @if (photo()) {
+      <div class="h-10 w-10 overflow-hidden rounded-full border border-border">
+        <img [src]="photo()" alt="" class="h-full w-full object-cover" />
+      </div>
+    } @else {
+      <div class="flex h-10 w-10 items-center justify-center rounded-full bg-muted text-muted-foreground">
+        <ng-icon name="lucideCar" size="1.15rem" />
+      </div>
+    }
+  `,
+})
+export class MyHouseVehiclePhotoCell {
+  private readonly cell = injectTableCellContext<unknown, Vehicle>();
+  private readonly host = inject(MyHouseComponent);
+  readonly photo = computed(() => {
+    const url = this.cell().row.original.photo_url;
+    return url ? this.host.api.getPhotoUrl(url) : '';
+  });
+}
+
+@Component({
+  selector: 'app-my-house-external-photo',
+  standalone: true,
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  imports: [NgIcon, SpartanSharedModule],
+  providers: [provideIcons({ lucideTruck })],
+  template: `
+    @if (photo()) {
+      <div class="h-10 w-10 overflow-hidden rounded-full border border-border">
+        <img [src]="photo()" alt="" class="h-full w-full object-cover" />
+      </div>
+    } @else {
+      <div class="flex h-10 w-10 items-center justify-center rounded-full bg-muted text-muted-foreground">
+        <ng-icon name="lucideTruck" size="1.15rem" />
+      </div>
+    }
+  `,
+})
+export class MyHouseExternalPhotoCell {
+  private readonly cell = injectTableCellContext<unknown, ExternalVehicle>();
+  private readonly host = inject(MyHouseComponent);
+  readonly photo = computed(() => {
+    const url = this.cell().row.original.photo_url;
+    return url ? this.host.api.getPhotoUrl(url) : '';
+  });
+}
+
+@Component({
+  selector: 'app-my-house-resident-actions',
+  standalone: true,
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  imports: [NgIcon, SpartanSharedModule],
+  providers: [provideIcons(actionIcons)],
+  template: `
+    <div class="inline-flex flex-wrap items-center justify-end">
+      @if (hasPhoto()) {
+        <button hlmBtn variant="ghost" size="icon" type="button" class="h-11 w-11" aria-label="Ver foto" (click)="view()">
+          <ng-icon name="lucideEye" size="1.1rem" />
+        </button>
+      }
+      @if (canQr()) {
+        <button hlmBtn variant="ghost" size="icon" type="button" class="h-11 w-11" aria-label="QR de ingreso" (click)="qr()">
+          <ng-icon name="lucideQrCode" size="1.1rem" />
+        </button>
+      }
+      @if (canEdit()) {
+        <button hlmBtn variant="ghost" size="icon" type="button" class="h-11 w-11" aria-label="Editar" (click)="edit()">
+          <ng-icon name="lucidePencil" size="1.1rem" />
+        </button>
+        <button hlmBtn variant="ghost" size="icon" type="button" class="h-11 w-11 text-destructive" aria-label="Dar de baja" (click)="archive()">
+          <ng-icon name="lucideFolderArchive" size="1.1rem" />
+        </button>
+      }
+    </div>
+  `,
+})
+export class MyHouseResidentActionsCell {
+  private readonly cell = injectTableCellContext<unknown, User>();
+  private readonly host = inject(MyHouseComponent);
+  readonly hasPhoto = computed(() => !!this.cell().row.original.photo_url);
+  readonly canQr = computed(() => this.host.canShowQrForPersonRow(this.cell().row.original));
+  readonly canEdit = computed(() => this.host.canEditResidentRow(this.cell().row.original));
+
+  view(): void {
+    const row = this.cell().row.original;
+    this.host.openViewPhoto(row, 'Residente: ' + row.first_name + ' ' + row.paternal_surname);
+  }
+
+  qr(): void {
+    const row = this.cell().row.original;
+    this.host.openPersonAccessQr(row, 'QR ingreso — ' + (row.first_name || '') + ' ' + (row.paternal_surname || ''));
+  }
+
+  edit(): void {
+    this.host.editUser(this.cell().row.original);
+  }
+
+  archive(): void {
+    this.host.archivePerson(this.cell().row.original);
+  }
+}
+
+@Component({
+  selector: 'app-my-house-tenant-actions',
+  standalone: true,
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  imports: [NgIcon, SpartanSharedModule],
+  providers: [provideIcons(actionIcons)],
+  template: `
+    <div class="inline-flex flex-wrap items-center justify-end">
+      @if (hasPhoto()) {
+        <button hlmBtn variant="ghost" size="icon" type="button" class="h-11 w-11" aria-label="Ver foto" (click)="view()">
+          <ng-icon name="lucideEye" size="1.1rem" />
+        </button>
+      }
+      @if (canQr()) {
+        <button hlmBtn variant="ghost" size="icon" type="button" class="h-11 w-11" aria-label="QR de ingreso" (click)="qr()">
+          <ng-icon name="lucideQrCode" size="1.1rem" />
+        </button>
+      }
+      <button hlmBtn variant="ghost" size="icon" type="button" class="h-11 w-11" aria-label="Editar" (click)="edit()">
+        <ng-icon name="lucidePencil" size="1.1rem" />
+      </button>
+      <button hlmBtn variant="ghost" size="icon" type="button" class="h-11 w-11 text-destructive" aria-label="Dar de baja" (click)="archive()">
+        <ng-icon name="lucideFolderArchive" size="1.1rem" />
+      </button>
+    </div>
+  `,
+})
+export class MyHouseTenantActionsCell {
+  private readonly cell = injectTableCellContext<unknown, User>();
+  private readonly host = inject(MyHouseComponent);
+  readonly hasPhoto = computed(() => !!this.cell().row.original.photo_url);
+  readonly canQr = computed(() => this.host.canShowQrForPersonRow(this.cell().row.original));
+
+  view(): void {
+    const row = this.cell().row.original;
+    this.host.openViewPhoto(row, 'Inquilino: ' + row.first_name + ' ' + row.paternal_surname);
+  }
+
+  qr(): void {
+    const row = this.cell().row.original;
+    this.host.openPersonAccessQr(row, 'QR ingreso — ' + (row.first_name || '') + ' ' + (row.paternal_surname || ''));
+  }
+
+  edit(): void {
+    this.host.editUser(this.cell().row.original);
+  }
+
+  archive(): void {
+    this.host.archivePerson(this.cell().row.original);
+  }
+}
+
+@Component({
+  selector: 'app-my-house-pet-actions',
+  standalone: true,
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  imports: [NgIcon, SpartanSharedModule],
+  providers: [provideIcons(actionIcons)],
+  template: `
+    <div class="inline-flex flex-wrap items-center justify-end">
+      @if (canEdit()) {
+        <button
+          hlmBtn
+          variant="ghost"
+          size="icon"
+          type="button"
+          class="h-11 w-11"
+          aria-label="Subir foto"
+          [disabled]="busy()"
+          (click)="upload()"
+        >
+          @if (busy()) {
+            <ng-icon name="lucideLoader" size="1.1rem" class="animate-spin" />
+          } @else {
+            <ng-icon name="lucideCamera" size="1.1rem" />
+          }
+        </button>
+      }
+      @if (hasPhoto()) {
+        <button hlmBtn variant="ghost" size="icon" type="button" class="h-11 w-11" aria-label="Ver foto" (click)="view()">
+          <ng-icon name="lucideEye" size="1.1rem" />
+        </button>
+      }
+      @if (canEdit()) {
+        <button hlmBtn variant="ghost" size="icon" type="button" class="h-11 w-11" aria-label="Editar" (click)="edit()">
+          <ng-icon name="lucidePencil" size="1.1rem" />
+        </button>
+        <button hlmBtn variant="ghost" size="icon" type="button" class="h-11 w-11 text-destructive" aria-label="Dar de baja" (click)="archive()">
+          <ng-icon name="lucideFolderArchive" size="1.1rem" />
+        </button>
+      }
+    </div>
+  `,
+})
+export class MyHousePetActionsCell {
+  private readonly cell = injectTableCellContext<unknown, Pet>();
+  private readonly host = inject(MyHouseComponent);
+  readonly hasPhoto = computed(() => !!this.cell().row.original.photo_url);
+  readonly canEdit = computed(() => this.host.canTenantEditPet(this.cell().row.original));
+  readonly busy = computed(() => {
+    const index = this.host.myPets().indexOf(this.cell().row.original);
+    return index >= 0 && this.host.isTablePhotoBusy('pet', index);
+  });
+
+  upload(): void {
+    const index = this.host.myPets().indexOf(this.cell().row.original);
+    if (index >= 0) {
+      this.host.openTablePhotoPicker('pet', index);
+    }
+  }
+
+  view(): void {
+    const row = this.cell().row.original;
+    this.host.openViewPhoto(row, 'Mascota: ' + (row.name || ''));
+  }
+
+  edit(): void {
+    this.host.editPet(this.cell().row.original);
+  }
+
+  archive(): void {
+    this.host.archivePet(this.cell().row.original);
+  }
+}
+
+@Component({
+  selector: 'app-my-house-vehicle-actions',
+  standalone: true,
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  imports: [NgIcon, SpartanSharedModule],
+  providers: [provideIcons(actionIcons)],
+  template: `
+    <div class="inline-flex flex-wrap items-center justify-end">
+      @if (canEdit()) {
+        <button
+          hlmBtn
+          variant="ghost"
+          size="icon"
+          type="button"
+          class="h-11 w-11"
+          aria-label="Subir foto"
+          [disabled]="busy()"
+          (click)="upload()"
+        >
+          @if (busy()) {
+            <ng-icon name="lucideLoader" size="1.1rem" class="animate-spin" />
+          } @else {
+            <ng-icon name="lucideCamera" size="1.1rem" />
+          }
+        </button>
+      }
+      @if (hasPhoto()) {
+        <button hlmBtn variant="ghost" size="icon" type="button" class="h-11 w-11" aria-label="Ver foto" (click)="view()">
+          <ng-icon name="lucideEye" size="1.1rem" />
+        </button>
+      }
+      @if (canQr()) {
+        <button hlmBtn variant="ghost" size="icon" type="button" class="h-11 w-11" aria-label="QR de ingreso" (click)="qr()">
+          <ng-icon name="lucideQrCode" size="1.1rem" />
+        </button>
+      }
+      @if (canEdit()) {
+        <button hlmBtn variant="ghost" size="icon" type="button" class="h-11 w-11" aria-label="Editar" (click)="edit()">
+          <ng-icon name="lucidePencil" size="1.1rem" />
+        </button>
+        <button hlmBtn variant="ghost" size="icon" type="button" class="h-11 w-11 text-destructive" aria-label="Dar de baja" (click)="archive()">
+          <ng-icon name="lucideFolderArchive" size="1.1rem" />
+        </button>
+      }
+    </div>
+  `,
+})
+export class MyHouseVehicleActionsCell {
+  private readonly cell = injectTableCellContext<unknown, Vehicle>();
+  private readonly host = inject(MyHouseComponent);
+  readonly hasPhoto = computed(() => !!this.cell().row.original.photo_url);
+  readonly canEdit = computed(() => this.host.canTenantEditVehicle(this.cell().row.original));
+  readonly canQr = computed(() => this.host.canShowQrForVehicleRow(this.cell().row.original));
+  readonly busy = computed(() => {
+    const index = this.host.myVehicles().indexOf(this.cell().row.original);
+    return index >= 0 && this.host.isTablePhotoBusy('vehicle', index);
+  });
+
+  upload(): void {
+    const index = this.host.myVehicles().indexOf(this.cell().row.original);
+    if (index >= 0) {
+      this.host.openTablePhotoPicker('vehicle', index);
+    }
+  }
+
+  view(): void {
+    const row = this.cell().row.original;
+    this.host.openViewPhoto(row, 'Vehículo: ' + (row.license_plate || ''));
+  }
+
+  qr(): void {
+    this.host.openVehicleAccessQr(this.cell().row.original);
+  }
+
+  edit(): void {
+    this.host.editVehicle(this.cell().row.original);
+  }
+
+  archive(): void {
+    this.host.archiveVehicle(this.cell().row.original);
+  }
+}
+
+@Component({
+  selector: 'app-my-house-visit-actions',
+  standalone: true,
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  imports: [NgIcon, SpartanSharedModule],
+  providers: [provideIcons(actionIcons)],
+  template: `
+    <div class="inline-flex flex-wrap items-center justify-end">
+      @if (canQr()) {
+        <button hlmBtn variant="ghost" size="icon" type="button" class="h-11 w-11" aria-label="QR de ingreso" (click)="qr()">
+          <ng-icon name="lucideQrCode" size="1.1rem" />
+        </button>
+      }
+      <button hlmBtn variant="ghost" size="icon" type="button" class="h-11 w-11" aria-label="Editar" (click)="edit()">
+        <ng-icon name="lucidePencil" size="1.1rem" />
+      </button>
+      <button hlmBtn variant="ghost" size="icon" type="button" class="h-11 w-11 text-destructive" aria-label="Dar de baja" (click)="archive()">
+        <ng-icon name="lucideFolderArchive" size="1.1rem" />
+      </button>
+    </div>
+  `,
+})
+export class MyHouseVisitActionsCell {
+  private readonly cell = injectTableCellContext<unknown, User>();
+  private readonly host = inject(MyHouseComponent);
+  readonly canQr = computed(() => this.host.canShowQrForPersonRow(this.cell().row.original));
+
+  qr(): void {
+    const row = this.cell().row.original;
+    this.host.openPersonAccessQr(row, 'QR ingreso — visita ' + (row.first_name || '') + ' ' + (row.paternal_surname || ''));
+  }
+
+  edit(): void {
+    this.host.editVisit(this.cell().row.original);
+  }
+
+  archive(): void {
+    this.host.archivePerson(this.cell().row.original);
+  }
+}
+
+@Component({
+  selector: 'app-my-house-external-actions',
+  standalone: true,
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  imports: [NgIcon, SpartanSharedModule],
+  providers: [provideIcons(actionIcons)],
+  template: `
+    <div class="inline-flex flex-wrap items-center justify-end">
+      @if (hasPhoto()) {
+        <button hlmBtn variant="ghost" size="icon" type="button" class="h-11 w-11" aria-label="Ver foto" (click)="view()">
+          <ng-icon name="lucideEye" size="1.1rem" />
+        </button>
+      }
+      <button hlmBtn variant="ghost" size="icon" type="button" class="h-11 w-11" aria-label="Editar" (click)="edit()">
+        <ng-icon name="lucidePencil" size="1.1rem" />
+      </button>
+      <button hlmBtn variant="ghost" size="icon" type="button" class="h-11 w-11 text-destructive" aria-label="Dar de baja" (click)="archive()">
+        <ng-icon name="lucideFolderArchive" size="1.1rem" />
+      </button>
+    </div>
+  `,
+})
+export class MyHouseExternalActionsCell {
+  private readonly cell = injectTableCellContext<unknown, ExternalVehicle>();
+  private readonly host = inject(MyHouseComponent);
+  readonly hasPhoto = computed(() => !!this.cell().row.original.photo_url);
+
+  view(): void {
+    const row = this.cell().row.original;
+    this.host.openViewPhoto(row, 'Visita externa: ' + (row.temp_visit_plate || row.temp_visit_name || ''));
+  }
+
+  edit(): void {
+    this.host.editExternalVehicle(this.cell().row.original);
+  }
+
+  archive(): void {
+    this.host.archiveExternalVehicle(this.cell().row.original);
+  }
+}
+
+@Component({
+    selector: 'app-my-house',
+    templateUrl: './my-house.component.html',
+    styleUrls: ['./my-house.component.css'],
+    standalone: true,
+    changeDetection: ChangeDetectionStrategy.OnPush,
+    imports: [
+      CommonModule,
+      FormsModule,
+      NgIcon,
+      SpartanSharedModule,
+      PhotoSourcePickerComponent,
+      ModalUppercaseDirective,
+      PageShellComponent,
+      DataTableComponent,
+      TableActionsDirective,
+    ],
+    providers: [provideIcons({ lucidePlus, lucideX })],
+})
+export class MyHouseComponent implements OnInit {
+
+  private readonly cdr = inject(ChangeDetectorRef);
 
   document = document;
+  readonly activeMyHouseTab = signal<MyHouseTab>('family');
+  readonly showNewUserModal = signal(false);
+  readonly showEditUserModal = signal(false);
+  readonly showNewVisitModal = signal(false);
+  readonly showEditVisitModal = signal(false);
+  readonly showNewVehicleModal = signal(false);
+  readonly showEditVehicleModal = signal(false);
+  readonly showNewExternalModal = signal(false);
+  readonly showEditExternalModal = signal(false);
+  readonly showNewPetModal = signal(false);
+  readonly showEditPetModal = signal(false);
+
+  get currentMyHouseTab(): MyHouseTab {
+    if (this.isTenantRestrictedInMyHouse && this.activeMyHouseTab() === 'family') {
+      return 'tenants';
+    }
+    return this.activeMyHouseTab();
+  }
+
+  selectMyHouseTab(tab: string): void {
+    const allowed: MyHouseTab[] = ['family', 'tenants', 'pets', 'vehicles', 'visits', 'external'];
+    if (!allowed.includes(tab as MyHouseTab)) {
+      return;
+    }
+    this.activeMyHouseTab.set(tab as MyHouseTab);
+    this.onMyHouseTabChange();
+  }
+
+  onTableSearch(
+    search: WritableSignal<string>,
+    pagination: WritableSignal<{ pageIndex: number; pageSize: number }>,
+    value: string,
+  ): void {
+    search.set(value);
+    pagination.update((p) => ({ ...p, pageIndex: 0 }));
+  }
+
   readonly identityDocumentTypes = IDENTITY_DOCUMENT_TYPES;
 
   users: User[] = [];
   userToAdd: User = User.empty();
   userToEdit: User = User.empty();
 
-  houses: House[] = [];
+  readonly houses = signal<House[]>([]);
   houseToAdd: House = new House('',0,null,'',0);
   houseToEdit: House = new House('',0,null,'',0);
 
-  myFamily: User[] = [];
-  myResidents: User[] = [];
-  myTenants: User[] = [];
-  myVisits: User[] = [];
-  myVehicles: Vehicle[] = [];
-  myPets: Pet[] = [];
+  readonly myFamily = signal<User[]>([]);
+  readonly myResidents = signal<User[]>([]);
+  readonly myTenants = signal<User[]>([]);
+  readonly myVisits = signal<User[]>([]);
+  readonly myVehicles = signal<Vehicle[]>([]);
+  readonly myPets = signal<Pet[]>([]);
+  readonly externalVehicles = signal<ExternalVehicle[]>([]);
 
-  showViewPhotoDialog = false;
+  readonly residentsSearch = signal('');
+  readonly tenantsSearch = signal('');
+  readonly petsSearch = signal('');
+  readonly vehiclesSearch = signal('');
+  readonly visitsSearch = signal('');
+  readonly externalSearch = signal('');
+  readonly residentsPagination = signal({ pageIndex: 0, pageSize: 10 });
+  readonly tenantsPagination = signal({ pageIndex: 0, pageSize: 10 });
+  readonly petsPagination = signal({ pageIndex: 0, pageSize: 10 });
+  readonly vehiclesPagination = signal({ pageIndex: 0, pageSize: 10 });
+  readonly visitsPagination = signal({ pageIndex: 0, pageSize: 10 });
+  readonly externalPagination = signal({ pageIndex: 0, pageSize: 10 });
+  readonly residentsSorting = signal<{ id: string; desc: boolean }[]>([]);
+  readonly tenantsSorting = signal<{ id: string; desc: boolean }[]>([]);
+  readonly petsSorting = signal<{ id: string; desc: boolean }[]>([]);
+  readonly vehiclesSorting = signal<{ id: string; desc: boolean }[]>([]);
+  readonly visitsSorting = signal<{ id: string; desc: boolean }[]>([]);
+  readonly externalSorting = signal<{ id: string; desc: boolean }[]>([]);
+
+  readonly showViewPhotoDialog = signal(false);
   viewPhotoUrl: string | null = null;
   viewPhotoTitle = '';
 
-  showArchiveConfirmDialog = false;
+  readonly showArchiveConfirmDialog = signal(false);
   archiveConfirmLabel = '';
   private archiveConfirmAction: (() => void) | null = null;
-  archiveConfirmBusy = false;
+  readonly archiveConfirmBusy = signal(false);
 
-  showMyQrDialog = false;
-  myQrDataUrl: string | null = null;
-  myQrLoading = false;
+  readonly showMyQrDialog = signal(false);
+  readonly myQrDataUrl = signal<string | null>(null);
+  readonly myQrLoading = signal(false);
   myQrDialogTitle = 'Mi QR de ingreso';
 
   user_id;
-  userOnSes: User = User.empty();
+  readonly userOnSes = signal<User>(User.empty());
 
   typeDocs: string[] = ['DNI','CE'];
   genders: string[] = ['F', 'M'];
@@ -118,7 +694,6 @@ export class MyHouseComponent implements OnInit, AfterViewInit {
   vehicles: Vehicle[] = [];
   externalVehicleToAdd = new ExternalVehicle('','','','','','','','',);
   externalVehicleToEdit = new ExternalVehicle('','','','','','','','',);
-  externalVehicles: ExternalVehicle[] = [];
 
   petToAdd: Partial<Pet> = { name: '', species: 'PERRO', breed: '', color: '', age_years: undefined, house_id: 0, status_validated: 'PERMITIDO', status_system: 'ACTIVO', photo_url: undefined };
   petToEdit: Partial<Pet> & { id?: number } = {};
@@ -133,29 +708,29 @@ export class MyHouseComponent implements OnInit, AfterViewInit {
   ];
   petStatusList = [...STATUS_VALIDATED];
 
-  showTablePhotoPicker = false;
+  readonly showTablePhotoPicker = signal(false);
   tablePhotoPickerTarget: { kind: 'vehicle' | 'pet'; index: number } | null = null;
-  compressingTablePhotoKind: 'vehicle' | 'pet' | null = null;
-  compressingTablePhotoIndex = -1;
+  readonly compressingTablePhotoKind = signal<'vehicle' | 'pet' | null>(null);
+  readonly compressingTablePhotoIndex = signal(-1);
 
   /** Índice del vehículo cuya foto se está subiendo (-1 = ninguno) */
-  uploadingVehicleIndex: number = -1;
+  readonly uploadingVehicleIndex = signal(-1);
   /** Foto del modal “nuevo vehículo” (antes de existir vehicle_id) */
-  uploadingNewVehiclePhoto = false;
-  compressingNewVehiclePhoto = false;
+  readonly uploadingNewVehiclePhoto = signal(false);
+  readonly compressingNewVehiclePhoto = signal(false);
   /** Índice de la mascota cuya foto se está subiendo (-1 = ninguna) */
-  uploadingPetIndex: number = -1;
+  readonly uploadingPetIndex = signal(-1);
   /** Foto del modal «nueva mascota» (opcional, antes de crear el registro) */
-  uploadingNewPetPhoto = false;
-  compressingNewPetPhoto = false;
+  readonly uploadingNewPetPhoto = signal(false);
+  readonly compressingNewPetPhoto = signal(false);
   /** Foto del modal «nueva visita externa» */
-  uploadingNewExternalVehiclePhoto = false;
-  compressingNewExternalVehiclePhoto = false;
+  readonly uploadingNewExternalVehiclePhoto = signal(false);
+  readonly compressingNewExternalVehiclePhoto = signal(false);
   /** Foto del modal «editar visita externa» */
-  uploadingEditExternalVehiclePhoto = false;
-  compressingEditExternalVehiclePhoto = false;
+  readonly uploadingEditExternalVehiclePhoto = signal(false);
+  readonly compressingEditExternalVehiclePhoto = signal(false);
   readonly externalVisitMaxPhotos = EXTERNAL_VISIT_MAX_PHOTOS;
-  lookingUpExternalReniec = false;
+  readonly lookingUpExternalReniec = signal(false);
 
   expandedMyHouseRows: Record<MyHouseTableKey, ExpandableRowId> = {
     residents: null,
@@ -173,6 +748,177 @@ export class MyHouseComponent implements OnInit, AfterViewInit {
   readonly myHouseVisitsColspan = 6;
   readonly myHouseExternalColspan = 7;
 
+  private readonly filteredResidents = computed(() =>
+    this.filterByQuery(this.myResidents(), this.residentsSearch(), (row) => [
+      row.doc_number, row.first_name, row.paternal_surname, row.maternal_surname,
+      row.property_category, row.person_type, row.cel_number, row.status_validated,
+    ])
+  );
+  private readonly filteredTenants = computed(() =>
+    this.filterByQuery(this.myTenants(), this.tenantsSearch(), (row) => [
+      row.doc_number, row.first_name, row.paternal_surname, row.maternal_surname,
+      row.cel_number, row.status_validated,
+    ])
+  );
+  private readonly filteredPets = computed(() =>
+    this.filterByQuery(this.myPets(), this.petsSearch(), (row) => [
+      row.name, row.species, row.breed, row.status_validated,
+    ])
+  );
+  private readonly filteredVehicles = computed(() =>
+    this.filterByQuery(this.myVehicles(), this.vehiclesSearch(), (row) => [
+      row.type_vehicle, row.license_plate, row.category_entry, row.status_validated,
+    ])
+  );
+  private readonly filteredVisits = computed(() =>
+    this.filterByQuery(this.myVisits(), this.visitsSearch(), (row) => [
+      row.doc_number, row.first_name, row.paternal_surname, row.maternal_surname,
+      row.property_category, row.person_type, row.status_validated,
+    ])
+  );
+  private readonly filteredExternal = computed(() =>
+    this.filterByQuery(this.externalVehicles(), this.externalSearch(), (row) => [
+      row.temp_visit_type, row.temp_visit_doc, row.temp_visit_name, row.temp_visit_plate,
+      row.temp_visit_company, row.temp_visit_cel, row.status_validated, row.valid_until,
+    ])
+  );
+
+  private readonly residentColumns = userHelper.columns([
+    userHelper.display({ id: 'photo', header: 'Foto', cell: () => flexRenderComponent(MyHousePersonPhotoCell), enableSorting: false }),
+    userHelper.accessor((row) => (row.doc_number || '').toUpperCase(), { id: 'doc_number', header: 'Documento', enableSorting: true }),
+    userHelper.accessor((row) => this.personLabel(row), { id: 'name', header: 'Nombre', enableSorting: true }),
+    userHelper.accessor((row) => (row.property_category || row.person_type || '').toUpperCase(), { id: 'category', header: 'Categoria', enableSorting: true }),
+    userHelper.accessor((row) => row.cel_number || '', { id: 'cel_number', header: 'Número', enableSorting: true }),
+    userHelper.accessor((row) => (row.status_validated || 'PERMITIDO').toUpperCase(), { id: 'status_validated', header: LABEL_STATUS_VALIDATED, enableSorting: true }),
+    userHelper.display({ id: 'actions', header: 'Acciones', cell: () => flexRenderComponent(MyHouseResidentActionsCell), enableSorting: false }),
+  ]);
+
+  private readonly tenantColumns = userHelper.columns([
+    userHelper.display({ id: 'photo', header: 'Foto', cell: () => flexRenderComponent(MyHousePersonPhotoCell), enableSorting: false }),
+    userHelper.accessor((row) => (row.doc_number || '').toUpperCase(), { id: 'doc_number', header: 'Documento', enableSorting: true }),
+    userHelper.accessor((row) => this.personLabel(row), { id: 'name', header: 'Nombre', enableSorting: true }),
+    userHelper.accessor((row) => row.cel_number || '', { id: 'cel_number', header: 'Celular', enableSorting: true }),
+    userHelper.accessor((row) => (row.status_validated || 'PERMITIDO').toUpperCase(), { id: 'status_validated', header: LABEL_STATUS_VALIDATED, enableSorting: true }),
+    userHelper.display({ id: 'actions', header: 'Acciones', cell: () => flexRenderComponent(MyHouseTenantActionsCell), enableSorting: false }),
+  ]);
+
+  private readonly petColumns = petHelper.columns([
+    petHelper.display({ id: 'photo', header: 'Foto', cell: () => flexRenderComponent(MyHousePetPhotoCell), enableSorting: false }),
+    petHelper.accessor((row) => row.name || '', { id: 'name', header: 'Nombre', enableSorting: true }),
+    petHelper.accessor((row) => row.species || '', { id: 'species', header: 'Especie', enableSorting: true }),
+    petHelper.accessor((row) => row.breed || '—', { id: 'breed', header: 'Raza', enableSorting: true }),
+    petHelper.accessor((row) => (row.status_validated || 'PERMITIDO').toUpperCase(), { id: 'status_validated', header: LABEL_STATUS_VALIDATED, enableSorting: true }),
+    petHelper.display({ id: 'actions', header: 'Acciones', cell: () => flexRenderComponent(MyHousePetActionsCell), enableSorting: false }),
+  ]);
+
+  private readonly vehicleColumns = vehicleHelper.columns([
+    vehicleHelper.display({ id: 'photo', header: 'Foto', cell: () => flexRenderComponent(MyHouseVehiclePhotoCell), enableSorting: false }),
+    vehicleHelper.accessor((row) => (row.type_vehicle || '').toUpperCase(), { id: 'type_vehicle', header: 'Tipo', enableSorting: true }),
+    vehicleHelper.accessor((row) => ((row.license_plate || '').trim() ? row.license_plate : '—'), { id: 'license_plate', header: 'Placa', enableSorting: true }),
+    vehicleHelper.accessor((row) => (row.category_entry || '').toUpperCase(), { id: 'category_entry', header: 'Categoria', enableSorting: true }),
+    vehicleHelper.accessor((row) => (row.status_validated || 'PERMITIDO').toUpperCase(), { id: 'status_validated', header: LABEL_STATUS_VALIDATED, enableSorting: true }),
+    vehicleHelper.display({ id: 'actions', header: 'Acciones', cell: () => flexRenderComponent(MyHouseVehicleActionsCell), enableSorting: false }),
+  ]);
+
+  private readonly visitColumns = userHelper.columns([
+    userHelper.accessor((row) => (row.doc_number || '').toUpperCase(), { id: 'doc_number', header: 'DNI', enableSorting: true }),
+    userHelper.accessor((row) => this.personLabel(row), { id: 'name', header: 'Nombre', enableSorting: true }),
+    userHelper.accessor((row) => (row.property_category || row.person_type || '').toUpperCase(), { id: 'category', header: 'Categoria', enableSorting: true }),
+    userHelper.accessor((row) => (row.status_validated || 'PERMITIDO').toUpperCase(), { id: 'status_validated', header: LABEL_STATUS_VALIDATED, enableSorting: true }),
+    userHelper.display({ id: 'actions', header: 'Acciones', cell: () => flexRenderComponent(MyHouseVisitActionsCell), enableSorting: false }),
+  ]);
+
+  private readonly externalColumns = externalHelper.columns([
+    externalHelper.display({ id: 'photo', header: 'Foto', cell: () => flexRenderComponent(MyHouseExternalPhotoCell), enableSorting: false }),
+    externalHelper.accessor((row) => (row.temp_visit_type || '').toUpperCase(), { id: 'temp_visit_type', header: 'Categoría', enableSorting: true }),
+    externalHelper.accessor((row) => (row.temp_visit_doc || '—').toUpperCase(), { id: 'temp_visit_doc', header: 'DNI conductor', enableSorting: true }),
+    externalHelper.accessor((row) => (row.temp_visit_name || '').toUpperCase(), { id: 'temp_visit_name', header: 'Nombre conductor', enableSorting: true }),
+    externalHelper.accessor((row) => (row.temp_visit_plate || '—').toUpperCase(), { id: 'temp_visit_plate', header: 'Placa', enableSorting: true }),
+    externalHelper.accessor((row) => (row.temp_visit_company || '').toUpperCase(), { id: 'temp_visit_company', header: 'Empresa/Negocio', enableSorting: true }),
+    externalHelper.accessor((row) => (row.temp_visit_cel || '').toUpperCase(), { id: 'temp_visit_cel', header: 'Celular', enableSorting: true }),
+    externalHelper.accessor((row) => this.formatExternalValidUntil(row), { id: 'valid_until', header: 'Vigente hasta', enableSorting: true }),
+    externalHelper.accessor((row) => (row.status_validated || 'PERMITIDO').toUpperCase(), { id: 'status_validated', header: LABEL_STATUS_VALIDATED, enableSorting: true }),
+    externalHelper.display({ id: 'actions', header: 'Acciones', cell: () => flexRenderComponent(MyHouseExternalActionsCell), enableSorting: false }),
+  ]);
+
+  readonly residentsTable = injectAppTable(() => ({
+    columns: this.residentColumns,
+    data: this.filteredResidents(),
+    getRowId: (row) => String(this.getMyHouseUserRowId(row)),
+    state: { pagination: this.residentsPagination(), sorting: this.residentsSorting() },
+    onPaginationChange: (updater) => {
+      this.residentsPagination.update((prev) => (typeof updater === 'function' ? updater(prev) : updater));
+    },
+    onSortingChange: (updater) => {
+      this.residentsSorting.update((prev) => (typeof updater === 'function' ? updater(prev) : updater));
+    },
+  }));
+
+  readonly tenantsTable = injectAppTable(() => ({
+    columns: this.tenantColumns,
+    data: this.filteredTenants(),
+    getRowId: (row) => String(this.getMyHouseUserRowId(row)),
+    state: { pagination: this.tenantsPagination(), sorting: this.tenantsSorting() },
+    onPaginationChange: (updater) => {
+      this.tenantsPagination.update((prev) => (typeof updater === 'function' ? updater(prev) : updater));
+    },
+    onSortingChange: (updater) => {
+      this.tenantsSorting.update((prev) => (typeof updater === 'function' ? updater(prev) : updater));
+    },
+  }));
+
+  readonly petsTable = injectAppTable(() => ({
+    columns: this.petColumns,
+    data: this.filteredPets(),
+    getRowId: (row) => String(this.getMyHousePetRowId(row)),
+    state: { pagination: this.petsPagination(), sorting: this.petsSorting() },
+    onPaginationChange: (updater) => {
+      this.petsPagination.update((prev) => (typeof updater === 'function' ? updater(prev) : updater));
+    },
+    onSortingChange: (updater) => {
+      this.petsSorting.update((prev) => (typeof updater === 'function' ? updater(prev) : updater));
+    },
+  }));
+
+  readonly vehiclesTable = injectAppTable(() => ({
+    columns: this.vehicleColumns,
+    data: this.filteredVehicles(),
+    getRowId: (row) => String(this.getMyHouseVehicleRowId(row)),
+    state: { pagination: this.vehiclesPagination(), sorting: this.vehiclesSorting() },
+    onPaginationChange: (updater) => {
+      this.vehiclesPagination.update((prev) => (typeof updater === 'function' ? updater(prev) : updater));
+    },
+    onSortingChange: (updater) => {
+      this.vehiclesSorting.update((prev) => (typeof updater === 'function' ? updater(prev) : updater));
+    },
+  }));
+
+  readonly visitsTable = injectAppTable(() => ({
+    columns: this.visitColumns,
+    data: this.filteredVisits(),
+    getRowId: (row) => String(this.getMyHouseUserRowId(row)),
+    state: { pagination: this.visitsPagination(), sorting: this.visitsSorting() },
+    onPaginationChange: (updater) => {
+      this.visitsPagination.update((prev) => (typeof updater === 'function' ? updater(prev) : updater));
+    },
+    onSortingChange: (updater) => {
+      this.visitsSorting.update((prev) => (typeof updater === 'function' ? updater(prev) : updater));
+    },
+  }));
+
+  readonly externalTable = injectAppTable(() => ({
+    columns: this.externalColumns,
+    data: this.filteredExternal(),
+    getRowId: (row) => String(this.getMyHouseExternalRowId(row)),
+    state: { pagination: this.externalPagination(), sorting: this.externalSorting() },
+    onPaginationChange: (updater) => {
+      this.externalPagination.update((prev) => (typeof updater === 'function' ? updater(prev) : updater));
+    },
+    onSortingChange: (updater) => {
+      this.externalSorting.update((prev) => (typeof updater === 'function' ? updater(prev) : updater));
+    },
+  }));
+
   constructor(
     private entranceService: EntranceService,
     private auth: AuthService,
@@ -184,6 +930,31 @@ export class MyHouseComponent implements OnInit, AfterViewInit {
     private qrAccess: QrAccessService
   ){}
 
+  private touch(): void {
+    this.cdr.markForCheck();
+  }
+
+  private personLabel(row: User): string {
+    return `${row.first_name || ''} ${row.paternal_surname || ''} ${row.maternal_surname || ''}`
+      .replace(/\s+/g, ' ')
+      .trim()
+      .toUpperCase();
+  }
+
+  private filterByQuery<T>(
+    rows: T[],
+    query: string,
+    pick: (row: T) => Array<string | number | null | undefined>,
+  ): T[] {
+    const q = query.trim().toLowerCase();
+    if (!q) {
+      return rows;
+    }
+    return rows.filter((row) =>
+      pick(row).some((part) => (part ?? '').toString().toLowerCase().includes(q)),
+    );
+  }
+
   ngOnInit(): void {
     const userId = Number(this.auth.getTokenItem('user_id'));
     if (!userId || userId <= 0) {
@@ -193,7 +964,7 @@ export class MyHouseComponent implements OnInit, AfterViewInit {
 
     this.usersService.getUserById(userId).subscribe({
       next: (os: User) => {
-        this.userOnSes = os;
+        this.userOnSes.set(os);
         const houseId = Number(os.house_id) || 0;
 
         if (houseId <= 0) {
@@ -206,7 +977,6 @@ export class MyHouseComponent implements OnInit, AfterViewInit {
         this.loadVehicles(houseId);
         this.loadExternalVehicles(houseId);
         this.loadAllHouses();
-        setTimeout(() => initFlowbite(), 0);
       },
       error: () => {
         this.toastr.error('Error al cargar información del usuario.');
@@ -223,7 +993,7 @@ export class MyHouseComponent implements OnInit, AfterViewInit {
    */
   get isTenantRestrictedInMyHouse(): boolean {
     const cat = this.normalizeCategory(
-      (this.userOnSes as any).property_category || (this.userOnSes as any).person_type || ''
+      (this.userOnSes() as any).property_category || (this.userOnSes() as any).person_type || ''
     );
     return cat === 'INQUILINO';
   }
@@ -232,7 +1002,7 @@ export class MyHouseComponent implements OnInit, AfterViewInit {
   get isResidentOnlyMyHouse(): boolean {
     return (
       this.normalizeCategory(
-        (this.userOnSes as any).property_category || (this.userOnSes as any).person_type || ''
+        (this.userOnSes() as any).property_category || (this.userOnSes() as any).person_type || ''
       ) === 'RESIDENTE'
     );
   }
@@ -259,7 +1029,7 @@ export class MyHouseComponent implements OnInit, AfterViewInit {
 
   /** persons.id del usuario en sesión (JWT / getUserById). */
   personIdSession(): number {
-    return Number((this.userOnSes as any).person_id ?? 0) || 0;
+    return Number((this.userOnSes() as any).person_id ?? 0) || 0;
   }
 
   /** USUARIO o administrador con persona vinculada (misma regla que API access-qr/generate). */
@@ -313,54 +1083,52 @@ export class MyHouseComponent implements OnInit, AfterViewInit {
     const vid = Number(v.vehicle_id ?? 0);
     const pl = (v.license_plate ?? '').toString().trim();
     this.myQrDialogTitle = `QR ingreso — vehículo ${pl || v.type_vehicle || ''}`.trim();
-    this.myQrLoading = true;
+    this.myQrLoading.set(true);
     this.qrAccess.generateVehicleQr(vid).subscribe({
       next: (res) => {
         QRCode.toDataURL(res.token, { width: 280, margin: 2, errorCorrectionLevel: 'M' })
           .then((url) => {
-            this.myQrDataUrl = url;
-            this.showMyQrDialog = true;
-            this.myQrLoading = false;
-            setTimeout(() => initFlowbite(), 0);
+            this.myQrDataUrl.set(url);
+            this.showMyQrDialog.set(true);
+            this.myQrLoading.set(false);
           })
           .catch(() => {
-            this.myQrLoading = false;
+            this.myQrLoading.set(false);
             this.toastr.error('No se pudo generar la imagen del QR.');
           });
       },
       error: (e: Error) => {
-        this.myQrLoading = false;
+        this.myQrLoading.set(false);
         this.toastr.error(e?.message || 'No se pudo generar el código.');
       },
     });
   }
 
   private runGeneratePersonQr(personId: number): void {
-    this.myQrLoading = true;
+    this.myQrLoading.set(true);
     this.qrAccess.generatePersonQr(personId).subscribe({
       next: (res) => {
         QRCode.toDataURL(res.token, { width: 280, margin: 2, errorCorrectionLevel: 'M' })
           .then((url) => {
-            this.myQrDataUrl = url;
-            this.showMyQrDialog = true;
-            this.myQrLoading = false;
-            setTimeout(() => initFlowbite(), 0);
+            this.myQrDataUrl.set(url);
+            this.showMyQrDialog.set(true);
+            this.myQrLoading.set(false);
           })
           .catch(() => {
-            this.myQrLoading = false;
+            this.myQrLoading.set(false);
             this.toastr.error('No se pudo generar la imagen del QR.');
           });
       },
       error: (e: Error) => {
-        this.myQrLoading = false;
+        this.myQrLoading.set(false);
         this.toastr.error(e?.message || 'No se pudo generar el código.');
       },
     });
   }
 
   closeMyQrDialog(): void {
-    this.showMyQrDialog = false;
-    this.myQrDataUrl = null;
+    this.showMyQrDialog.set(false);
+    this.myQrDataUrl.set(null);
     this.myQrDialogTitle = 'Mi QR de ingreso';
   }
 
@@ -419,15 +1187,15 @@ export class MyHouseComponent implements OnInit, AfterViewInit {
         });
 
         const active = list.filter((u: any) => checkRegistroActivo(u.status_system));
-        this.myFamily = active.filter((u: any) => ['PROPIETARIO', 'RESIDENTE', 'INQUILINO'].includes(u.property_category));
-        this.myResidents = active.filter((u: any) => ['PROPIETARIO', 'RESIDENTE'].includes(u.property_category));
-        this.myTenants = active.filter((u: any) => u.property_category === 'INQUILINO');
-        this.myVisits = active.filter((u: any) =>
+        this.myFamily.set(active.filter((u: any) => ['PROPIETARIO', 'RESIDENTE', 'INQUILINO'].includes(u.property_category)));
+        this.myResidents.set(active.filter((u: any) => ['PROPIETARIO', 'RESIDENTE'].includes(u.property_category)));
+        this.myTenants.set(active.filter((u: any) => u.property_category === 'INQUILINO'));
+        this.myVisits.set(active.filter((u: any) =>
           ['INVITADO', 'VISITA'].includes(this.normalizeCategory(u.property_category || u.person_type || u.relation_type))
-        );
+        ));
 
         // fallback a persons?house_id=... si no hay datos en house_members
-        if (this.myFamily.length === 0) {
+        if (this.myFamily().length === 0) {
           this.usersService.getPersonsByHouseId(houseId).subscribe({
             next: (res2: any) => {
               const raw2 = this.safeDataArray(res2);
@@ -441,12 +1209,12 @@ export class MyHouseComponent implements OnInit, AfterViewInit {
                 };
               });
               const active2 = list2.filter((u: any) => checkRegistroActivo(u.status_system));
-              this.myFamily = active2.filter((u: any) => ['PROPIETARIO', 'RESIDENTE', 'INQUILINO'].includes(u.property_category));
-              this.myResidents = active2.filter((u: any) => ['PROPIETARIO', 'RESIDENTE'].includes(u.property_category));
-              this.myTenants = active2.filter((u: any) => u.property_category === 'INQUILINO');
-              this.myVisits = active2.filter((u: any) =>
+              this.myFamily.set(active2.filter((u: any) => ['PROPIETARIO', 'RESIDENTE', 'INQUILINO'].includes(u.property_category)));
+              this.myResidents.set(active2.filter((u: any) => ['PROPIETARIO', 'RESIDENTE'].includes(u.property_category)));
+              this.myTenants.set(active2.filter((u: any) => u.property_category === 'INQUILINO'));
+              this.myVisits.set(active2.filter((u: any) =>
                 ['INVITADO', 'VISITA'].includes(this.normalizeCategory(u.property_category || u.person_type || u.relation_type))
-              );
+              ));
             },
             error: () => {
               // no action
@@ -455,10 +1223,10 @@ export class MyHouseComponent implements OnInit, AfterViewInit {
         }
       },
       error: () => {
-        this.myFamily = [];
-        this.myResidents = [];
-        this.myTenants = [];
-        this.myVisits = [];
+        this.myFamily.set([]);
+        this.myResidents.set([]);
+        this.myTenants.set([]);
+        this.myVisits.set([]);
       }
     });
   }
@@ -466,10 +1234,10 @@ export class MyHouseComponent implements OnInit, AfterViewInit {
   private loadPets(houseId: number): void {
     this.petsService.getPets({ house_id: houseId }).subscribe({
       next: (res: any) => {
-        this.myPets = this.safeDataArray(res).filter((p: Pet) => checkRegistroActivo(p.status_system));
+        this.myPets.set(this.safeDataArray(res).filter((p: Pet) => checkRegistroActivo(p.status_system)));
       },
       error: () => {
-        this.myPets = [];
+        this.myPets.set([]);
       }
     });
   }
@@ -477,26 +1245,26 @@ export class MyHouseComponent implements OnInit, AfterViewInit {
   private loadVehicles(houseId: number): void {
     this.entranceService.getVehiclesByHouseId(houseId).subscribe({
       next: (res: any) => {
-        this.myVehicles = this.safeDataArray(res).filter((v: Vehicle) => checkRegistroActivo(v.status_system));
+        this.myVehicles.set(this.safeDataArray(res).filter((v: Vehicle) => checkRegistroActivo(v.status_system)));
       },
       error: () => {
-        this.myVehicles = [];
+        this.myVehicles.set([]);
       }
     });
   }
 
   private loadExternalVehicles(houseId?: number): void {
-    const hid = houseId ?? (Number(this.userOnSes?.house_id) || 0);
+    const hid = houseId ?? (Number(this.userOnSes()?.house_id) || 0);
     if (hid <= 0) {
-      this.externalVehicles = [];
+      this.externalVehicles.set([]);
       return;
     }
     this.entranceService.getActiveExternalVehiclesByHouse(hid).subscribe({
       next: (res: any) => {
-        this.externalVehicles = this.safeDataArray(res).filter((ev: ExternalVehicle) => checkRegistroActivo(ev.status_system));
+        this.externalVehicles.set(this.safeDataArray(res).filter((ev: ExternalVehicle) => checkRegistroActivo(ev.status_system)));
       },
       error: () => {
-        this.externalVehicles = [];
+        this.externalVehicles.set([]);
       }
     });
   }
@@ -550,9 +1318,11 @@ export class MyHouseComponent implements OnInit, AfterViewInit {
         if (p.photo_url || p.photo_urls) {
           this.externalVehicleToAdd.photo_url = p.photo_url;
           this.externalVehicleToAdd.photo_urls = p.photo_urls;
+          this.touch();
           syncExternalVisitPhotoFields(this.externalVehicleToAdd);
         }
         this.toastr.info('Datos reutilizados del registro global');
+        this.touch();
       },
       error: () => {
         this.externalLookupLoading = false;
@@ -569,13 +1339,13 @@ export class MyHouseComponent implements OnInit, AfterViewInit {
       this.toastr.warning('RENIEC solo aplica a DNI de 8 dígitos.');
       return;
     }
-    if (this.lookingUpExternalReniec) {
+    if (this.lookingUpExternalReniec()) {
       return;
     }
-    this.lookingUpExternalReniec = true;
+    this.lookingUpExternalReniec.set(true);
     this.usersService.getUserFromReniec(doc).subscribe({
       next: (res: any) => {
-        this.lookingUpExternalReniec = false;
+        this.lookingUpExternalReniec.set(false);
         if (res?.success && res?.data) {
           const d = res.data;
           const fullName = [d.nombres, d.apellido_paterno, d.apellido_materno]
@@ -585,13 +1355,14 @@ export class MyHouseComponent implements OnInit, AfterViewInit {
           if (fullName) {
             target.temp_visit_name = fullName;
           }
+          this.touch();
           this.toastr.success('Datos obtenidos desde RENIEC');
           return;
         }
         this.toastr.warning(res?.error || 'No se encontró el DNI en RENIEC.');
       },
       error: (err) => {
-        this.lookingUpExternalReniec = false;
+        this.lookingUpExternalReniec.set(false);
         this.toastr.error(err?.error?.error || err?.message || 'Error consultando RENIEC.');
       },
     });
@@ -600,19 +1371,11 @@ export class MyHouseComponent implements OnInit, AfterViewInit {
   private loadAllHouses(): void {
     this.entranceService.getAllHouses().subscribe({
       next: (res: any) => {
-        this.houses = this.safeDataArray(res);
+        this.houses.set(this.safeDataArray(res));
       },
       error: () => {
-        this.houses = [];
+        this.houses.set([]);
       }
-    });
-  }
-
-  ngAfterViewInit(): void {
-    initFlowbite();
-    const tabList = document.getElementById('myhouse-default-tab');
-    tabList?.querySelectorAll('[role="tab"]').forEach((btn) => {
-      btn.addEventListener('click', () => this.onMyHouseTabChange());
     });
   }
 
@@ -657,11 +1420,11 @@ export class MyHouseComponent implements OnInit, AfterViewInit {
     }
     this.viewPhotoTitle = title;
     this.viewPhotoUrl = photoUrl;
-    this.showViewPhotoDialog = true;
+    this.showViewPhotoDialog.set(true);
   }
 
   closeViewPhoto(): void {
-    this.showViewPhotoDialog = false;
+    this.showViewPhotoDialog.set(false);
     this.viewPhotoUrl = null;
     this.viewPhotoTitle = '';
   }
@@ -672,14 +1435,14 @@ export class MyHouseComponent implements OnInit, AfterViewInit {
   }
 
   getSessionHouseLabel(): string {
-    const houseId = Number(this.userOnSes.house_id) || 0;
+    const houseId = Number(this.userOnSes().house_id) || 0;
     if (houseId <= 0) {
       return 'Sin domicilio asociado';
     }
-    const houseFromList = this.houses.find((h) => Number(h.house_id) === houseId);
-    const block = houseFromList?.block_house || this.userOnSes.block_house || '—';
-    const lot = houseFromList?.lot ?? this.userOnSes.lot ?? '—';
-    const apartment = houseFromList?.apartment ?? this.userOnSes.apartment ?? '—';
+    const houseFromList = this.houses().find((h) => Number(h.house_id) === houseId);
+    const block = houseFromList?.block_house || this.userOnSes().block_house || '—';
+    const lot = houseFromList?.lot ?? this.userOnSes().lot ?? '—';
+    const apartment = houseFromList?.apartment ?? this.userOnSes().apartment ?? '—';
     return `Mz:${block} Lt:${lot} Dpt:${apartment}`;
   }
 
@@ -741,12 +1504,14 @@ export class MyHouseComponent implements OnInit, AfterViewInit {
       next: (raw: any) => {
         if (raw?.available === true) {
           targetUser.username_system = candidate;
+          this.touch();
           return;
         }
         this.reserveUsernameCandidate(base, targetUser, suffix + 1);
       },
       error: () => {
         targetUser.username_system = candidate;
+        this.touch();
       }
     });
   }
@@ -772,6 +1537,7 @@ export class MyHouseComponent implements OnInit, AfterViewInit {
           } else {
             this.toastr.success('Datos obtenidos correctamente desde BD');
             this.userToAdd = resExistentUser;
+            this.touch();
           }
         } else {
           // No existe en BD
@@ -817,6 +1583,7 @@ export class MyHouseComponent implements OnInit, AfterViewInit {
           this.userToAdd.district = resReniecUser['data']['distrito'] || '';
           this.userToAdd.province = resReniecUser['data']['provincia'] || '';
           this.userToAdd.region = resReniecUser['data']['departamento'] || '';
+          this.touch();
         } else {
           this.noData();
         }
@@ -844,9 +1611,9 @@ export class MyHouseComponent implements OnInit, AfterViewInit {
     this.currentCategoryOptions = this.isResidentOnlyMyHouse ? ['RESIDENTE'] : [...this.residentCategories];
     this.userToAdd.property_category = 'RESIDENTE';
     this.userToAdd.role_system = 'USUARIO';
-    this.userToAdd.house_id = this.userOnSes.house_id ?? 0;
+    this.userToAdd.house_id = this.userOnSes().house_id ?? 0;
     this.userToAdd.force_password_change = 1;
-    document.getElementById('myhouse-new-user-button')?.click();
+    this.showNewUserModal.set(true);
   }
 
   newTenant(){
@@ -855,9 +1622,9 @@ export class MyHouseComponent implements OnInit, AfterViewInit {
     this.currentCategoryOptions = [...this.tenantCategories];
     this.userToAdd.property_category = 'INQUILINO';
     this.userToAdd.role_system = 'USUARIO';
-    this.userToAdd.house_id = this.userOnSes.house_id ?? 0;
+    this.userToAdd.house_id = this.userOnSes().house_id ?? 0;
     this.userToAdd.force_password_change = 1;
-    document.getElementById('myhouse-new-user-button')?.click();
+    this.showNewUserModal.set(true);
   }
 
   editUser(user: User): void {
@@ -873,7 +1640,7 @@ export class MyHouseComponent implements OnInit, AfterViewInit {
       return;
     }
     this.userToEdit = { ...user } as User;
-    this.userToEdit.house_id = this.userOnSes.house_id ?? this.userToEdit.house_id;
+    this.userToEdit.house_id = this.userOnSes().house_id ?? this.userToEdit.house_id;
     this.enableSystemAccessEdit = this.hasSystemAccess(this.userToEdit);
     this.currentCategoryOptions =
       ((this.userToEdit.property_category || '').toUpperCase() === 'INQUILINO')
@@ -933,7 +1700,7 @@ export class MyHouseComponent implements OnInit, AfterViewInit {
         });
       }
     }
-    document.getElementById('myhouse-edit-user-button')?.click();
+    this.showEditUserModal.set(true);
   }
   newVisit(){
     this.userToAdd = User.empty();
@@ -942,9 +1709,9 @@ export class MyHouseComponent implements OnInit, AfterViewInit {
     this.userToAdd.role_system = '';
     this.userToAdd.username_system = '';
     this.userToAdd.force_password_change = 0;
-    this.userToAdd.house_id = this.userOnSes.house_id ?? 0;
+    this.userToAdd.house_id = this.userOnSes().house_id ?? 0;
     this.userToAdd.status_validated = 'PERMITIDO';
-    document.getElementById('myhouse-new-visit-button')?.click();
+    this.showNewVisitModal.set(true);
   }
 
   editVisit(user:User){
@@ -954,8 +1721,8 @@ export class MyHouseComponent implements OnInit, AfterViewInit {
     this.userToEdit.role_system = '';
     this.userToEdit.username_system = '';
     this.userToEdit.force_password_change = 0;
-    this.userToEdit.house_id = this.userOnSes.house_id ?? this.userToEdit.house_id;
-    document.getElementById('myhouse-edit-visit-button')?.click();
+    this.userToEdit.house_id = this.userOnSes().house_id ?? this.userToEdit.house_id;
+    this.showEditVisitModal.set(true);
   }
 
   saveNewVisit() {
@@ -980,7 +1747,7 @@ export class MyHouseComponent implements OnInit, AfterViewInit {
       province: this.userToAdd.province || undefined,
       region: this.userToAdd.region || undefined,
       civil_status: this.userToAdd.civil_status || undefined,
-      house_id: this.userOnSes.house_id,
+      house_id: this.userOnSes().house_id,
       person_type: 'INVITADO',
       status_system: 'ACTIVO',
       status_validated: this.userToAdd.status_validated || 'PERMITIDO',
@@ -1022,7 +1789,7 @@ export class MyHouseComponent implements OnInit, AfterViewInit {
       region: this.userToEdit.region,
       civil_status: this.userToEdit.civil_status,
       person_type: 'INVITADO',
-      house_id: this.userOnSes.house_id,
+      house_id: this.userOnSes().house_id,
       status_validated: this.userToEdit.status_validated || 'PERMITIDO',
       status_reason: this.userToEdit.status_reason || '',
       status_system: this.userToEdit.status_system || 'ACTIVO'
@@ -1060,11 +1827,11 @@ export class MyHouseComponent implements OnInit, AfterViewInit {
       species: 'PERRO',
       breed: '',
       color: '',
-      house_id: this.userOnSes.house_id ?? 0,
+      house_id: this.userOnSes().house_id ?? 0,
       status_validated: 'PERMITIDO',
       photo_url: undefined
     };
-    document.getElementById('myhouse-new-pet-button')?.click();
+    this.showNewPetModal.set(true);
   }
 
   onNewPetPhotoPick(file: File): void {
@@ -1076,27 +1843,28 @@ export class MyHouseComponent implements OnInit, AfterViewInit {
       this.toastr.warning('Seleccione una imagen (JPG, PNG o GIF).');
       return;
     }
-    this.compressingNewPetPhoto = true;
+    this.compressingNewPetPhoto.set(true);
     let ready = file;
     try {
       ready = await compressImageFile(file, MOBILE_PHOTO_COMPRESS);
     } catch {
       this.toastr.warning('No se pudo optimizar la foto; se usará el original.');
     }
-    this.compressingNewPetPhoto = false;
-    this.uploadingNewPetPhoto = true;
+    this.compressingNewPetPhoto.set(false);
+    this.uploadingNewPetPhoto.set(true);
     this.publicReg.uploadPetPhoto(ready, { skipCompress: true }).subscribe({
       next: (res) => {
-        this.uploadingNewPetPhoto = false;
+        this.uploadingNewPetPhoto.set(false);
         if (res.success && res.photo_url) {
           this.petToAdd = { ...this.petToAdd, photo_url: res.photo_url };
+          this.touch();
           this.toastr.success('Foto cargada.');
         } else {
           this.toastr.error(res.error || 'Error al subir la foto.');
         }
       },
       error: (err) => {
-        this.uploadingNewPetPhoto = false;
+        this.uploadingNewPetPhoto.set(false);
         this.toastr.error(err?.error?.error || err?.message || 'Error al subir la foto.');
       }
     });
@@ -1112,7 +1880,7 @@ export class MyHouseComponent implements OnInit, AfterViewInit {
       return;
     }
     this.petToEdit = { ...pet };
-    document.getElementById('myhouse-edit-pet-button')?.click();
+    this.showEditPetModal.set(true);
   }
 
   saveNewPet(){
@@ -1217,7 +1985,7 @@ export class MyHouseComponent implements OnInit, AfterViewInit {
       province: this.userToAdd.province || undefined,
       region: this.userToAdd.region || undefined,
       civil_status: this.userToAdd.civil_status || undefined,
-      house_id: this.userOnSes.house_id,
+      house_id: this.userOnSes().house_id,
       person_type: ((this.userToAdd as any).property_category || (this.userToAdd as any).person_type || 'RESIDENTE').toUpperCase(),
       status_system: 'ACTIVO',
       status_validated: 'PERMITIDO'
@@ -1304,7 +2072,7 @@ export class MyHouseComponent implements OnInit, AfterViewInit {
         region: this.userToEdit.region,
         civil_status: this.userToEdit.civil_status,
         person_type: ((this.userToEdit as any).property_category || (this.userToEdit as any).person_type || 'RESIDENTE').toUpperCase(),
-        house_id: this.userOnSes.house_id,
+        house_id: this.userOnSes().house_id,
         status_validated: this.userToEdit.status_validated || 'PERMITIDO',
         status_reason: this.userToEdit.status_reason || '',
         status_system: this.userToEdit.status_system || 'ACTIVO'
@@ -1333,7 +2101,7 @@ export class MyHouseComponent implements OnInit, AfterViewInit {
               user_id: this.userToEdit.user_id,
               username_system: this.userToEdit.username_system.trim(),
               role_system: 'USUARIO',
-              house_id: this.userOnSes.house_id,
+              house_id: this.userOnSes().house_id,
               status_system: this.userToEdit.status_system || 'ACTIVO',
               status_validated: this.userToEdit.status_validated || 'PERMITIDO',
               status_reason: this.userToEdit.status_reason || '',
@@ -1421,34 +2189,35 @@ export class MyHouseComponent implements OnInit, AfterViewInit {
       this.toastr.warning('Seleccione una imagen (JPG, PNG o GIF).');
       return;
     }
-    this.compressingNewVehiclePhoto = true;
+    this.compressingNewVehiclePhoto.set(true);
     let ready = file;
     try {
       ready = await compressImageFile(file, MOBILE_PHOTO_COMPRESS);
     } catch {
       this.toastr.warning('No se pudo optimizar la foto; se usará el original.');
     }
-    this.compressingNewVehiclePhoto = false;
-    this.uploadingNewVehiclePhoto = true;
+    this.compressingNewVehiclePhoto.set(false);
+    this.uploadingNewVehiclePhoto.set(true);
     this.publicReg.uploadVehiclePhoto(ready, { skipCompress: true }).subscribe({
       next: (res) => {
-        this.uploadingNewVehiclePhoto = false;
+        this.uploadingNewVehiclePhoto.set(false);
         if (res.success && res.photo_url) {
           this.vehicleToAdd.photo_url = res.photo_url;
+          this.touch();
           this.toastr.success('Foto del vehículo cargada.');
         } else {
           this.toastr.error(res.error || 'Error al subir la foto.');
         }
       },
       error: (err) => {
-        this.uploadingNewVehiclePhoto = false;
+        this.uploadingNewVehiclePhoto.set(false);
         this.toastr.error(err?.error?.error || err?.message || 'Error al subir la foto.');
       }
     });
   }
 
   newVehicle(): void {
-    const houseId = this.userOnSes.house_id ?? 0;
+    const houseId = this.userOnSes().house_id ?? 0;
     this.vehicleToAdd.house_id = houseId;
     if (!this.vehicleToAdd.type_vehicle) this.vehicleToAdd.type_vehicle = 'AUTOMOVIL';
     if (this.isTenantRestrictedInMyHouse) {
@@ -1467,10 +2236,10 @@ export class MyHouseComponent implements OnInit, AfterViewInit {
       }
     }
     if (!this.vehicleToAdd.status_validated) this.vehicleToAdd.status_validated = 'PERMITIDO';
-    if (this.houses.length === 0 && houseId) {
-      this.houses = [{ house_id: houseId, block_house: '—', lot: null, apartment: null } as House];
+    if (this.houses().length === 0 && houseId) {
+      this.houses.set([{ house_id: houseId, block_house: '—', lot: null, apartment: null } as House]);
     }
-    document.getElementById('myhouse-new-vehicle-button')?.click();
+    this.showNewVehicleModal.set(true);
   }
 
 editVehicle(vehicle:Vehicle){
@@ -1479,7 +2248,7 @@ editVehicle(vehicle:Vehicle){
     return;
   }
   this.vehicleToEdit = vehicle;
-  document.getElementById('myhouse-edit-vehicle-button')?.click();
+  this.showEditVehicleModal.set(true);
 }
 
 saveEditVehicle(){
@@ -1533,7 +2302,7 @@ saveEditVehicle(){
 }
 
 saveNewVehicle(): void {
-  const houseId = this.userOnSes.house_id ?? 0;
+  const houseId = this.userOnSes().house_id ?? 0;
   this.vehicleToAdd.house_id = houseId;
 
   if (!this.vehicleToAdd.house_id || !this.vehicleToAdd.type_vehicle) {
@@ -1638,9 +2407,9 @@ saveNewVehicle(): void {
       return;
     }
     if (mode === 'add') {
-      this.compressingNewExternalVehiclePhoto = true;
+      this.compressingNewExternalVehiclePhoto.set(true);
     } else {
-      this.compressingEditExternalVehiclePhoto = true;
+      this.compressingEditExternalVehiclePhoto.set(true);
     }
 
     let ready = file;
@@ -1651,25 +2420,26 @@ saveNewVehicle(): void {
     }
 
     if (mode === 'add') {
-      this.compressingNewExternalVehiclePhoto = false;
-      this.uploadingNewExternalVehiclePhoto = true;
+      this.compressingNewExternalVehiclePhoto.set(false);
+      this.uploadingNewExternalVehiclePhoto.set(true);
     } else {
-      this.compressingEditExternalVehiclePhoto = false;
-      this.uploadingEditExternalVehiclePhoto = true;
+      this.compressingEditExternalVehiclePhoto.set(false);
+      this.uploadingEditExternalVehiclePhoto.set(true);
     }
 
     this.publicReg.uploadVehiclePhoto(ready, { skipCompress: true }).subscribe({
       next: (res) => {
         if (mode === 'add') {
-          this.uploadingNewExternalVehiclePhoto = false;
+          this.uploadingNewExternalVehiclePhoto.set(false);
         } else {
-          this.uploadingEditExternalVehiclePhoto = false;
+          this.uploadingEditExternalVehiclePhoto.set(false);
         }
         if (res.success && res.photo_url) {
           const urls = normalizeExternalVisitPhotoUrls(target);
           urls.push(res.photo_url);
           target.photo_urls = urls.slice(0, this.externalVisitMaxPhotos);
           target.photo_url = target.photo_urls[0];
+          this.touch();
           this.toastr.success('Foto de la visita cargada.');
         } else {
           this.toastr.error(res.error || 'Error al subir la foto.');
@@ -1677,9 +2447,9 @@ saveNewVehicle(): void {
       },
       error: (err) => {
         if (mode === 'add') {
-          this.uploadingNewExternalVehiclePhoto = false;
+          this.uploadingNewExternalVehiclePhoto.set(false);
         } else {
-          this.uploadingEditExternalVehiclePhoto = false;
+          this.uploadingEditExternalVehiclePhoto.set(false);
         }
         this.toastr.error(err?.error?.error || err?.message || 'Error al subir la foto.');
       },
@@ -1689,7 +2459,7 @@ saveNewVehicle(): void {
   newExternalVehicle(){
     this.externalDurationMinutes = 120;
     this.externalVehicleToAdd = new ExternalVehicle('','','','','DELIVERY','PERMITIDO','','ACTIVO');
-    document.getElementById('myhouse-new-external-vehicle-button')?.click();
+    this.showNewExternalModal.set(true);
   }
 
   editExternalVehicle(externalVehicle: ExternalVehicle) {
@@ -1699,7 +2469,20 @@ saveNewVehicle(): void {
     if (tid) {
       (this.externalVehicleToEdit as any).id = tid;
     }
-    document.getElementById('myhouse-edit-external-vehicle-button')?.click();
+    this.showEditExternalModal.set(true);
+  }
+
+  closeMyHouseModals(): void {
+    this.showNewUserModal.set(false);
+    this.showEditUserModal.set(false);
+    this.showNewVisitModal.set(false);
+    this.showEditVisitModal.set(false);
+    this.showNewVehicleModal.set(false);
+    this.showEditVehicleModal.set(false);
+    this.showNewExternalModal.set(false);
+    this.showEditExternalModal.set(false);
+    this.showNewPetModal.set(false);
+    this.showEditPetModal.set(false);
   }
 
   saveEditExternalVehicle(){
@@ -1741,7 +2524,7 @@ saveNewVehicle(): void {
       this.externalVehicleToAdd.status_validated = 'PERMITIDO';
     }
 
-    const houseId = Number(this.userOnSes.house_id) || 0;
+    const houseId = Number(this.userOnSes().house_id) || 0;
     const payload = {
       ...this.externalVehicleToAdd,
       house_id: houseId,
@@ -1803,26 +2586,26 @@ saveNewVehicle(): void {
   private openArchiveConfirm(label: string, action: () => void): void {
     this.archiveConfirmLabel = label;
     this.archiveConfirmAction = action;
-    this.archiveConfirmBusy = false;
-    this.showArchiveConfirmDialog = true;
+    this.archiveConfirmBusy.set(false);
+    this.showArchiveConfirmDialog.set(true);
   }
 
   closeArchiveConfirm(): void {
-    if (this.archiveConfirmBusy) return;
-    this.showArchiveConfirmDialog = false;
+    if (this.archiveConfirmBusy()) return;
+    this.showArchiveConfirmDialog.set(false);
     this.archiveConfirmLabel = '';
     this.archiveConfirmAction = null;
   }
 
   confirmArchive(): void {
-    if (!this.archiveConfirmAction || this.archiveConfirmBusy) return;
-    this.archiveConfirmBusy = true;
+    if (!this.archiveConfirmAction || this.archiveConfirmBusy()) return;
+    this.archiveConfirmBusy.set(true);
     this.archiveConfirmAction();
   }
 
   private finishArchiveConfirm(ok: boolean, successMsg: string, errorMsg: string): void {
-    this.archiveConfirmBusy = false;
-    this.showArchiveConfirmDialog = false;
+    this.archiveConfirmBusy.set(false);
+    this.showArchiveConfirmDialog.set(false);
     this.archiveConfirmAction = null;
     this.archiveConfirmLabel = '';
     if (ok) this.toastr.success(successMsg);
@@ -1832,10 +2615,10 @@ saveNewVehicle(): void {
   private removePersonFromLists(row: any): void {
     const id = this.personRecordId(row);
     const match = (u: any) => this.personRecordId(u) === id;
-    this.myResidents = this.myResidents.filter((u) => !match(u));
-    this.myTenants = this.myTenants.filter((u) => !match(u));
-    this.myVisits = this.myVisits.filter((u) => !match(u));
-    this.myFamily = this.myFamily.filter((u) => !match(u));
+    this.myResidents.update((list) => list.filter((u) => !match(u)));
+    this.myTenants.update((list) => list.filter((u) => !match(u)));
+    this.myVisits.update((list) => list.filter((u) => !match(u)));
+    this.myFamily.update((list) => list.filter((u) => !match(u)));
   }
 
   archivePerson(row: any): void {
@@ -1867,7 +2650,7 @@ saveNewVehicle(): void {
             this.finishArchiveConfirm(false, '', 'No se pudo dar de baja el vehículo');
             return;
           }
-          this.myVehicles = this.myVehicles.filter((v) => v !== vehicle && v.vehicle_id !== vehicle.vehicle_id);
+          this.myVehicles.update((list) => list.filter((v) => v !== vehicle && v.vehicle_id !== vehicle.vehicle_id));
           this.finishArchiveConfirm(true, 'Vehículo dado de baja', '');
         },
         error: () => this.finishArchiveConfirm(false, '', 'No se pudo dar de baja el vehículo')
@@ -1885,7 +2668,7 @@ saveNewVehicle(): void {
             this.finishArchiveConfirm(false, '', 'No se pudo dar de baja la visita externa');
             return;
           }
-          this.externalVehicles = this.externalVehicles.filter((x) => x !== ev && (x as any).temp_visit_id !== (ev as any).temp_visit_id);
+          this.externalVehicles.update((list) => list.filter((x) => x !== ev && (x as any).temp_visit_id !== (ev as any).temp_visit_id));
           this.finishArchiveConfirm(true, 'Visita externa dada de baja', '');
         },
         error: () => this.finishArchiveConfirm(false, '', 'No se pudo dar de baja la visita externa')
@@ -1900,7 +2683,7 @@ saveNewVehicle(): void {
     this.openArchiveConfirm(pet.name || 'esta mascota', () => {
       this.petsService.updatePet(id, { ...pet, status_system: 'INACTIVO' }).subscribe({
         next: () => {
-          this.myPets = this.myPets.filter((p) => p.id !== id);
+          this.myPets.update((list) => list.filter((p) => p.id !== id));
           this.finishArchiveConfirm(true, 'Mascota dada de baja', '');
         },
         error: () => this.finishArchiveConfirm(false, '', 'No se pudo dar de baja la mascota')
@@ -1910,21 +2693,21 @@ saveNewVehicle(): void {
 
   openTablePhotoPicker(kind: 'vehicle' | 'pet', index: number): void {
     this.tablePhotoPickerTarget = { kind, index };
-    this.showTablePhotoPicker = true;
+    this.showTablePhotoPicker.set(true);
   }
 
   closeTablePhotoPicker(): void {
-    this.showTablePhotoPicker = false;
+    this.showTablePhotoPicker.set(false);
     this.tablePhotoPickerTarget = null;
   }
 
   isTablePhotoBusy(kind: 'vehicle' | 'pet', index: number): boolean {
     if (kind === 'vehicle') {
-      return this.uploadingVehicleIndex === index
-        || (this.compressingTablePhotoKind === 'vehicle' && this.compressingTablePhotoIndex === index);
+      return this.uploadingVehicleIndex() === index
+        || (this.compressingTablePhotoKind() === 'vehicle' && this.compressingTablePhotoIndex() === index);
     }
-    return this.uploadingPetIndex === index
-      || (this.compressingTablePhotoKind === 'pet' && this.compressingTablePhotoIndex === index);
+    return this.uploadingPetIndex() === index
+      || (this.compressingTablePhotoKind() === 'pet' && this.compressingTablePhotoIndex() === index);
   }
 
   isTablePhotoPickerBusy(): boolean {
@@ -1940,7 +2723,7 @@ saveNewVehicle(): void {
     if (!target) {
       return false;
     }
-    return this.compressingTablePhotoKind === target.kind && this.compressingTablePhotoIndex === target.index;
+    return this.compressingTablePhotoKind() === target.kind && this.compressingTablePhotoIndex() === target.index;
   }
 
   get tablePhotoUploading(): boolean {
@@ -1949,9 +2732,9 @@ saveNewVehicle(): void {
       return false;
     }
     if (target.kind === 'vehicle') {
-      return this.uploadingVehicleIndex === target.index;
+      return this.uploadingVehicleIndex() === target.index;
     }
-    return this.uploadingPetIndex === target.index;
+    return this.uploadingPetIndex() === target.index;
   }
 
   onTablePhotoPick(file: File): void {
@@ -1969,16 +2752,16 @@ saveNewVehicle(): void {
       return;
     }
 
-    this.compressingTablePhotoKind = target.kind;
-    this.compressingTablePhotoIndex = target.index;
+    this.compressingTablePhotoKind.set(target.kind);
+    this.compressingTablePhotoIndex.set(target.index);
     let ready = file;
     try {
       ready = await compressImageFile(file, MOBILE_PHOTO_COMPRESS);
     } catch {
       this.toastr.warning('No se pudo optimizar la foto; se usará el original.');
     }
-    this.compressingTablePhotoKind = null;
-    this.compressingTablePhotoIndex = -1;
+    this.compressingTablePhotoKind.set(null);
+    this.compressingTablePhotoIndex.set(-1);
 
     if (target.kind === 'vehicle') {
       await this.uploadVehicleTablePhoto(target.index, ready);
@@ -1993,7 +2776,7 @@ saveNewVehicle(): void {
       return Promise.resolve();
     }
 
-    const vehicle = this.myVehicles[vehicleIndex];
+    const vehicle = this.myVehicles()[vehicleIndex];
     if (!vehicle) {
       this.toastr.error('Vehículo no encontrado.');
       return Promise.resolve();
@@ -2003,13 +2786,14 @@ saveNewVehicle(): void {
       return Promise.resolve();
     }
 
-    this.uploadingVehicleIndex = vehicleIndex;
+    this.uploadingVehicleIndex.set(vehicleIndex);
     return new Promise((resolve) => {
       this.publicReg.uploadVehiclePhoto(file, { skipCompress: true }).subscribe({
         next: (res) => {
-          this.uploadingVehicleIndex = -1;
+          this.uploadingVehicleIndex.set(-1);
           if (res.success && res.photo_url) {
             vehicle.photo_url = res.photo_url;
+            this.myVehicles.update((list) => [...list]);
             this.entranceService.updateVehicle(vehicle).subscribe({
               next: (updateRes: any) => {
                 if (updateRes.success) {
@@ -2031,7 +2815,7 @@ saveNewVehicle(): void {
           }
         },
         error: (err) => {
-          this.uploadingVehicleIndex = -1;
+          this.uploadingVehicleIndex.set(-1);
           this.toastr.error(err?.error?.error || err?.message || 'Error al subir la foto.');
           resolve();
         }
@@ -2045,7 +2829,7 @@ saveNewVehicle(): void {
       return Promise.resolve();
     }
 
-    const pet = this.myPets[petIndex];
+    const pet = this.myPets()[petIndex];
     if (!pet) {
       this.toastr.error('Mascota no encontrada.');
       return Promise.resolve();
@@ -2055,13 +2839,14 @@ saveNewVehicle(): void {
       return Promise.resolve();
     }
 
-    this.uploadingPetIndex = petIndex;
+    this.uploadingPetIndex.set(petIndex);
     return new Promise((resolve) => {
       this.publicReg.uploadPetPhoto(file, { skipCompress: true }).subscribe({
         next: (res) => {
-          this.uploadingPetIndex = -1;
+          this.uploadingPetIndex.set(-1);
           if (res.success && res.photo_url) {
             pet.photo_url = res.photo_url;
+            this.myPets.update((list) => [...list]);
             this.petsService.updatePet(pet.id || (pet as any).id, pet).subscribe({
               next: (updateRes: any) => {
                 if (updateRes.success || updateRes.message) {
@@ -2083,7 +2868,7 @@ saveNewVehicle(): void {
           }
         },
         error: (err) => {
-          this.uploadingPetIndex = -1;
+          this.uploadingPetIndex.set(-1);
           this.toastr.error(err?.error?.error || err?.message || 'Error al subir la foto.');
           resolve();
         }

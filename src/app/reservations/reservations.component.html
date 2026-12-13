@@ -1,432 +1,290 @@
-<div class="vc-page min-h-screen">
-  <div class="vc-page-inner vc-card overflow-hidden p-0">
-    <div class="px-5 py-4 border-b border-gray-200/80 dark:border-gray-600/80 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
-      <div>
-        <h1 class="text-lg font-semibold text-gray-800 dark:text-white">Reservas — áreas comunes</h1>
-      </div>
-      <button
-        type="button"
-        (click)="goToday()"
-        class="vc-btn-outline self-start sm:self-center inline-flex items-center gap-1.5 px-4 py-2"
-      >
-        <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
-          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"/>
-        </svg>
-        Ir a hoy
-      </button>
-    </div>
+<app-page-shell title="Reservas — áreas comunes" [fullHeight]="true">
+  <button pageActions type="button" hlmBtn variant="outline" class="h-11" (click)="goToday()">
+    <ng-icon name="lucideCalendar" size="1rem" />
+    Ir a hoy
+  </button>
 
-    <div class="p-5 space-y-8">
-      <div *ngIf="!canRequest && !isAdmin" class="rounded-lg bg-amber-50 dark:bg-amber-900/20 border border-amber-200 dark:border-amber-800 px-4 py-3 text-sm text-amber-900 dark:text-amber-200">
+  <div class="space-y-8">
+    @if (!canRequest && !isAdmin) {
+      <div class="rounded-lg border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900 dark:border-amber-800 dark:bg-amber-900/20 dark:text-amber-200">
         Tu usuario no tiene una casa asignada: no puedes crear solicitudes. Si eres residente, contacta a administración.
       </div>
+    }
 
-      <!-- Área + navegación mes -->
-      <div class="flex min-w-0 flex-col gap-3 sm:flex-row sm:items-center sm:gap-3">
-        <div class="w-full min-w-0 sm:flex-1">
-          <label for="calendar-area" class="sr-only">Área del calendario</label>
-          <select
-            id="calendar-area"
-            name="calendarAreaFilter"
-            [(ngModel)]="calendarAreaFilter"
-            (change)="onCalendarAreaFilterChange()"
-            class="vc-field w-full"
-          >
-            <option [ngValue]="'ALL'">Todas las áreas</option>
-            <option *ngFor="let a of areasSelectable" [ngValue]="areaId(a)">{{ areaOptionLabel(a) }}</option>
-          </select>
-        </div>
-        <div class="flex w-full shrink-0 items-center justify-center gap-1.5 sm:w-auto sm:gap-2">
-          <button
-            type="button"
-            (click)="prevMonth()"
-            class="inline-flex items-center justify-center rounded-lg border border-gray-300 dark:border-gray-600 p-2 text-gray-700 hover:bg-gray-50 dark:text-gray-200 dark:hover:bg-gray-800"
-            aria-label="Mes anterior"
-          >
-            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"/></svg>
-          </button>
-          <h2 class="text-sm sm:text-base font-semibold text-gray-800 dark:text-white capitalize text-center whitespace-nowrap px-0.5 min-w-[9rem] sm:min-w-[11rem]">
-            {{ monthTitle }}
-          </h2>
-          <button
-            type="button"
-            (click)="nextMonth()"
-            class="inline-flex items-center justify-center rounded-lg border border-gray-300 dark:border-gray-600 p-2 text-gray-700 hover:bg-gray-50 dark:text-gray-200 dark:hover:bg-gray-800"
-            aria-label="Mes siguiente"
-          >
-            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"/></svg>
-          </button>
-        </div>
+    <div class="flex min-w-0 flex-col gap-3 sm:flex-row sm:items-center sm:gap-3">
+      <div class="w-full min-w-0 sm:flex-1">
+        <label hlmLabel for="calendar-area" class="sr-only">Área del calendario</label>
+        <select
+          id="calendar-area"
+          name="calendarAreaFilter"
+          [ngModel]="calendarAreaFilter()"
+          (ngModelChange)="onCalendarAreaFilterChange($event)"
+          hlmInput
+          class="h-11 w-full"
+        >
+          <option [ngValue]="'ALL'">Todas las áreas</option>
+          @for (a of areasSelectable; track areaId(a)) {
+            <option [ngValue]="areaId(a)">{{ areaOptionLabel(a) }}</option>
+          }
+        </select>
       </div>
+      <div class="flex w-full shrink-0 items-center justify-center gap-1.5 sm:w-auto sm:gap-2">
+        <button type="button" hlmBtn variant="outline" size="icon" class="h-11 w-11" (click)="prevMonth()" aria-label="Mes anterior">
+          <ng-icon name="lucideChevronLeft" size="1.1rem" />
+        </button>
+        <h2 class="min-w-[9rem] whitespace-nowrap px-0.5 text-center text-sm font-semibold capitalize text-foreground sm:min-w-[11rem] sm:text-base">
+          {{ monthTitle }}
+        </h2>
+        <button type="button" hlmBtn variant="outline" size="icon" class="h-11 w-11" (click)="nextMonth()" aria-label="Mes siguiente">
+          <ng-icon name="lucideChevronRight" size="1.1rem" />
+        </button>
+      </div>
+    </div>
 
-      <!-- Grilla mensual -->
-      <div class="rounded-xl border border-gray-200 dark:border-gray-700 overflow-hidden bg-white/60 dark:bg-gray-900/40">
-        <div class="grid grid-cols-7 gap-px bg-gray-200 dark:bg-gray-600">
-          <div
-            *ngFor="let wd of weekDayLabels"
-            class="bg-gray-50 dark:bg-gray-800 py-2 text-center text-xs font-semibold uppercase tracking-wide text-gray-600 dark:text-gray-400"
-          >
+    <div class="overflow-x-auto">
+      <div class="min-w-[22rem] overflow-hidden rounded-xl border border-border bg-card/60">
+      <div class="grid grid-cols-7 gap-px bg-border">
+        @for (wd of weekDayLabels; track wd) {
+          <div class="bg-muted py-2 text-center text-xs font-semibold uppercase tracking-wide text-muted-foreground">
             {{ wd }}
           </div>
-        </div>
-        <div class="grid grid-cols-7 gap-px bg-gray-200 dark:bg-gray-600">
+        }
+      </div>
+      <div class="grid grid-cols-7 gap-px bg-border">
+        @for (cell of monthCells(); track trackCell($index, cell)) {
           <button
-            *ngFor="let cell of monthCells; trackBy: trackCell"
             type="button"
             (click)="onDayClick(cell)"
             [ngClass]="dayCellClasses(cell)"
-            class="min-h-[5.5rem] sm:min-h-[6.5rem] bg-white dark:bg-gray-900/90 p-1.5 sm:p-2 text-left hover:bg-gray-50 dark:hover:bg-gray-800 transition-colors focus:outline-none focus:ring-2 focus:ring-inset focus:ring-teal-400"
+            class="min-h-16 bg-card p-1.5 text-left transition-colors hover:bg-muted/60 focus:outline-none focus:ring-2 focus:ring-inset focus:ring-primary sm:min-h-[6.5rem] sm:p-2"
           >
             <span
               class="text-sm font-medium"
-              [class.text-gray-400]="!cell.inMonth"
-              [class.text-gray-900]="cell.inMonth && !cell.holidaySummary"
-              [class.dark:text-white]="cell.inMonth && !cell.holidaySummary"
+              [class.text-muted-foreground]="!cell.inMonth"
+              [class.text-foreground]="cell.inMonth && !cell.holidaySummary"
               [class.text-rose-600]="cell.inMonth && !!cell.holidaySummary"
               [class.dark:text-rose-300]="cell.inMonth && !!cell.holidaySummary"
             >
               {{ cell.date.getDate() }}
             </span>
-            <p
-              *ngIf="cell.holidaySummary && cell.inMonth"
-              class="mt-0.5 text-[9px] font-medium leading-tight text-rose-800 dark:text-rose-200 line-clamp-2 break-words hyphens-auto"
-              [attr.title]="cell.holidaySummary"
-            >
-              {{ cell.holidaySummary }}
-            </p>
-            <div class="mt-1 flex flex-wrap gap-0.5 items-center">
-              <span
-                *ngFor="let tag of cell.tags"
-                class="inline-flex shrink-0 rounded px-1 py-0.5 text-[9px] font-semibold leading-tight"
-                [ngClass]="tag.badgeClass"
-                >{{ tag.short }}</span
+            @if (cell.holidaySummary && cell.inMonth) {
+              <p
+                class="mt-0.5 line-clamp-2 break-words text-[9px] font-medium leading-tight text-rose-800 hyphens-auto dark:text-rose-200"
+                [attr.title]="cell.holidaySummary"
               >
-              <span *ngIf="cell.extraCount > 0" class="text-[10px] text-gray-500 dark:text-gray-400">+{{ cell.extraCount }}</span>
+                {{ cell.holidaySummary }}
+              </p>
+            }
+            <div class="mt-1 flex flex-wrap items-center gap-0.5">
+              @for (tag of cell.tags; track tag) {
+                <span
+                  class="inline-flex shrink-0 rounded px-1 py-0.5 text-[9px] font-semibold leading-tight"
+                  [ngClass]="tag.badgeClass"
+                >{{ tag.short }}</span>
+              }
+              @if (cell.extraCount > 0) {
+                <span class="text-[10px] text-muted-foreground">+{{ cell.extraCount }}</span>
+              }
             </div>
           </button>
-        </div>
+        }
       </div>
+    </div>
+    </div>
 
-      <p class="text-xs text-gray-500 dark:text-gray-400">
-        Los días Festivos en Perú son informativos; no limitan las reservas.
-      </p>
+    <p class="text-xs text-muted-foreground">
+      Los días Festivos en Perú son informativos; no limitan las reservas.
+    </p>
 
-      <div *ngIf="loading" class="text-center text-sm text-gray-500 py-2">Cargando reservas del mes…</div>
+    @if (loading()) {
+      <div class="py-2 text-center text-sm text-muted-foreground">Cargando reservas del mes…</div>
+    }
 
-      <!-- Tabla solicitudes del mes -->
-      <div>
-        <h3 class="text-sm font-semibold text-gray-800 dark:text-white mb-3">Solicitudes de este mes</h3>
+    <div>
+      <h3 class="mb-3 text-sm font-semibold text-foreground">Solicitudes de este mes</h3>
+      <app-data-table
+        [table]="requestsTable"
+        [globalFilter]="tableSearch()"
+        (globalFilterChange)="onTableSearch($event)"
+        [emptyMessage]="reservationsEmptyMessage()"
+        searchPlaceholder="Área, estado, fechas, observación, teléfono, domicilio…"
+      >
+        <ng-template tableFilters>
+          <select
+            class="h-11 w-full min-w-[9rem] rounded-md border border-input bg-background px-3 text-sm sm:w-auto"
+            [value]="selectedBlock()"
+            (change)="onReservationBlockFilterChange($any($event.target).value)"
+            aria-label="Filtrar manzana"
+          >
+            <option value="">Mz: Todas</option>
+            @for (block of uniqueBlocks; track block) {
+              <option [value]="block">Mz: {{ block }}</option>
+            }
+          </select>
+          <select
+            class="h-11 w-full min-w-[9rem] rounded-md border border-input bg-background px-3 text-sm sm:w-auto"
+            [value]="selectedLot()"
+            (change)="onReservationLotFilterChange($any($event.target).value)"
+            aria-label="Filtrar lote"
+          >
+            <option value="">Lt: Todos</option>
+            @for (lot of uniqueLots; track lot) {
+              <option [value]="lot">Lt: {{ lot }}</option>
+            }
+          </select>
+        </ng-template>
+      </app-data-table>
+    </div>
+  </div>
+</app-page-shell>
 
-        <div
-          class="mb-4 rounded-xl border border-gray-200 dark:border-gray-700 bg-white/50 dark:bg-gray-900/30 p-4"
-        >
-          <div class="flex flex-col md:flex-row gap-2 md:items-center">
-            <input
-              id="res-filter-search"
-              name="tableSearch"
-              type="search"
-              [(ngModel)]="tableSearch"
-              placeholder="Área, estado, fechas, observación, teléfono, domicilio…"
-              class="w-full md:flex-1 px-4 py-2 border border-gray-300 rounded-lg dark:bg-gray-600 dark:border-gray-500 dark:text-white focus:ring-2 focus:ring-teal-500 focus:border-transparent"
-              autocomplete="off"
-            />
+@if (modalOpen) {
+  <div
+    class="fixed inset-0 z-50 flex items-end justify-center bg-black/50 p-0 sm:items-center sm:p-4"
+    role="dialog"
+    aria-modal="true"
+    (click)="closeModal()"
+  >
+    <div hlmCard class="w-full max-w-lg max-h-[90vh] overflow-y-auto rounded-t-2xl sm:rounded-xl" (click)="$event.stopPropagation()">
+      <header hlmCardHeader class="flex flex-row items-center justify-between">
+        <h3 hlmCardTitle>
+          {{ modalMode === 'create' ? 'Nueva solicitud' : 'Editar solicitud' }}
+        </h3>
+        <button type="button" hlmBtn variant="ghost" size="icon" class="h-11 w-11" (click)="closeModal()" aria-label="Cerrar">
+          <ng-icon name="lucideX" size="1.1rem" />
+        </button>
+      </header>
+      <form (ngSubmit)="submitModal()">
+        <div hlmCardContent class="space-y-4">
+          <div>
+            <label hlmLabel for="res-area">Área *</label>
             <select
-              [(ngModel)]="selectedBlock"
-              (ngModelChange)="onReservationBlockFilterChange()"
-              class="px-2 py-1.5 text-xs border border-gray-300 rounded dark:bg-gray-600 dark:border-gray-500 dark:text-white focus:ring-1 focus:ring-teal-500 md:w-auto"
+              id="res-area"
+              name="area"
+              [(ngModel)]="formAccessPointId"
+              (ngModelChange)="onFormAreaChange()"
+              required
+              hlmInput
+              class="mt-1 h-11 w-full"
             >
-              <option value="">Mz: Todas</option>
-              <option *ngFor="let block of uniqueBlocks" [value]="block">Mz: {{ block }}</option>
-            </select>
-            <select
-              [(ngModel)]="selectedLot"
-              class="px-2 py-1.5 text-xs border border-gray-300 rounded dark:bg-gray-600 dark:border-gray-500 dark:text-white focus:ring-1 focus:ring-teal-500 md:w-auto"
-            >
-              <option value="">Lt: Todos</option>
-              <option *ngFor="let lot of uniqueLots" [value]="lot">Lt: {{ lot }}</option>
+              <option [ngValue]="null">Seleccione…</option>
+              @for (a of areas(); track areaId(a)) {
+                <option [ngValue]="areaId(a)">{{ areaName(a) }}</option>
+              }
             </select>
           </div>
+          @if (isAdmin) {
+            <div>
+              <label hlmLabel for="res-house">Domicilio *</label>
+              <select
+                id="res-house"
+                name="house"
+                [(ngModel)]="formHouseId"
+                required
+                hlmInput
+                class="mt-1 h-11 w-full"
+              >
+                <option [ngValue]="null">Seleccione…</option>
+                @for (h of houses(); track h.house_id) {
+                  <option [ngValue]="h.house_id">{{ houseOptionLabel(h) }}</option>
+                }
+              </select>
+            </div>
+          }
+          <div>
+            <label hlmLabel for="res-day">Día de la reserva *</label>
+            <input
+              id="res-day"
+              type="date"
+              name="reservationDay"
+              [(ngModel)]="formReservationDay"
+              required
+              hlmInput
+              class="mt-1 h-11 w-full"
+            />
+            @if (!selectedAreaIsFranja) {
+              <p class="mt-1.5 text-xs text-muted-foreground">
+                Ventana fija: desde las 8:00 de ese día hasta las 8:00 del día siguiente (entrega del ambiente).
+              </p>
+            }
+            @if (selectedAreaIsFranja) {
+              <p class="mt-1.5 text-xs text-muted-foreground">
+                {{ selectedAreaHorarioHint }}
+              </p>
+            }
+          </div>
+          @if (selectedAreaIsFranja) {
+            <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
+              <div>
+                <label hlmLabel for="res-start">Hora inicio *</label>
+                <input
+                  id="res-start"
+                  type="time"
+                  name="startTime"
+                  [(ngModel)]="formStartTime"
+                  required
+                  hlmInput
+                  class="mt-1 h-11 w-full"
+                />
+              </div>
+              <div>
+                <label hlmLabel for="res-end">Hora fin *</label>
+                <input
+                  id="res-end"
+                  type="time"
+                  name="endTime"
+                  [(ngModel)]="formEndTime"
+                  required
+                  hlmInput
+                  class="mt-1 h-11 w-full"
+                />
+              </div>
+            </div>
+          }
+          <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
+            <div>
+              <label hlmLabel for="res-guests">Invitados</label>
+              <input
+                id="res-guests"
+                type="number"
+                name="guests"
+                [(ngModel)]="formGuests"
+                min="1"
+                hlmInput
+                class="mt-1 h-11 w-full"
+              />
+            </div>
+            <div>
+              <label hlmLabel for="res-phone">Teléfono contacto</label>
+              <input
+                id="res-phone"
+                type="text"
+                name="phone"
+                [(ngModel)]="formPhone"
+                hlmInput
+                class="mt-1 h-11 w-full"
+              />
+            </div>
+          </div>
+          <div>
+            <label hlmLabel for="res-obs">Observación</label>
+            <textarea
+              id="res-obs"
+              name="obs"
+              [(ngModel)]="formObservation"
+              rows="2"
+              hlmTextarea
+              class="mt-1 min-h-20 w-full"
+            ></textarea>
+          </div>
         </div>
-
-        <div class="overflow-x-auto rounded-xl border border-gray-200 dark:border-gray-700">
-          <table class="min-w-full text-sm">
-            <thead>
-              <tr class="bg-gray-50 dark:bg-gray-800/80 text-left text-xs font-semibold uppercase text-gray-600 dark:text-gray-400">
-                <th class="px-3 py-3">Inicio</th>
-                <th class="px-3 py-3">Fin</th>
-                <th class="px-3 py-3">Área</th>
-                <th *ngIf="isAdmin" class="px-3 py-3">Domicilio</th>
-                <th class="px-3 py-3">Estado</th>
-                <th class="px-3 py-3">Detalle</th>
-                <th class="px-3 py-3 text-right">Acciones</th>
-              </tr>
-            </thead>
-            <tbody>
-              <tr *ngFor="let r of tableRows" class="border-t border-gray-100 dark:border-gray-700 hover:bg-gray-50/80 dark:hover:bg-gray-800/50">
-                <td class="px-3 py-2.5 text-gray-900 dark:text-gray-100 whitespace-nowrap">{{ r.reservation_date | date : 'short' }}</td>
-                <td class="px-3 py-2.5 text-gray-700 dark:text-gray-300 whitespace-nowrap">{{ r.end_date | date : 'short' }}</td>
-                <td class="px-3 py-2.5 text-gray-800 dark:text-gray-200">{{ r.area_name || '—' }}</td>
-                <td *ngIf="isAdmin" class="px-3 py-2.5 text-gray-700 dark:text-gray-300">{{ houseDisplay(r) }}</td>
-                <td class="px-3 py-2.5">
-                  <span class="inline-flex rounded-full px-2.5 py-0.5 text-xs font-medium" [ngClass]="statusBadgeClass(r.status)">{{ r.status }}</span>
-                </td>
-                <td class="px-3 py-2.5 text-gray-700 dark:text-gray-300 max-w-[14rem] sm:max-w-xs">
-                  <div class="space-y-0.5 text-xs leading-snug">
-                    <div>
-                      <span class="font-medium text-gray-500 dark:text-gray-400">Invitados:</span>
-                      {{ r.num_guests ?? '—' }}
-                    </div>
-                    <div>
-                      <span class="font-medium text-gray-500 dark:text-gray-400">Tel.:</span>
-                      {{ r.contact_phone?.trim() || '—' }}
-                    </div>
-                    <div class="break-words">
-                      <span class="font-medium text-gray-500 dark:text-gray-400">Obs.:</span>
-                      {{ r.observation?.trim() || '—' }}
-                    </div>
-                  </div>
-                </td>
-                <td class="px-3 py-2.5 text-right whitespace-nowrap">
-                  <div class="inline-flex flex-wrap justify-end gap-1">
-                    <!-- Vecino + admin: editar -->
-                    <button
-                      *ngIf="canEdit(r)"
-                      type="button"
-                      (click)="openEdit(r)"
-                      class="vc-action-btn vc-action-btn--edit"
-                      title="Editar"
-                      aria-label="Editar reservación"
-                    >
-                      <svg fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" />
-                      </svg>
-                    </button>
-                    <!-- Vecino: cancelar (por domicilio) -->
-                    <button
-                      *ngIf="canCancelAsNeighbor(r)"
-                      type="button"
-                      (click)="cancelReservation(r)"
-                      class="vc-action-btn vc-action-btn--danger"
-                      title="Cancelar solicitud (tu domicilio)"
-                      aria-label="Cancelar solicitud de tu domicilio"
-                    >
-                      <svg fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
-                      </svg>
-                    </button>
-                    <!-- Admin: cancelar solo si la reserva es de su mismo domicilio -->
-                    <button
-                      *ngIf="canCancelAsAdmin(r)"
-                      type="button"
-                      (click)="cancelReservation(r)"
-                      class="vc-action-btn vc-action-btn--warn"
-                      title="Cancelar (tu domicilio como administrador)"
-                      aria-label="Cancelar reservación de tu domicilio"
-                    >
-                      <svg fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
-                      </svg>
-                    </button>
-                    <!-- Admin: confirmar -->
-                    <button
-                      *ngIf="isAdmin && r.status === 'PENDIENTE'"
-                      type="button"
-                      (click)="setStatus(r, 'CONFIRMADA')"
-                      class="vc-action-btn vc-action-btn--success"
-                      title="Confirmar"
-                      aria-label="Confirmar reservación"
-                    >
-                      <svg fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
-                      </svg>
-                    </button>
-                    <!-- Admin: rechazar -->
-                    <button
-                      *ngIf="isAdmin && r.status === 'PENDIENTE'"
-                      type="button"
-                      (click)="setStatus(r, 'RECHAZADA')"
-                      class="vc-action-btn vc-action-btn--reject"
-                      title="Rechazar"
-                      aria-label="Rechazar solicitud"
-                    >
-                      <svg fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M18.364 18.364A9 9 0 005.636 5.636m12.728 12.728A9 9 0 015.636 5.636m12.728 12.728L5.636 5.636" />
-                      </svg>
-                    </button>
-                    <!-- Admin: completar -->
-                    <button
-                      *ngIf="isAdmin && r.status === 'CONFIRMADA'"
-                      type="button"
-                      (click)="setStatus(r, 'COMPLETADA')"
-                      class="vc-action-btn vc-action-btn--complete"
-                      title="Marcar completada"
-                      aria-label="Marcar reservación como completada"
-                    >
-                      <svg fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4" />
-                      </svg>
-                    </button>
-                  </div>
-                </td>
-              </tr>
-              <tr *ngIf="!loading && monthTableReservations.length === 0">
-                <td [attr.colspan]="isAdmin ? 7 : 6" class="px-3 py-8 text-center text-gray-500 dark:text-gray-400">
-                  {{ isAdmin ? 'No hay solicitudes en este mes.' : 'No hay solicitudes de tu domicilio en este mes.' }}
-                </td>
-              </tr>
-              <tr *ngIf="!loading && monthTableReservations.length > 0 && tableReservationsForMonth.length === 0">
-                <td [attr.colspan]="isAdmin ? 7 : 6" class="px-3 py-8 text-center text-gray-600 dark:text-gray-400">
-                  No hay solicitudes para el área seleccionada en este mes.
-                </td>
-              </tr>
-              <tr *ngIf="!loading && tableReservationsForMonth.length > 0 && tableRows.length === 0">
-                <td [attr.colspan]="isAdmin ? 7 : 6" class="px-3 py-8 text-center text-amber-700 dark:text-amber-300">
-                  Ninguna solicitud coincide con la búsqueda o los filtros de domicilio (Mz / Lt).
-                </td>
-              </tr>
-            </tbody>
-          </table>
+        <div hlmCardFooter class="gap-2 pb-[max(1rem,env(safe-area-inset-bottom))] sm:justify-end sm:pb-4">
+          <button type="button" hlmBtn variant="outline" class="h-11 flex-1 sm:flex-none" (click)="closeModal()">Cerrar</button>
+          <button type="submit" hlmBtn class="h-11 flex-1 sm:flex-none" [disabled]="saving()">
+            {{ saving() ? 'Guardando…' : modalMode === 'create' ? 'Enviar solicitud' : 'Guardar cambios' }}
+          </button>
         </div>
-      </div>
+      </form>
     </div>
   </div>
-</div>
-
-<!-- Modal -->
-<div
-  *ngIf="modalOpen"
-  class="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4"
-  role="dialog"
-  aria-modal="true"
->
-  <div class="absolute inset-0 bg-black/50" (click)="closeModal()"></div>
-  <div
-    class="relative w-full max-w-lg max-h-[90vh] overflow-y-auto rounded-t-2xl sm:rounded-xl bg-white dark:bg-gray-900 shadow-xl border border-gray-200 dark:border-gray-700"
-  >
-    <div class="sticky top-0 flex items-center justify-between px-5 py-4 border-b border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-900 z-10">
-      <h3 class="text-lg font-semibold text-gray-900 dark:text-white">
-        {{ modalMode === 'create' ? 'Nueva solicitud' : 'Editar solicitud' }}
-      </h3>
-      <button type="button" (click)="closeModal()" class="rounded-lg p-2 text-gray-500 hover:bg-gray-100 dark:hover:bg-gray-800" aria-label="Cerrar">
-        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
-      </button>
-    </div>
-    <form (ngSubmit)="submitModal()" class="p-5 space-y-4">
-      <div>
-        <label class="block text-xs font-medium text-gray-700 dark:text-gray-300 mb-1">Área *</label>
-        <select
-          name="area"
-          [(ngModel)]="formAccessPointId"
-          (ngModelChange)="onFormAreaChange()"
-          required
-          class="block w-full rounded-lg border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-800 px-3 py-2.5 text-sm text-gray-900 dark:text-gray-100 dark:[color-scheme:dark]"
-        >
-          <option [ngValue]="null">Seleccione…</option>
-          <option *ngFor="let a of areas" [ngValue]="areaId(a)">{{ areaName(a) }}</option>
-        </select>
-      </div>
-
-      <div *ngIf="isAdmin">
-        <label class="block text-xs font-medium text-gray-700 dark:text-gray-300 mb-1">Domicilio *</label>
-        <select
-          name="house"
-          [(ngModel)]="formHouseId"
-          required
-          class="block w-full rounded-lg border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-800 px-3 py-2.5 text-sm text-gray-900 dark:text-gray-100 dark:[color-scheme:dark]"
-        >
-          <option [ngValue]="null">Seleccione…</option>
-          <option *ngFor="let h of houses" [ngValue]="h.house_id">{{ houseOptionLabel(h) }}</option>
-        </select>
-      </div>
-
-      <div>
-        <label class="block text-xs font-medium text-gray-700 dark:text-gray-300 mb-1">Día de la reserva *</label>
-        <input
-          type="date"
-          name="reservationDay"
-          [(ngModel)]="formReservationDay"
-          required
-          class="block w-full rounded-lg border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-800 px-3 py-2.5 text-sm text-gray-900 dark:text-gray-100 dark:[color-scheme:dark]"
-        />
-        <p *ngIf="!selectedAreaIsFranja" class="mt-1.5 text-xs text-gray-500 dark:text-gray-400">
-          Ventana fija: desde las 8:00 de ese día hasta las 8:00 del día siguiente (entrega del ambiente).
-        </p>
-        <p *ngIf="selectedAreaIsFranja" class="mt-1.5 text-xs text-gray-500 dark:text-gray-400">
-          {{ selectedAreaHorarioHint }}
-        </p>
-      </div>
-
-      <div *ngIf="selectedAreaIsFranja" class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-        <div>
-          <label class="block text-xs font-medium text-gray-700 dark:text-gray-300 mb-1">Hora inicio *</label>
-          <input
-            type="time"
-            name="startTime"
-            [(ngModel)]="formStartTime"
-            required
-            class="block w-full rounded-lg border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-800 px-3 py-2.5 text-sm text-gray-900 dark:text-gray-100 dark:[color-scheme:dark]"
-          />
-        </div>
-        <div>
-          <label class="block text-xs font-medium text-gray-700 dark:text-gray-300 mb-1">Hora fin *</label>
-          <input
-            type="time"
-            name="endTime"
-            [(ngModel)]="formEndTime"
-            required
-            class="block w-full rounded-lg border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-800 px-3 py-2.5 text-sm text-gray-900 dark:text-gray-100 dark:[color-scheme:dark]"
-          />
-        </div>
-      </div>
-
-      <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-        <div>
-          <label class="block text-xs font-medium text-gray-700 dark:text-gray-300 mb-1">Invitados</label>
-          <input
-            type="number"
-            name="guests"
-            [(ngModel)]="formGuests"
-            min="1"
-            class="block w-full rounded-lg border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-800 px-3 py-2.5 text-sm text-gray-900 dark:text-gray-100"
-          />
-        </div>
-        <div>
-          <label class="block text-xs font-medium text-gray-700 dark:text-gray-300 mb-1">Teléfono contacto</label>
-          <input
-            type="text"
-            name="phone"
-            [(ngModel)]="formPhone"
-            class="block w-full rounded-lg border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-800 px-3 py-2.5 text-sm text-gray-900 dark:text-gray-100 placeholder:text-gray-500 dark:placeholder:text-gray-400"
-          />
-        </div>
-      </div>
-
-      <div>
-        <label class="block text-xs font-medium text-gray-700 dark:text-gray-300 mb-1">Observación</label>
-        <textarea
-          name="obs"
-          [(ngModel)]="formObservation"
-          rows="2"
-          class="block w-full rounded-lg border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-800 px-3 py-2.5 text-sm text-gray-900 dark:text-gray-100 placeholder:text-gray-500 dark:placeholder:text-gray-400"
-        ></textarea>
-      </div>
-
-      <div class="flex flex-col-reverse sm:flex-row sm:justify-end gap-2 pt-2">
-        <button
-          type="button"
-          (click)="closeModal()"
-          class="rounded-lg border border-gray-300 dark:border-gray-600 px-4 py-2.5 text-sm font-medium text-gray-700 dark:text-gray-200 hover:bg-gray-50 dark:hover:bg-gray-800"
-        >
-          Cerrar
-        </button>
-        <button
-          type="submit"
-          [disabled]="saving"
-          class="rounded-lg border border-teal-800/25 !bg-teal-600 px-4 py-2.5 text-sm font-medium !text-white shadow-sm hover:!bg-teal-700 disabled:opacity-50"
-        >
-          {{ saving ? 'Guardando…' : modalMode === 'create' ? 'Enviar solicitud' : 'Guardar cambios' }}
-        </button>
-      </div>
-    </form>
-  </div>
-</div>
+}

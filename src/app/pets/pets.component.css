@@ -46,7 +46,7 @@ table {
   object-fit: cover;
 }
 
-.pet-photo mat-icon {
+.pet-photo ng-icon {
   color: #999;
 }
 

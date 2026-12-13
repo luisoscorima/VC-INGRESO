@@ -6,13 +6,15 @@ import {
   OnDestroy,
   OnInit,
   inject,
+  DOCUMENT
 } from '@angular/core';
-import { DOCUMENT } from '@angular/common';
+
 
 @Component({
-  selector: 'app-landing',
-  templateUrl: './landing.component.html',
-  styleUrls: ['./landing.component.css'],
+    selector: 'app-landing',
+    templateUrl: './landing.component.html',
+    styleUrls: ['./landing.component.css'],
+    standalone: false
 })
 export class LandingComponent implements OnInit, AfterViewInit, OnDestroy {
   private readonly doc = inject(DOCUMENT);
@@ -89,7 +91,7 @@ export class LandingComponent implements OnInit, AfterViewInit, OnDestroy {
     this.doc.body.removeAttribute('scroll-direction');
   }
 
-  @HostListener('window:scroll', ['$event'])
+  @HostListener('window:scroll')
   onWindowScroll(): void {
     const st = this.doc.documentElement.scrollTop || this.doc.body.scrollTop;
     const direction = st > this.lastScrollTop ? 'down' : 'up';

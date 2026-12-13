@@ -1,7 +1,7 @@
 import { Injectable } from '@angular/core';
 import { CanActivate, Router, UrlTree } from '@angular/router';
 import { AuthService } from './auth.service';
-import { ToastrService } from 'ngx-toastr';
+import { ToastService as ToastrService } from './ui/toast.service';
 
 @Injectable({ providedIn: 'root' })
 export class ReservationsGuard implements CanActivate {

@@ -1,14 +1,14 @@
-<h1 mat-dialog-title>ELIMINAR PRODUCTO</h1>
-
-<mat-dialog-content>
-  <p>
-    ¿Deseas eliminar el producto seleccionado?
-  </p>
-</mat-dialog-content>
-
-<mat-dialog-actions>
-
-  <button mat-raised-button [disabled]="false" class="btnDelete" (click)="delete()" >Sí</button>
-  <button mat-button (click)="onNoClick()">NO</button>
-
-</mat-dialog-actions>
+<div class="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
+  <div hlmCard class="w-full max-w-md" role="dialog" aria-modal="true">
+    <header hlmCardHeader>
+      <h2 hlmCardTitle>Eliminar producto</h2>
+    </header>
+    <div hlmCardContent>
+      <p>¿Deseas eliminar el producto seleccionado?</p>
+    </div>
+    <div hlmCardFooter class="justify-end gap-2">
+      <button type="button" hlmBtn variant="outline" (click)="onNoClick()">No</button>
+      <button type="button" hlmBtn (click)="delete()">Sí</button>
+    </div>
+  </div>
+</div>

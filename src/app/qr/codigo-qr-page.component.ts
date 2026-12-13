@@ -1,75 +1,86 @@
+import { SpartanSharedModule } from '../ui/spartan-shared.module';
 import { Component } from '@angular/core';
-import { CommonModule } from '@angular/common';
-import { MatIconModule } from '@angular/material/icon';
-import { initFlowbite } from 'flowbite';
+
+import { NgIcon, provideIcons } from '@ng-icons/core';
+import { lucideQrCode } from '@ng-icons/lucide';
+import { HlmButtonImports } from '@spartan-ng/helm/button';
+import { HlmCardImports } from '@spartan-ng/helm/card';
 import * as QRCode from 'qrcode';
-import { ToastrService } from 'ngx-toastr';
+import { ToastService as ToastrService } from '../ui/toast.service';
 import { AuthService } from '../auth.service';
 import { QrAccessService } from './qr-access.service';
 import { QrScannerComponent } from './qr-scanner.component';
 
 @Component({
-  selector: 'app-codigo-qr-page',
-  standalone: true,
-  imports: [CommonModule, MatIconModule, QrScannerComponent],
-  template: `
+    selector: 'app-codigo-qr-page',
+    imports: [SpartanSharedModule, NgIcon, ...HlmButtonImports, ...HlmCardImports, QrScannerComponent],
+    providers: [provideIcons({ lucideQrCode })],
+    template: `
     <div class="codigo-qr-page min-h-screen bg-gray-50 px-4 pb-8 pt-2 dark:bg-gray-900 sm:pt-3">
       <div class="mx-auto max-w-4xl">
-        <ng-container *ngIf="auth.isStaff()">
+        @if (auth.isStaff()) {
           <app-qr-scanner />
-        </ng-container>
-
-        <div
-          *ngIf="auth.canGenerateHouseAccessQr()"
-          class="mt-4 rounded-xl border-2 border-dashed border-gray-200 bg-white p-4 shadow-lg dark:border-gray-600 dark:bg-gray-800 sm:mt-6 sm:p-6">
-          <h2 class="mb-2 flex items-center gap-2 text-lg font-semibold text-gray-900 dark:text-gray-100">
-            <mat-icon class="!h-6 !w-6 text-teal-600 dark:text-teal-400">qr_code_2</mat-icon>
-            Mi código QR de ingreso
-          </h2>
-          <p class="mb-4 text-sm text-gray-600 dark:text-gray-300">
-            Muéstrelo en garita o punto de acceso. Puede compartir el código generado desde
-            <strong>Mi casa</strong> para familiares, visitas o vehículos.
-          </p>
-          <button
-            type="button"
-            (click)="openMyQr()"
-            [disabled]="myQrLoading"
-            class="inline-flex w-full items-center justify-center gap-2 rounded-lg bg-gradient-to-r from-teal-400 via-teal-500 to-teal-600 px-5 py-2.5 text-sm font-medium text-white shadow-lg shadow-teal-500/50 hover:bg-gradient-to-br focus:outline-none focus:ring-4 focus:ring-teal-300 disabled:cursor-not-allowed disabled:opacity-50 sm:w-auto dark:shadow-teal-800/80 dark:focus:ring-teal-800">
-            <mat-icon class="!h-5 !w-5">qr_code</mat-icon>
-            {{ myQrLoading ? 'Generando…' : 'Mostrar mi QR' }}
-          </button>
-        </div>
-      </div>
-
-      <div
-        *ngIf="showMyQrDialog"
-        class="photo-view-overlay"
-        (click)="closeMyQrDialog()">
-        <div class="photo-view-modal neighbor-qr-modal" (click)="$event.stopPropagation()">
-          <div class="photo-view-header">
-            <h3>{{ myQrTitle }}</h3>
-            <button
-              type="button"
-              (click)="closeMyQrDialog()"
-              class="text-gray-400 hover:text-gray-600 dark:hover:text-white">
-              <svg class="w-5 h-5" fill="currentColor" viewBox="0 0 20 20">
-                <path
-                  fill-rule="evenodd"
-                  d="M4.293 4.293a1 1 0 011.414 0L10 8.586l4.293-4.293a1 1 0 111.414 1.414L11.414 10l4.293 4.293a1 1 0 01-1.414 1.414L10 11.414l-4.293 4.293a1 1 0 01-1.414-1.414L8.586 10 4.293 5.707a1 1 0 010-1.414z"
-                  clip-rule="evenodd" />
-              </svg>
-            </button>
+        }
+    
+        @if (auth.canGenerateHouseAccessQr()) {
+          <div hlmCard class="mt-4 sm:mt-6">
+            <header hlmCardHeader>
+              <h2 hlmCardTitle class="flex items-center gap-2">
+                <ng-icon name="lucideQrCode" class="text-teal-600 dark:text-teal-400" size="1.35rem" />
+                Mi código QR de ingreso
+              </h2>
+              <p hlmCardDescription>
+                Muéstrelo en garita o punto de acceso. Puede compartir el código generado desde
+                <strong>Mi casa</strong> para familiares, visitas o vehículos.
+              </p>
+            </header>
+            <div hlmCardContent>
+              <button
+                type="button"
+                hlmBtn
+                (click)="openMyQr()"
+                [disabled]="myQrLoading"
+                class="w-full sm:w-auto">
+                <ng-icon name="lucideQrCode" size="1.1rem" />
+                {{ myQrLoading ? 'Generando…' : 'Mostrar mi QR' }}
+              </button>
+            </div>
           </div>
-          <p class="text-sm text-gray-600 dark:text-gray-300 px-2 mb-3">
-            Válido unos 90 días. No lo publique en redes abiertas.
-          </p>
-          <img *ngIf="myQrDataUrl" [src]="myQrDataUrl" alt="QR de ingreso" class="photo-view-img mx-auto" />
-        </div>
+        }
       </div>
+    
+      @if (showMyQrDialog) {
+        <div
+          class="photo-view-overlay"
+          (click)="closeMyQrDialog()">
+          <div class="photo-view-modal neighbor-qr-modal" (click)="$event.stopPropagation()">
+            <div class="photo-view-header">
+              <h3>{{ myQrTitle }}</h3>
+              <button
+                type="button"
+                (click)="closeMyQrDialog()"
+                class="text-gray-400 hover:text-gray-600 dark:hover:text-white">
+                <svg class="w-5 h-5" fill="currentColor" viewBox="0 0 20 20">
+                  <path
+                    fill-rule="evenodd"
+                    d="M4.293 4.293a1 1 0 011.414 0L10 8.586l4.293-4.293a1 1 0 111.414 1.414L11.414 10l4.293 4.293a1 1 0 01-1.414 1.414L10 11.414l-4.293 4.293a1 1 0 01-1.414-1.414L8.586 10 4.293 5.707a1 1 0 010-1.414z"
+                    clip-rule="evenodd" />
+                </svg>
+              </button>
+            </div>
+            <p class="text-sm text-gray-600 dark:text-gray-300 px-2 mb-3">
+              Válido unos 90 días. No lo publique en redes abiertas.
+            </p>
+            @if (myQrDataUrl) {
+              <img [src]="myQrDataUrl" alt="QR de ingreso" class="photo-view-img mx-auto" />
+            }
+          </div>
+        </div>
+      }
     </div>
-  `,
-  styles: [
-    `
+    `,
+    styles: [
+        `
       .photo-view-overlay {
         position: fixed;
         inset: 0;
@@ -109,7 +120,7 @@ import { QrScannerComponent } from './qr-scanner.component';
         border-radius: 8px;
       }
     `,
-  ],
+    ]
 })
 export class CodigoQrPageComponent {
   showMyQrDialog = false;
@@ -143,7 +154,6 @@ export class CodigoQrPageComponent {
             this.myQrDataUrl = url;
             this.showMyQrDialog = true;
             this.myQrLoading = false;
-            setTimeout(() => initFlowbite(), 0);
           })
           .catch(() => {
             this.myQrLoading = false;

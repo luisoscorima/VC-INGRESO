@@ -1,213 +1,159 @@
-<div *ngIf=true class="vc-page">
-    <div class="vc-page-inner vc-card bg-white dark:bg-gray-800/90 p-4 sm:p-6">
+<app-page-shell title="Viviendas" subtitle="Manzanas, lotes y registro de propietarios">
+  <div pageActions class="flex flex-wrap gap-2">
+    @if (canManageHousesCrud()) {
+      <button hlmBtn type="button" class="h-11" (click)="newHouse()">
+        <ng-icon name="lucidePlus" size="1.1rem" class="mr-1.5" />
+        Nuevo
+      </button>
+    }
+    <button hlmBtn variant="outline" type="button" class="h-11" (click)="exportHousesExcel()">
+      <ng-icon name="lucideDownload" size="1.1rem" class="mr-1.5" />
+      Excel
+    </button>
+  </div>
 
-        <h2 class="text-xl font-semibold text-gray-900 dark:text-white mb-4">Viviendas</h2>
+  <app-data-table
+    [table]="table"
+    [globalFilter]="searchTerm()"
+    (globalFilterChange)="onSearchChange($event)"
+    searchPlaceholder="Buscar manzana, lote o departamento…"
+    emptyMessage="No hay viviendas con estos filtros"
+  >
+    <ng-template tableActions>
+      <span class="text-sm text-muted-foreground tabular-nums">
+        Registradas: {{ filteredRegisteredCount() }} · Total: {{ filteredHouses().length }}
+      </span>
+    </ng-template>
 
-        <div class="mb-2 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
-            <div class="flex flex-wrap items-center gap-2">
-                <button *ngIf="canManageHousesCrud" type="button" (click)="newHouse()" class="vc-btn-primary py-1.5">
-                    Nuevo
-                </button>
-                <button type="button" (click)="exportHousesExcel()" class="vc-btn-outline py-1.5">
-                    Exportar Excel
-                </button>
-            </div>
-            <span class="text-sm font-medium text-gray-700 dark:text-gray-300">
-                Registradas: {{ filteredRegisteredCount }} · Total viviendas: {{ filteredHouses.length }}
-            </span>
+    <ng-template tableFilters>
+      <select
+        class="h-11 w-full min-w-[9rem] rounded-md border border-input bg-background px-3 text-sm sm:w-auto"
+        [value]="selectedBlock()"
+        (change)="onBlockChange($any($event.target).value)"
+        aria-label="Filtrar manzana"
+      >
+        <option value="">Mz: Todas</option>
+        @for (block of uniqueBlocks(); track block) {
+          <option [value]="block">Mz: {{ block }}</option>
+        }
+      </select>
+      <select
+        class="h-11 w-full min-w-[9rem] rounded-md border border-input bg-background px-3 text-sm sm:w-auto"
+        [value]="selectedLot()"
+        (change)="onLotChange($any($event.target).value)"
+        aria-label="Filtrar lote"
+      >
+        <option value="">Lt: Todos</option>
+        @for (lot of uniqueLots(); track lot) {
+          <option [value]="lot">Lt: {{ lot }}</option>
+        }
+      </select>
+      <select
+        class="h-11 w-full min-w-[10rem] rounded-md border border-input bg-background px-3 text-sm sm:w-auto"
+        [value]="selectedRegistered()"
+        (change)="onRegisteredChange($any($event.target).value)"
+        aria-label="Filtrar registrada"
+      >
+        <option value="">Registrada: Todas</option>
+        <option value="yes">Registrada: Sí</option>
+        <option value="no">Registrada: No</option>
+      </select>
+    </ng-template>
+  </app-data-table>
+</app-page-shell>
+
+@if (showNewModal()) {
+  <div
+    class="fixed inset-0 z-50 flex items-end justify-center bg-black/50 p-0 sm:items-center sm:p-4"
+    (click)="closeHouseModals()"
+  >
+    <div
+      hlmCard
+      class="max-h-[92dvh] w-full overflow-y-auto rounded-b-none sm:max-w-lg sm:rounded-xl"
+      (click)="$event.stopPropagation()"
+    >
+      <header hlmCardHeader class="flex flex-row items-center justify-between">
+        <h3 hlmCardTitle>Nueva casa</h3>
+        <button type="button" hlmBtn variant="ghost" size="icon" class="h-11 w-11" (click)="closeHouseModals()" aria-label="Cerrar">
+          <ng-icon name="lucideX" size="1.1rem" />
+        </button>
+      </header>
+      <div hlmCardContent class="space-y-4">
+        <div>
+          <label hlmLabel for="block_houseNew">Manzana</label>
+          <input [(ngModel)]="houseToAdd.block_house" type="text" id="block_houseNew" hlmInput class="mt-1 h-11 w-full" required />
         </div>
-
-        <div class="vc-filter-row">
-            <input [(ngModel)]="searchTerm" type="text" placeholder="Buscar por manzana, lote o departamento..." class="vc-input-search md:flex-1" />
-            <select [(ngModel)]="selectedBlock" class="vc-select-sm">
-                <option value="">Mz: Todas</option>
-                <option *ngFor="let block of uniqueBlocks" [value]="block">Mz: {{block}}</option>
-            </select>
-            <select [(ngModel)]="selectedLot" class="vc-select-sm">
-                <option value="">Lt: Todos</option>
-                <option *ngFor="let lot of uniqueLots" [value]="lot">Lt: {{lot}}</option>
-            </select>
-            <select [(ngModel)]="selectedRegistered" (ngModelChange)="onRegisteredFilterChange()" class="vc-select-sm">
-                <option value="">Registrada: Todas</option>
-                <option value="yes">Registrada: Sí</option>
-                <option value="no">Registrada: No</option>
-            </select>
+        <div>
+          <label hlmLabel for="lotNew">Lote</label>
+          <input [(ngModel)]="houseToAdd.lot" type="number" id="lotNew" hlmInput class="mt-1 h-11 w-full" required />
         </div>
-
-        <div class="vc-table-wrap">
-            <table class="vc-table text-left text-gray-600 dark:text-gray-300">
-                <thead>
-                    <tr class="vc-thead-row">
-                        <th scope="col" class="vc-th">Manzana</th>
-                        <th scope="col" class="vc-th">Lote</th>
-                        <th scope="col" class="vc-th">Departamento</th>
-                        <th scope="col" class="vc-th">{{ labelStatusSystem }}</th>
-                        <th scope="col" class="vc-th text-center">Registrada</th>
-                        <th scope="col" class="vc-th text-right">
-                            Acciones
-                            <span class="sr-only">Editar</span>
-                        </th>
-                    </tr>
-                </thead>
-                <tbody>
-                    <tr *ngFor="let h of paginatedHouses" class="vc-tbody-row bg-white dark:bg-gray-900/40" [class.opacity-60]="!isRegistroActivo(h.status_system)">
-                        <th scope="row" class="vc-td font-medium">{{h.block_house}}</th>
-                        <td class="vc-td">{{h.lot}}</td>
-                        <td class="vc-td">{{h.apartment || '—'}}</td>
-                        <td class="vc-td">
-                            <label class="inline-flex items-center cursor-pointer" [class.opacity-50]="!canManageHousesCrud" [class.pointer-events-none]="!canManageHousesCrud">
-                                <input type="checkbox" class="sr-only peer" [checked]="isRegistroActivo(h.status_system)" (change)="toggleHouseRegistro(h)" [disabled]="!canManageHousesCrud">
-                                <div class="relative w-11 h-6 bg-gray-200 rounded-full peer dark:bg-gray-600 peer-checked:after:translate-x-full rtl:peer-checked:after:-translate-x-full after:content-[''] after:absolute after:top-[2px] after:start-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all dark:border-gray-500 peer-checked:bg-blue-600"></div>
-                                <span class="ms-2 text-xs font-medium text-gray-700 dark:text-gray-300">{{ isRegistroActivo(h.status_system) ? 'ACTIVO' : 'INACTIVO' }}</span>
-                            </label>
-                        </td>
-                        <td class="vc-td text-center align-middle">
-                            <span *ngIf="isOwnerRegistered(h)" class="inline-flex text-green-600 dark:text-green-400" title="Tiene propietario registrado" aria-label="Sí, registrada">
-                                <svg class="w-6 h-6 mx-auto" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
-                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7" />
-                                </svg>
-                            </span>
-                            <span *ngIf="!isOwnerRegistered(h)" class="inline-flex text-red-600 dark:text-red-400" title="Sin propietario registrado" aria-label="No registrada">
-                                <svg class="w-6 h-6 mx-auto" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
-                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
-                                </svg>
-                            </span>
-                        </td>
-                        <td class="vc-td text-right">
-                            <button *ngIf="canManageHousesCrud" type="button" (click)="editHouse(h)" class="vc-action-btn vc-action-btn--edit" title="Editar" aria-label="Editar">
-                                <svg fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
-                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" />
-                                </svg>
-                            </button>
-                        </td>
-                    </tr>
-                </tbody>
-            </table>
+        <div>
+          <label hlmLabel for="apartmentNew">Departamento</label>
+          <input [(ngModel)]="houseToAdd.apartment" type="text" id="apartmentNew" hlmInput class="mt-1 h-11 w-full" />
         </div>
-
-        <div class="vc-pagination">
-            <div class="vc-pagination-meta">
-                <span>Filas por pagina</span>
-                <select [(ngModel)]="pageSize" (ngModelChange)="onPageSizeChange()" class="px-2 py-1 border border-gray-300 rounded dark:bg-gray-600 dark:border-gray-500 dark:text-white">
-                    <option *ngFor="let size of pageSizeOptions" [ngValue]="size">{{ size }}</option>
-                </select>
-                <span>Mostrando {{ filteredHouses.length }} resultados</span>
-            </div>
-            <div class="vc-pagination-nav">
-                <button type="button" (click)="previousPage()" [disabled]="currentPage === 1" class="vc-btn-outline">Anterior</button>
-                <span>Pagina {{ currentPage }} de {{ housesTotalPages }}</span>
-                <button type="button" (click)="nextPage()" [disabled]="currentPage >= housesTotalPages" class="vc-btn-outline">Siguiente</button>
-            </div>
-        </div>
+        <label class="inline-flex min-h-11 items-center gap-3">
+          <input
+            type="checkbox"
+            class="sr-only peer"
+            [ngModel]="isRegistroActivo(houseToAdd.status_system)"
+            (ngModelChange)="onRegistroToggleModel(houseToAdd, $event)"
+          />
+          <div class="relative h-6 w-11 rounded-full bg-muted peer-checked:bg-primary after:absolute after:start-[2px] after:top-[2px] after:h-5 after:w-5 after:rounded-full after:border after:bg-background after:transition-all peer-checked:after:translate-x-full"></div>
+          <span class="text-sm font-medium">{{ labelStatusSystem }} ({{ isRegistroActivo(houseToAdd.status_system) ? 'ACTIVO' : 'INACTIVO' }})</span>
+        </label>
+      </div>
+      <div hlmCardFooter class="gap-2 pb-[max(1rem,env(safe-area-inset-bottom))] sm:pb-4">
+        <button type="button" hlmBtn variant="outline" class="h-11 flex-1" (click)="closeHouseModals()">Cancelar</button>
+        <button type="button" hlmBtn class="h-11 flex-1" (click)="saveNewHouse()">Guardar</button>
+      </div>
     </div>
-</div>
+  </div>
+}
 
-<!-- Modal toggle new house -->
-<button id="new-house-button" data-modal-target="new-house-modal" data-modal-toggle="new-house-modal" class="hidden" type="button" aria-hidden="true">
-    Toggle new house modal
-</button>
-
-<!-- Main modal new house -->
-<div id="new-house-modal" data-modal-backdrop="static" tabindex="-1" aria-hidden="true" class="hidden overflow-y-auto overflow-x-hidden fixed top-0 right-0 left-0 z-50 justify-center items-center w-full md:inset-0 h-[calc(100%-1rem)] max-h-full">
-    <div class="vc-modal-panel">
-        <!-- Modal content -->
-        <div class="relative min-w-0 bg-white rounded-lg shadow dark:bg-gray-700">
-            <!-- Modal header -->
-            <div class="flex items-center justify-between p-4 md:p-5 border-b rounded-t dark:border-gray-600">
-                <h3 class="text-xl font-semibold text-gray-900 dark:text-white">
-                    Nueva casa
-                </h3>
-                <button type="button" class="text-gray-400 bg-transparent hover:bg-gray-200 hover:text-gray-900 rounded-lg text-sm w-8 h-8 ms-auto inline-flex justify-center items-center dark:hover:bg-gray-600 dark:hover:text-white" data-modal-hide="new-house-modal">
-                    <svg class="w-3 h-3" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 14 14">
-                        <path stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="m1 1 6 6m0 0 6 6M7 7l6-6M7 7l-6 6"/>
-                    </svg>
-                    <span class="sr-only">Close modal</span>
-                </button>
-            </div>
-            <!-- Modal body -->
-            <div class="p-4 md:p-5 space-y-4">
-                <div>
-                    <label for="block_houseNew" class="block mb-2 text-sm font-medium text-gray-900 dark:text-white">Manzana</label>
-                    <input [(ngModel)]="houseToAdd.block_house" type="text" name="block_houseNew" id="block_houseNew" class="vc-field w-full" placeholder="Ingresa la manzana..." required />
-                </div>
-                <div>
-                    <label for="lotNew" class="block mb-2 text-sm font-medium text-gray-900 dark:text-white">Lote</label>
-                    <input [(ngModel)]="houseToAdd.lot" type="number" name="lotNew" id="lotNew" class="vc-field w-full" placeholder="Ingresa el lote..." required />
-                </div>
-                <div>
-                    <label for="apartmentNew" class="block mb-2 text-sm font-medium text-gray-900 dark:text-white">Departamento</label>
-                    <input [(ngModel)]="houseToAdd.apartment" type="text" name="apartmentNew" id="apartmentNew" class="vc-field w-full" placeholder="Ingresa el departamento..." required />
-                </div>
-                <div>
-                    <label class="inline-flex items-center cursor-pointer">
-                        <input type="checkbox" class="sr-only peer" [ngModel]="isRegistroActivo(houseToAdd.status_system)" (ngModelChange)="onRegistroToggleModel(houseToAdd, $event)" name="houseStatusSystemNew">
-                        <div class="relative w-11 h-6 bg-gray-200 rounded-full peer dark:bg-gray-600 peer-checked:after:translate-x-full rtl:peer-checked:after:-translate-x-full after:content-[''] after:absolute after:top-[2px] after:start-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all dark:border-gray-500 peer-checked:bg-blue-600"></div>
-                        <span class="ms-3 text-sm font-medium text-gray-900 dark:text-gray-200">{{ labelStatusSystem }} ({{ isRegistroActivo(houseToAdd.status_system) ? 'ACTIVO' : 'INACTIVO' }})</span>
-                    </label>
-                </div>
-            </div>
-            <!-- Modal footer -->
-            <div class="vc-modal-footer">
-                <button (click)="saveNewHouse()" data-modal-hide="new-house-modal" type="button" class="vc-btn-primary">Guardar</button>
-                <button data-modal-hide="new-house-modal" type="button" class="vc-btn-cancel">Cancelar</button>
-            </div>
+@if (showEditModal()) {
+  <div
+    class="fixed inset-0 z-50 flex items-end justify-center bg-black/50 p-0 sm:items-center sm:p-4"
+    (click)="closeHouseModals()"
+  >
+    <div
+      hlmCard
+      class="max-h-[92dvh] w-full overflow-y-auto rounded-b-none sm:max-w-lg sm:rounded-xl"
+      (click)="$event.stopPropagation()"
+    >
+      <header hlmCardHeader class="flex flex-row items-center justify-between">
+        <h3 hlmCardTitle>Editar casa</h3>
+        <button type="button" hlmBtn variant="ghost" size="icon" class="h-11 w-11" (click)="closeHouseModals()" aria-label="Cerrar">
+          <ng-icon name="lucideX" size="1.1rem" />
+        </button>
+      </header>
+      <div hlmCardContent class="space-y-4">
+        <div>
+          <label hlmLabel for="block_houseEdit">Manzana</label>
+          <input [(ngModel)]="houseToEdit.block_house" type="text" id="block_houseEdit" hlmInput class="mt-1 h-11 w-full" required />
         </div>
-    </div>
-</div>
-
-
-
-
-
-<!-- Modal toggle edit house -->
-<button id="edit-house-button" data-modal-target="edit-house-modal" data-modal-toggle="edit-house-modal" class="hidden" type="button" aria-hidden="true">
-    Toggle edit house modal
-</button>
-
-<!-- Main modal edit house -->
-<div id="edit-house-modal" data-modal-backdrop="static" tabindex="-1" aria-hidden="true" class="hidden overflow-y-auto overflow-x-hidden fixed top-0 right-0 left-0 z-50 justify-center items-center w-full md:inset-0 h-[calc(100%-1rem)] max-h-full">
-    <div class="vc-modal-panel">
-        <!-- Modal content -->
-        <div class="relative min-w-0 bg-white rounded-lg shadow dark:bg-gray-700">
-            <!-- Modal header -->
-            <div class="flex items-center justify-between p-4 md:p-5 border-b rounded-t dark:border-gray-600">
-                <h3 class="text-xl font-semibold text-gray-900 dark:text-white">
-                    Editar casa
-                </h3>
-                <button type="button" class="text-gray-400 bg-transparent hover:bg-gray-200 hover:text-gray-900 rounded-lg text-sm w-8 h-8 ms-auto inline-flex justify-center items-center dark:hover:bg-gray-600 dark:hover:text-white" data-modal-hide="edit-house-modal">
-                    <svg class="w-3 h-3" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 14 14">
-                        <path stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="m1 1 6 6m0 0 6 6M7 7l6-6M7 7l-6 6"/>
-                    </svg>
-                    <span class="sr-only">Close modal</span>
-                </button>
-            </div>
-            <!-- Modal body -->
-            <div class="p-4 md:p-5 space-y-4">
-                <div>
-                    <label for="block_houseEdit" class="block mb-2 text-sm font-medium text-gray-900 dark:text-white">Manzana</label>
-                    <input [(ngModel)]="houseToEdit.block_house" type="text" name="block_houseEdit" id="block_houseEdit" class="vc-field w-full" placeholder="Ingresa la manzana..." required />
-                </div>
-                <div>
-                    <label for="lotEdit" class="block mb-2 text-sm font-medium text-gray-900 dark:text-white">Lote</label>
-                    <input [(ngModel)]="houseToEdit.lot" type="number" name="lotEdit" id="lotEdit" class="vc-field w-full" placeholder="Ingresa el lote..." required />
-                </div>
-                <div>
-                    <label for="apartmentEdit" class="block mb-2 text-sm font-medium text-gray-900 dark:text-white">Departamento</label>
-                    <input [(ngModel)]="houseToEdit.apartment" type="text" name="apartmentEdit" id="apartmentEdit" class="vc-field w-full" placeholder="Ingresa el departamento..." required />
-                </div>
-                <div>
-                    <label class="inline-flex items-center cursor-pointer">
-                        <input type="checkbox" class="sr-only peer" [ngModel]="isRegistroActivo(houseToEdit.status_system)" (ngModelChange)="onRegistroToggleModel(houseToEdit, $event)" name="houseStatusSystemEdit">
-                        <div class="relative w-11 h-6 bg-gray-200 rounded-full peer dark:bg-gray-600 peer-checked:after:translate-x-full rtl:peer-checked:after:-translate-x-full after:content-[''] after:absolute after:top-[2px] after:start-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all dark:border-gray-500 peer-checked:bg-blue-600"></div>
-                        <span class="ms-3 text-sm font-medium text-gray-900 dark:text-gray-200">{{ labelStatusSystem }} ({{ isRegistroActivo(houseToEdit.status_system) ? 'ACTIVO' : 'INACTIVO' }})</span>
-                    </label>
-                </div>
-            </div>
-            <!-- Modal footer -->
-            <div class="vc-modal-footer">
-                <button (click)="saveEditHouse()" data-modal-hide="edit-house-modal" type="button" class="vc-btn-primary">Guardar</button>
-                <button data-modal-hide="edit-house-modal" type="button" class="vc-btn-cancel">Cancelar</button>
-            </div>
+        <div>
+          <label hlmLabel for="lotEdit">Lote</label>
+          <input [(ngModel)]="houseToEdit.lot" type="number" id="lotEdit" hlmInput class="mt-1 h-11 w-full" required />
         </div>
+        <div>
+          <label hlmLabel for="apartmentEdit">Departamento</label>
+          <input [(ngModel)]="houseToEdit.apartment" type="text" id="apartmentEdit" hlmInput class="mt-1 h-11 w-full" />
+        </div>
+        <label class="inline-flex min-h-11 items-center gap-3">
+          <input
+            type="checkbox"
+            class="sr-only peer"
+            [ngModel]="isRegistroActivo(houseToEdit.status_system)"
+            (ngModelChange)="onRegistroToggleModel(houseToEdit, $event)"
+          />
+          <div class="relative h-6 w-11 rounded-full bg-muted peer-checked:bg-primary after:absolute after:start-[2px] after:top-[2px] after:h-5 after:w-5 after:rounded-full after:border after:bg-background after:transition-all peer-checked:after:translate-x-full"></div>
+          <span class="text-sm font-medium">{{ labelStatusSystem }} ({{ isRegistroActivo(houseToEdit.status_system) ? 'ACTIVO' : 'INACTIVO' }})</span>
+        </label>
+      </div>
+      <div hlmCardFooter class="gap-2 pb-[max(1rem,env(safe-area-inset-bottom))] sm:pb-4">
+        <button type="button" hlmBtn variant="outline" class="h-11 flex-1" (click)="closeHouseModals()">Cancelar</button>
+        <button type="button" hlmBtn class="h-11 flex-1" (click)="saveEditHouse()">Guardar</button>
+      </div>
     </div>
-</div>
+  </div>
+}

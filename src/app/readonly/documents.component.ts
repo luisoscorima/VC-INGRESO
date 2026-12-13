@@ -1,5 +1,8 @@
+import { SpartanSharedModule } from '../ui/spartan-shared.module';
+import { FormsModule } from '@angular/forms';
+import { CommonModule } from '@angular/common';
 import { Component, OnInit } from '@angular/core';
-import { ToastrService } from 'ngx-toastr';
+import { ToastService as ToastrService } from '../ui/toast.service';
 import { ApiService } from '../api.service';
 import { AuthService } from '../auth.service';
 
@@ -11,9 +14,11 @@ export interface DocumentLink {
 }
 
 @Component({
-  selector: 'app-documents',
-  templateUrl: './documents.component.html',
-  styleUrls: ['./documents.component.css']
+    selector: 'app-documents',
+    templateUrl: './documents.component.html',
+    styleUrls: ['./documents.component.css'],
+    standalone: true,
+    imports: [CommonModule, FormsModule, SpartanSharedModule]
 })
 export class DocumentsComponent implements OnInit {
   documents: DocumentLink[] = [];
@@ -213,15 +218,15 @@ export class DocumentsComponent implements OnInit {
     const clean = u.split('#')[0].split('?')[0];
     const ext = clean.includes('.') ? clean.split('.').pop() || '' : '';
 
-    if (['png', 'jpg', 'jpeg', 'gif', 'webp', 'bmp', 'svg'].includes(ext)) return 'image';
-    if (ext === 'pdf') return 'picture_as_pdf';
-    if (['doc', 'docx', 'odt', 'rtf'].includes(ext)) return 'description';
-    if (['xls', 'xlsx', 'ods', 'csv'].includes(ext)) return 'grid_on';
-    if (['ppt', 'pptx', 'odp'].includes(ext)) return 'slideshow';
-    if (['txt', 'md', 'log'].includes(ext)) return 'article';
-    if (['zip', 'rar', '7z', 'tar', 'gz'].includes(ext)) return 'folder_zip';
-    if (u.startsWith('http://') || u.startsWith('https://')) return 'link';
-    return 'insert_drive_file';
+    if (['png', 'jpg', 'jpeg', 'gif', 'webp', 'bmp', 'svg'].includes(ext)) return 'lucideImage';
+    if (ext === 'pdf') return 'lucideFileText';
+    if (['doc', 'docx', 'odt', 'rtf'].includes(ext)) return 'lucideFileText';
+    if (['xls', 'xlsx', 'ods', 'csv'].includes(ext)) return 'lucideGrid3x3';
+    if (['ppt', 'pptx', 'odp'].includes(ext)) return 'lucidePresentation';
+    if (['txt', 'md', 'log'].includes(ext)) return 'lucideFileText';
+    if (['zip', 'rar', '7z', 'tar', 'gz'].includes(ext)) return 'lucideFolderArchive';
+    if (u.startsWith('http://') || u.startsWith('https://')) return 'lucideLink';
+    return 'lucideFile';
   }
 
   isImageUrl(url: string): boolean {

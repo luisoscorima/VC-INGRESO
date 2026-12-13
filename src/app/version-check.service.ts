@@ -1,6 +1,6 @@
 import { Injectable, OnDestroy } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
-import { ToastrService } from 'ngx-toastr';
+import { toast } from '@spartan-ng/brain/sonner';
 import { Subscription, interval } from 'rxjs';
 
 const STORAGE_KEY = 'vc_app_deploy_version';
@@ -21,10 +21,7 @@ export class VersionCheckService implements OnDestroy {
   private notified = false;
   private readonly onFocus = () => this.checkNow();
 
-  constructor(
-    private http: HttpClient,
-    private toastr: ToastrService,
-  ) {}
+  constructor(private http: HttpClient) {}
 
   start(): void {
     if (typeof window === 'undefined') {
@@ -73,19 +70,15 @@ export class VersionCheckService implements OnDestroy {
       return;
     }
     this.notified = true;
-    const ref = this.toastr.info(
-      'Pulse este aviso para recargar y obtener la versión nueva.',
-      'Actualización disponible',
-      {
-        timeOut: 0,
-        extendedTimeOut: 0,
-        closeButton: true,
-        tapToDismiss: false,
+    toast.info('Actualización disponible: pulse para recargar.', {
+      duration: Number.POSITIVE_INFINITY,
+      action: {
+        label: 'Recargar',
+        onClick: () => this.reloadApp(),
       },
-    );
-    ref.onTap.subscribe(() => this.reloadApp());
-    ref.onHidden.subscribe(() => {
-      this.notified = false;
+      onDismiss: () => {
+        this.notified = false;
+      },
     });
   }
 

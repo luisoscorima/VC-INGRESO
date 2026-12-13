@@ -1,0 +1,308 @@
+import { NgTemplateOutlet } from '@angular/common';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  computed,
+  contentChild,
+  Directive,
+  input,
+  model,
+  TemplateRef,
+} from '@angular/core';
+import { NgIcon, provideIcons } from '@ng-icons/core';
+import {
+  lucideArrowDown,
+  lucideArrowUp,
+  lucideChevronsUpDown,
+  lucideFilter,
+  lucideSearch,
+} from '@ng-icons/lucide';
+import { FlexRender } from '@tanstack/angular-table';
+import { HlmButtonImports } from '@spartan-ng/helm/button';
+import { HlmInputImports } from '@spartan-ng/helm/input';
+import { HlmLabelImports } from '@spartan-ng/helm/label';
+import { HlmSheetImports } from '@spartan-ng/helm/sheet';
+import { HlmTableImports } from '@spartan-ng/helm/table';
+import type { AppTable } from './table/app-table';
+
+/** Marca un `ng-template` con filtros reutilizables (desktop + sheet móvil). */
+@Directive({
+  selector: 'ng-template[tableFilters]',
+  standalone: true,
+})
+export class TableFiltersDirective {}
+
+@Directive({
+  selector: 'ng-template[tableActions]',
+  standalone: true,
+})
+export class TableActionsDirective {}
+
+@Directive({
+  selector: 'ng-template[tableMeta]',
+  standalone: true,
+})
+export class TableMetaDirective {}
+
+@Component({
+  selector: 'app-data-table',
+  standalone: true,
+  imports: [
+    NgTemplateOutlet,
+    ...FlexRender,
+    ...HlmTableImports,
+    ...HlmButtonImports,
+    ...HlmInputImports,
+    ...HlmLabelImports,
+    ...HlmSheetImports,
+    NgIcon,
+  ],
+  providers: [
+    provideIcons({
+      lucideSearch,
+      lucideFilter,
+      lucideArrowUp,
+      lucideArrowDown,
+      lucideChevronsUpDown,
+    }),
+  ],
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  template: `
+    <div class="flex flex-col gap-3">
+      <div class="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+        <div class="flex min-w-0 flex-1 items-center gap-2">
+          <div class="relative min-w-0 flex-1">
+            <ng-icon
+              name="lucideSearch"
+              size="1rem"
+              class="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground"
+            />
+            <input
+              hlmInput
+              class="h-11 w-full pl-9"
+              type="search"
+              [placeholder]="searchPlaceholder()"
+              [value]="globalFilter()"
+              (input)="onSearch($event)"
+              aria-label="Buscar"
+            />
+          </div>
+
+          @if (filtersTpl()) {
+            <hlm-sheet side="bottom">
+              <button
+                hlmBtn
+                variant="outline"
+                size="icon"
+                type="button"
+                class="h-11 w-11 shrink-0 sm:hidden"
+                hlmSheetTrigger
+                aria-label="Abrir filtros"
+              >
+                <ng-icon name="lucideFilter" size="1.15rem" />
+              </button>
+              <hlm-sheet-content
+                *hlmSheetPortal
+                class="max-h-[85dvh] rounded-t-2xl pb-[max(1rem,env(safe-area-inset-bottom))]"
+              >
+                <hlm-sheet-header>
+                  <h2 hlmSheetTitle>Filtros</h2>
+                  <p hlmSheetDescription>Ajusta la vista de la tabla</p>
+                </hlm-sheet-header>
+                <div class="flex flex-col gap-4 px-1 py-3">
+                  <ng-container *ngTemplateOutlet="filtersTpl()!" />
+                </div>
+                <hlm-sheet-footer>
+                  <button hlmBtn variant="outline" type="button" class="h-11 w-full" hlmSheetClose>
+                    Listo
+                  </button>
+                </hlm-sheet-footer>
+              </hlm-sheet-content>
+            </hlm-sheet>
+          }
+        </div>
+
+        @if (actionsTpl()) {
+          <div class="flex flex-wrap items-center gap-2">
+            <ng-container *ngTemplateOutlet="actionsTpl()!" />
+          </div>
+        }
+      </div>
+
+      @if (filtersTpl()) {
+        <div class="hidden flex-wrap items-center gap-2 sm:flex">
+          <ng-container *ngTemplateOutlet="filtersTpl()!" />
+        </div>
+      }
+
+      @if (metaTpl()) {
+        <ng-container *ngTemplateOutlet="metaTpl()!" />
+      }
+
+      <div hlmTableContainer class="w-full min-w-0 overflow-x-auto rounded-lg border border-border">
+        <table hlmTable class="w-max min-w-full text-sm">
+          <thead hlmTHead>
+            @for (headerGroup of headerGroups(); track headerGroup.id) {
+              <tr hlmTr>
+                @for (header of headerGroup.headers; track header.id) {
+                  <th
+                    hlmTh
+                    class="h-11 whitespace-nowrap px-3 text-left font-medium"
+                    [attr.colSpan]="header.colSpan"
+                  >
+                    @if (!header.isPlaceholder) {
+                      @if (header.column.getCanSort()) {
+                        <button
+                          type="button"
+                          class="-mx-2 inline-flex min-h-11 items-center gap-1.5 rounded-md px-2 hover:bg-muted/80"
+                          (click)="header.column.toggleSorting()"
+                        >
+                          <ng-container *flexRenderHeader="header; let value">{{ value }}</ng-container>
+                          @switch (header.column.getIsSorted()) {
+                            @case ('asc') {
+                              <ng-icon name="lucideArrowUp" size="0.9rem" class="text-primary" />
+                            }
+                            @case ('desc') {
+                              <ng-icon name="lucideArrowDown" size="0.9rem" class="text-primary" />
+                            }
+                            @default {
+                              <ng-icon name="lucideChevronsUpDown" size="0.9rem" class="opacity-40" />
+                            }
+                          }
+                        </button>
+                      } @else {
+                        <ng-container *flexRenderHeader="header; let value">{{ value }}</ng-container>
+                      }
+                    }
+                  </th>
+                }
+              </tr>
+            }
+          </thead>
+          <tbody hlmTBody>
+            @for (row of rows(); track row.id) {
+              <tr
+                hlmTr
+                class="hover:bg-muted/40 data-[inactive=true]:opacity-60"
+                [attr.data-inactive]="rowInactiveAttr(row.original)"
+              >
+                @for (cell of row.getAllCells(); track cell.id) {
+                  <td hlmTd class="px-3 py-3 align-middle">
+                    <ng-container *flexRenderCell="cell; let value">{{ value }}</ng-container>
+                  </td>
+                }
+              </tr>
+            } @empty {
+              <tr hlmTr>
+                <td
+                  hlmTd
+                  class="px-3 py-10 text-center text-muted-foreground"
+                  [attr.colspan]="colCount()"
+                >
+                  {{ emptyMessage() }}
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+
+      @if (showPagination()) {
+        <div
+          class="flex flex-col gap-3 text-sm text-muted-foreground sm:flex-row sm:items-center sm:justify-between"
+        >
+          <div class="flex flex-wrap items-center gap-2">
+            <label hlmLabel class="text-sm font-normal" for="app-dt-page-size">Filas</label>
+            <select
+              id="app-dt-page-size"
+              class="h-11 min-w-20 rounded-md border border-input bg-background px-3 text-sm"
+              [value]="pageSize()"
+              (change)="onPageSizeChange($event)"
+            >
+              @for (size of pageSizeOptions(); track size) {
+                <option [value]="size">{{ size }}</option>
+              }
+            </select>
+            <span class="tabular-nums">
+              {{ filteredCount() }} resultado{{ filteredCount() === 1 ? '' : 's' }}
+            </span>
+          </div>
+          <div class="flex items-center justify-between gap-2 sm:justify-end">
+            <button
+              hlmBtn
+              variant="outline"
+              type="button"
+              class="h-11 min-w-24"
+              [disabled]="!canPreviousPage()"
+              (click)="previousPage()"
+            >
+              Anterior
+            </button>
+            <span class="min-w-24 text-center tabular-nums">
+              {{ pageIndex() + 1 }} / {{ pageCount() }}
+            </span>
+            <button
+              hlmBtn
+              variant="outline"
+              type="button"
+              class="h-11 min-w-24"
+              [disabled]="!canNextPage()"
+              (click)="nextPage()"
+            >
+              Siguiente
+            </button>
+          </div>
+        </div>
+      }
+    </div>
+  `,
+})
+export class DataTableComponent<TData = unknown> {
+  readonly table = input.required<AppTable<TData>>();
+  readonly searchPlaceholder = input('Buscar…');
+  readonly emptyMessage = input('Sin registros');
+  readonly showPagination = input(true);
+  readonly pageSizeOptions = input<number[]>([10, 25, 50, 100]);
+  readonly globalFilter = model<string>('');
+
+  private readonly filtersDir = contentChild(TableFiltersDirective, { read: TemplateRef });
+  private readonly actionsDir = contentChild(TableActionsDirective, { read: TemplateRef });
+  private readonly metaDir = contentChild(TableMetaDirective, { read: TemplateRef });
+
+  readonly filtersTpl = computed(() => this.filtersDir() ?? null);
+  readonly actionsTpl = computed(() => this.actionsDir() ?? null);
+  readonly metaTpl = computed(() => this.metaDir() ?? null);
+
+  readonly headerGroups = computed(() => this.table().getHeaderGroups());
+  readonly rows = computed(() => this.table().getRowModel().rows);
+  readonly colCount = computed(() => this.table().getAllLeafColumns().length || 1);
+  /** `getRowCount()` usa `rowCount` en paginación manual (servidor) y, si no, el total filtrado. */
+  readonly filteredCount = computed(() => this.table().getRowCount());
+  readonly pageIndex = computed(() => this.table().atoms.pagination.get().pageIndex);
+  readonly pageSize = computed(() => this.table().atoms.pagination.get().pageSize);
+  readonly pageCount = computed(() => Math.max(1, this.table().getPageCount()));
+  readonly canPreviousPage = computed(() => this.table().getCanPreviousPage());
+  readonly canNextPage = computed(() => this.table().getCanNextPage());
+
+  onSearch(event: Event): void {
+    this.globalFilter.set((event.target as HTMLInputElement).value);
+  }
+
+  onPageSizeChange(event: Event): void {
+    this.table().setPageSize(Number((event.target as HTMLSelectElement).value));
+  }
+
+  previousPage(): void {
+    this.table().previousPage();
+  }
+
+  nextPage(): void {
+    this.table().nextPage();
+  }
+
+  rowInactiveAttr(original: TData): string | null {
+    const status = (original as { status_system?: string } | null)?.status_system;
+    if (!status) return null;
+    return String(status).toUpperCase() === 'ACTIVO' ? null : 'true';
+  }
+}

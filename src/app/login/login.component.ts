@@ -1,15 +1,15 @@
-import { Component, ComponentFactoryResolver, ElementRef, EventEmitter, HostListener, Inject, Input, OnInit, Output, QueryList, ViewChild, ViewChildren } from '@angular/core';
+import { Component, OnInit } from '@angular/core';
+import { FormsModule } from '@angular/forms';
+import { RouterLink } from '@angular/router';
+import { NgIcon, provideIcons } from '@ng-icons/core';
+import { lucideCircleHelp, lucideEye, lucideEyeOff, lucideLock, lucideLogIn, lucideUser } from '@ng-icons/lucide';
+import { HlmButtonImports } from '@spartan-ng/helm/button';
+import { HlmCardImports } from '@spartan-ng/helm/card';
+import { HlmInputImports } from '@spartan-ng/helm/input';
+import { HlmLabelImports } from '@spartan-ng/helm/label';
 import { User } from "../user"
-import { MatDialog, MatDialogRef, MAT_DIALOG_DATA } from '@angular/material/dialog';
-import { MatSnackBar } from '@angular/material/snack-bar';
-import { ThemePalette } from '@angular/material/core';
-import { FormBuilder, FormControl } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
-import { Item } from '../item';
-import { MatTableDataSource } from '@angular/material/table';
-import { MatPaginator } from '@angular/material/paginator';
-import { MatSort } from '@angular/material/sort';
-import { ToastrService } from 'ngx-toastr';
+import { ToastService as ToastrService } from '../ui/toast.service';
 import jsPDF from 'jspdf';
 import html2canvas from 'html2canvas';
 import { animate, state, style, transition, trigger } from '@angular/animations';
@@ -18,16 +18,29 @@ import { AuthService } from '../auth.service';
 
 
 @Component({
-  selector: 'app-login',
-  templateUrl: './login.component.html',
-  styleUrls: ['./login.component.css'],
-  animations: [
-    trigger('detailExpand', [
-      state('collapsed', style({height: '0px', minHeight: '0', display:'none'})),
-      state('expanded', style({height: '*'})),
-      transition('expanded <=> collapsed', animate('225ms cubic-bezier(0.4, 0.0, 0.2, 1)')),
-    ]),
-  ],
+    selector: 'app-login',
+    templateUrl: './login.component.html',
+    styleUrls: ['./login.component.css'],
+    animations: [
+        trigger('detailExpand', [
+            state('collapsed', style({ height: '0px', minHeight: '0', display: 'none' })),
+            state('expanded', style({ height: '*' })),
+            transition('expanded <=> collapsed', animate('225ms cubic-bezier(0.4, 0.0, 0.2, 1)')),
+        ]),
+    ],
+    standalone: true,
+    imports: [
+        FormsModule,
+        RouterLink,
+        NgIcon,
+        ...HlmCardImports,
+        ...HlmInputImports,
+        ...HlmButtonImports,
+        ...HlmLabelImports,
+    ],
+    providers: [
+        provideIcons({ lucideUser, lucideLock, lucideEye, lucideEyeOff, lucideLogIn, lucideCircleHelp }),
+    ],
 })
 export class LoginComponent implements OnInit {
  
@@ -46,22 +59,12 @@ export class LoginComponent implements OnInit {
   //user: User = new User(null,null,null,null,null,null,null,null,null,null,null);
   user: User = new User('','','','','','','','','','','','','','',0,'','','','','','','','','','',0,'',0);
 
-
-  listaReq: Item[]= [];
-
   /** Logo del cliente/sistema (antes SystemClient) */
   systemClient = { client_logo: '' as string };
 
-  dataSourceReq: MatTableDataSource<Item>;
-
-  @ViewChildren(MatPaginator) paginator= new QueryList<MatPaginator>();
-  @ViewChildren(MatSort) sort= new QueryList<MatSort>();
-
   constructor(
     private usersService: UsersService,
-    public dialog: MatDialog,
     private route: ActivatedRoute,
-    private snackBar: MatSnackBar,
     private router: Router,
     private toastr: ToastrService,
     private auth: AuthService,

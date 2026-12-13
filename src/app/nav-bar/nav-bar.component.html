@@ -1,164 +1,160 @@
-<header class="fixed left-0 right-0 z-30 flex h-14 border-b border-gray-200 bg-white dark:bg-gray-800 overflow-visible shadow-sm"
+<header class="fixed left-0 right-0 z-30 flex h-14 border-b border-border bg-card overflow-visible shadow-sm"
   style="top: var(--license-banner-h, 0px)">
   <div class="flex min-w-0 flex-1 items-center justify-between h-full px-4 sm:px-6">
     <div class="flex min-w-0 flex-1 items-center gap-3 sm:flex-initial">
       <button id="mobile-sidebar-toggle" type="button" aria-controls="logo-sidebar" (click)="onMobileSidebarToggle($event)"
-        class="inline-flex shrink-0 items-center justify-center p-2 rounded-lg text-gray-500 hover:bg-gray-100 dark:text-gray-400 dark:hover:bg-gray-700 sm:hidden">
+        hlmBtn variant="ghost" size="icon" class="sm:hidden shrink-0">
         <span class="sr-only">Abrir menú</span>
-        <svg class="w-6 h-6" fill="currentColor" viewBox="0 0 20 20" aria-hidden="true">
-          <path clip-rule="evenodd" fill-rule="evenodd" d="M2 4.75A.75.75 0 012.75 4h14.5a.75.75 0 010 1.5H2.75A.75.75 0 012 4.75zm0 10.5a.75.75 0 01.75-.75h7.5a.75.75 0 010 1.5h-7.5a.75.75 0 01-.75-.75zM2 10a.75.75 0 01.75-.75h14.5a.75.75 0 010 1.5H2.75A.75.75 0 012 10z"></path>
-        </svg>
+        <ng-icon name="lucideMenu" size="1.25rem" />
       </button>
-      <!-- Logo y nombre del sistema: siempre visible en el navbar -->
       <a routerLink="/" class="flex flex-shrink-0 items-center gap-2 rounded-lg py-1 pr-2 hover:opacity-90">
         <img src="assets/logo_VC5.png" class="h-8 w-8 shrink-0 object-contain" alt="Logo Villa Club 5" />
         <div class="min-w-0">
-          <span class="block truncate text-base font-semibold text-gray-900 dark:text-white">VILLA CLUB 5</span>
-          <span class="block text-xs text-gray-500 dark:text-gray-400">Control de Acceso</span>
+          <span class="block truncate text-base font-semibold text-foreground">VILLA CLUB 5</span>
+          <span class="block text-xs text-muted-foreground">Control de Acceso</span>
         </div>
       </a>
     </div>
 
     <div class="flex items-center gap-2 sm:gap-3">
-      <!-- Notificaciones -->
-      <button type="button" aria-label="Comunicados" (click)="onBellClick()"
-        class="relative p-2 rounded-lg text-gray-500 hover:bg-gray-100 dark:text-gray-400 dark:hover:bg-gray-700">
-        <mat-icon>notifications</mat-icon>
-        <span *ngIf="hasBellAlerts()"
-          class="absolute right-1 top-1 inline-flex h-2.5 w-2.5 rounded-full bg-amber-400 ring-2 ring-white dark:ring-gray-800"></span>
+      <button type="button" aria-label="Comunicados" (click)="onBellClick()" hlmBtn variant="ghost" size="icon" class="relative">
+        <ng-icon name="lucideBell" size="1.25rem" />
+        @if (hasBellAlerts()) {
+          <span class="absolute right-1 top-1 inline-flex h-2.5 w-2.5 rounded-full bg-primary ring-2 ring-card"></span>
+        }
       </button>
 
-      <!-- Toggle tema claro/oscuro -->
-      <button type="button" (click)="toggleTheme()" aria-label="Cambiar tema"
-        class="p-2 rounded-lg text-gray-500 hover:bg-gray-100 dark:text-gray-400 dark:hover:bg-gray-700">
-        <mat-icon>{{ isDark ? 'light_mode' : 'dark_mode' }}</mat-icon>
+      <button type="button" (click)="toggleTheme()" aria-label="Cambiar tema" hlmBtn variant="ghost" size="icon">
+        <ng-icon [name]="isDark ? 'lucideSun' : 'lucideMoon'" size="1.25rem" />
       </button>
 
-      <!-- Usuario -->
       <div class="relative flex items-center">
-        <button type="button" data-dropdown-toggle="dropdown-user" aria-expanded="false"
-          class="flex items-center gap-2 p-1.5 rounded-full focus:ring-2 focus:ring-amber-500 focus:ring-offset-2 dark:focus:ring-offset-gray-800">
+        <button type="button" (click)="userMenuOpen = !userMenuOpen" hlmBtn variant="ghost" class="gap-2 rounded-full px-1.5">
           <span class="sr-only">Menú de usuario</span>
-          <img class="w-8 h-8 rounded-full object-cover ring-2 ring-gray-200 dark:ring-gray-600" [src]="getUserAvatarUrl(user)" alt="Usuario" />
-          <span class="hidden md:inline text-sm font-medium text-gray-700 dark:text-gray-300 truncate max-w-[120px]">{{ getUserDisplayName(user) }}</span>
+          <img class="w-8 h-8 rounded-full object-cover ring-2 ring-border" [src]="getUserAvatarUrl(user)" alt="Usuario" />
+          <span class="hidden md:inline text-sm font-medium text-foreground truncate max-w-[120px]">{{ getUserDisplayName(user) }}</span>
         </button>
-        <div id="dropdown-user" class="z-50 hidden absolute right-0 top-full mt-2 w-56 text-base list-none bg-white divide-y divide-gray-100 rounded-lg shadow-lg dark:bg-gray-800 dark:divide-gray-600"
-          role="menu">
-          <div class="px-4 py-3" role="none">
-            <p class="text-sm font-medium text-gray-900 dark:text-white truncate" role="none">{{ getUserDisplayName(user) }}</p>
-            <p class="text-sm text-gray-500 dark:text-gray-400" role="none">{{ user?.role_system ?? '—' }}</p>
-            <p class="text-sm text-gray-500 dark:text-gray-400 truncate" role="none">{{ getUserDomicilio(user) }}</p>
+        @if (userMenuOpen) {
+          <div class="z-50 absolute right-0 top-full mt-2 w-56 text-base list-none bg-popover text-popover-foreground divide-y divide-border rounded-lg shadow-lg border border-border"
+            role="menu">
+            <div class="px-4 py-3" role="none">
+              <p class="text-sm font-medium truncate" role="none">{{ getUserDisplayName(user) }}</p>
+              <p class="text-sm text-muted-foreground" role="none">{{ user?.role_system ?? '—' }}</p>
+              <p class="text-sm text-muted-foreground truncate" role="none">{{ getUserDomicilio(user) }}</p>
+            </div>
+            <ul class="py-1" role="none">
+              <li>
+                <button type="button" (click)="userMenuOpen = false; logout()" role="menuitem"
+                  class="flex w-full items-center gap-2 px-4 py-2 text-sm hover:bg-accent cursor-pointer text-left">
+                  <ng-icon name="lucideLogOut" size="1.1rem" />
+                  Salir
+                </button>
+              </li>
+            </ul>
           </div>
-          <ul class="py-1" role="none">
-            <li>
-              <a (click)="logout()" role="menuitem" href="javascript:void(0)"
-                class="flex items-center gap-2 px-4 py-2 text-sm text-gray-700 hover:bg-gray-100 dark:text-gray-300 dark:hover:bg-gray-700 dark:hover:text-white cursor-pointer">
-                <mat-icon class="text-lg">logout</mat-icon>
-                Salir
-              </a>
-            </li>
-          </ul>
-        </div>
+        }
       </div>
     </div>
   </div>
 </header>
 
-<div *ngIf="isAnnouncementModalOpen" class="fixed inset-0 z-40 flex items-center justify-center bg-black/45 p-4"
-  (click)="onAnnouncementBackdropClick($event)">
-  <div class="w-full max-w-[38rem] min-h-[32rem] max-h-[90vh] overflow-y-auto rounded-xl bg-white p-5 shadow-2xl dark:bg-gray-800" (click)="$event.stopPropagation()">
-    <div class="mb-3 flex items-start justify-between gap-3">
-      <h3 class="text-lg font-semibold text-gray-900 dark:text-white">
-        {{ currentAnnouncement?.title || 'Comunicado' }}
-      </h3>
-      <span *ngIf="announcementQueue.length > 1" class="rounded-full bg-amber-100 px-2 py-1 text-xs font-medium text-amber-700 dark:bg-amber-900/30 dark:text-amber-300">
-        {{ announcementQueueIndex + 1 }} / {{ announcementQueue.length }}
-      </span>
-      <button type="button" aria-label="Cerrar comunicado"
-        class="rounded-lg p-1 text-gray-500 hover:bg-gray-100 dark:text-gray-400 dark:hover:bg-gray-700"
-        (click)="closeAnnouncementModal(true)">
-        <mat-icon>close</mat-icon>
-      </button>
-    </div>
-
-    <p class="whitespace-pre-line text-sm text-gray-700 dark:text-gray-300 text-center">
-      {{ currentAnnouncement?.message }}
-    </p>
-
-    <img *ngIf="announcementImageUrl(currentAnnouncement)"
-      [src]="announcementImageUrl(currentAnnouncement) || ''"
-      alt="Imagen comunicado"
-      class="mt-3 max-h-[45vh] w-full rounded-lg border border-gray-200 dark:border-gray-600 object-contain bg-gray-50 dark:bg-gray-900/30" />
-
-    <div class="mt-5 flex justify-end gap-2">
-      <a *ngIf="currentAnnouncement?.cta_url"
-        [href]="currentAnnouncement?.cta_url || '#'"
-        class="inline-flex items-center gap-2 rounded-lg bg-sky-600 px-4 py-2 text-sm font-medium text-white hover:bg-sky-700"
-        (click)="closeAnnouncementModal(true)">
-        {{ currentAnnouncement?.cta_label || 'Abrir' }}
-      </a>
-      <button type="button"
-        class="rounded-lg border border-gray-300 px-4 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50 dark:border-gray-600 dark:text-gray-200 dark:hover:bg-gray-700"
-        (click)="closeAnnouncementModal(true)">
-        Cerrar
-      </button>
-    </div>
-  </div>
-</div>
-
-<div *ngIf="isSurveyModalOpen && currentSurvey" class="fixed inset-0 z-40 flex items-center justify-center bg-black/45 p-4"
-  (click)="onSurveyBackdropClick($event)">
-  <div class="w-full max-w-[38rem] min-h-[22rem] max-h-[90vh] overflow-y-auto rounded-xl bg-white p-5 shadow-2xl dark:bg-gray-800"
-    (click)="$event.stopPropagation()">
-    <div class="mb-3 flex items-start justify-between gap-3">
-      <h3 class="text-lg font-semibold text-gray-900 dark:text-white">
-        Encuesta: {{ currentSurvey.title }}
-      </h3>
-      <button type="button" aria-label="Cerrar encuesta"
-        class="rounded-lg p-1 text-gray-500 hover:bg-gray-100 dark:text-gray-400 dark:hover:bg-gray-700"
-        (click)="closeSurveyModal()">
-        <mat-icon>close</mat-icon>
-      </button>
-    </div>
-
-    <p class="whitespace-pre-line text-sm text-gray-700 dark:text-gray-300 text-center mb-4">
-      {{ currentSurvey.description }}
-    </p>
-
-    <div *ngIf="currentSurvey.question_type === 'CLOSED' || currentSurvey.question_type === 'MULTIPLE'" class="space-y-2">
-      <label *ngFor="let opt of surveyOptions(currentSurvey)" class="flex items-center gap-2 text-sm text-gray-700 dark:text-gray-300">
-        <input type="radio" name="survey-option" [value]="opt" [(ngModel)]="surveyAnswerOption" />
-        <span>{{ opt }}</span>
-      </label>
-    </div>
-
-    <div *ngIf="currentSurvey.question_type === 'CHECKBOX'" class="space-y-2">
-      <label *ngFor="let opt of surveyOptions(currentSurvey)" class="flex items-center gap-2 text-sm text-gray-700 dark:text-gray-300">
-        <input type="checkbox"
-          [checked]="surveyAnswerOptions.includes(opt)"
-          (change)="onSurveyOptionToggle(opt, $any($event.target).checked)" />
-        <span>{{ opt }}</span>
-      </label>
-    </div>
-
-    <p *ngIf="(currentSurvey.question_type === 'CLOSED' || currentSurvey.question_type === 'MULTIPLE' || currentSurvey.question_type === 'CHECKBOX') && surveyOptions(currentSurvey).length === 0"
-      class="text-sm text-amber-700 dark:text-amber-300 italic">
-      Esta encuesta no tiene opciones configuradas.
-    </p>
-
-    <div *ngIf="currentSurvey.question_type === 'OPEN'">
-      <textarea [(ngModel)]="surveyAnswerText" rows="4"
-        class="w-full rounded-lg border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-800 px-3 py-2 text-sm text-gray-900 dark:text-gray-100 focus:outline-none focus:ring-2 focus:ring-amber-500"
-        placeholder="Escribe tu respuesta"></textarea>
-    </div>
-
-    <div class="mt-5 flex justify-end">
-      <button type="button" [disabled]="submittingSurvey"
-        class="vc-btn-primary inline-flex items-center gap-2 disabled:opacity-60"
-        (click)="submitSurvey()">
-        <mat-icon class="!text-lg !w-5 !h-5">send</mat-icon>
-        Enviar respuesta
-      </button>
+@if (isAnnouncementModalOpen) {
+  <div class="fixed inset-0 z-40 flex items-center justify-center bg-black/45 p-4"
+    (click)="onAnnouncementBackdropClick($event)">
+    <div hlmCard class="w-full max-w-[38rem] min-h-[32rem] max-h-[90vh] overflow-y-auto p-5" (click)="$event.stopPropagation()">
+      <div class="mb-3 flex items-start justify-between gap-3">
+        <h3 class="text-lg font-semibold text-foreground">
+          {{ currentAnnouncement?.title || 'Comunicado' }}
+        </h3>
+        @if (announcementQueue.length > 1) {
+          <span hlmBadge variant="secondary">
+            {{ announcementQueueIndex + 1 }} / {{ announcementQueue.length }}
+          </span>
+        }
+        <button type="button" aria-label="Cerrar comunicado" hlmBtn variant="ghost" size="icon"
+          (click)="closeAnnouncementModal(true)">
+          <ng-icon name="lucideX" size="1.1rem" />
+        </button>
+      </div>
+      <p class="whitespace-pre-line text-sm text-muted-foreground text-center">
+        {{ currentAnnouncement?.message }}
+      </p>
+      @if (announcementImageUrl(currentAnnouncement)) {
+        <img
+          [src]="announcementImageUrl(currentAnnouncement) || ''"
+          alt="Imagen comunicado"
+          class="mt-3 max-h-[45vh] w-full rounded-lg border border-border object-contain bg-muted" />
+      }
+      <div class="mt-5 flex justify-end gap-2">
+        @if (currentAnnouncement?.cta_url) {
+          <a
+            [href]="currentAnnouncement?.cta_url || '#'"
+            hlmBtn
+            (click)="closeAnnouncementModal(true)">
+            {{ currentAnnouncement?.cta_label || 'Abrir' }}
+          </a>
+        }
+        <button type="button" hlmBtn variant="outline" (click)="closeAnnouncementModal(true)">
+          Cerrar
+        </button>
+      </div>
     </div>
   </div>
-</div>
+}
+
+@if (isSurveyModalOpen && currentSurvey) {
+  <div class="fixed inset-0 z-40 flex items-center justify-center bg-black/45 p-4"
+    (click)="onSurveyBackdropClick($event)">
+    <div hlmCard class="w-full max-w-[38rem] min-h-[22rem] max-h-[90vh] overflow-y-auto p-5"
+      (click)="$event.stopPropagation()">
+      <div class="mb-3 flex items-start justify-between gap-3">
+        <h3 class="text-lg font-semibold text-foreground">
+          Encuesta: {{ currentSurvey.title }}
+        </h3>
+        <button type="button" aria-label="Cerrar encuesta" hlmBtn variant="ghost" size="icon"
+          (click)="closeSurveyModal()">
+          <ng-icon name="lucideX" size="1.1rem" />
+        </button>
+      </div>
+      <p class="whitespace-pre-line text-sm text-muted-foreground text-center mb-4">
+        {{ currentSurvey.description }}
+      </p>
+      @if (currentSurvey.question_type === 'CLOSED' || currentSurvey.question_type === 'MULTIPLE') {
+        <div class="space-y-2">
+          @for (opt of surveyOptions(currentSurvey); track opt) {
+            <label class="flex items-center gap-2 text-sm text-foreground">
+              <input type="radio" name="survey-option" [value]="opt" [(ngModel)]="surveyAnswerOption" />
+              <span>{{ opt }}</span>
+            </label>
+          }
+        </div>
+      }
+      @if (currentSurvey.question_type === 'CHECKBOX') {
+        <div class="space-y-2">
+          @for (opt of surveyOptions(currentSurvey); track opt) {
+            <label class="flex items-center gap-2 text-sm text-foreground">
+              <input type="checkbox"
+                [checked]="surveyAnswerOptions.includes(opt)"
+                (change)="onSurveyOptionToggle(opt, $any($event.target).checked)" />
+              <span>{{ opt }}</span>
+            </label>
+          }
+        </div>
+      }
+      @if ((currentSurvey.question_type === 'CLOSED' || currentSurvey.question_type === 'MULTIPLE' || currentSurvey.question_type === 'CHECKBOX') && surveyOptions(currentSurvey).length === 0) {
+        <p class="text-sm text-primary italic">
+          Esta encuesta no tiene opciones configuradas.
+        </p>
+      }
+      @if (currentSurvey.question_type === 'OPEN') {
+        <textarea [(ngModel)]="surveyAnswerText" rows="4" hlmInput
+          placeholder="Escribe tu respuesta"></textarea>
+      }
+      <div class="mt-5 flex justify-end">
+        <button type="button" [disabled]="submittingSurvey" hlmBtn (click)="submitSurvey()">
+          Enviar respuesta
+        </button>
+      </div>
+    </div>
+  </div>
+}

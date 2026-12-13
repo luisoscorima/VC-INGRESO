@@ -2,9 +2,10 @@ import { Component, EventEmitter, OnDestroy, OnInit, Output, ViewChild, ElementR
 import { DomSanitizer, SafeResourceUrl } from '@angular/platform-browser';
 
 @Component({
-  selector: 'app-webcam',
-  templateUrl: './webcam.component.html',
-  styleUrls: ['./webcam.component.css']
+    selector: 'app-webcam',
+    templateUrl: './webcam.component.html',
+    styleUrls: ['./webcam.component.css'],
+    standalone: false
 })
 export class WebcamComponent implements OnInit, OnDestroy {
   @Output() photoCaptured = new EventEmitter<{ imageBase64: string; imageBlob: Blob }>();

@@ -1,18 +1,30 @@
-<div
-  *ngIf="visible"
-  role="alert"
-  class="license-alert-banner fixed left-0 right-0 top-0 z-[35] flex items-center justify-center gap-3 px-3 text-sm font-medium"
-  [class.license-alert-upcoming]="!isOverdue"
-  [class.license-alert-overdue]="isOverdue"
->
-  <span class="min-w-0 flex-1 text-center leading-snug">{{ message }}</span>
-  <button
-    *ngIf="!isOverdue"
-    type="button"
-    class="shrink-0 rounded p-1 opacity-80 hover:opacity-100 focus:outline-none focus:ring-2 focus:ring-offset-1"
-    [attr.aria-label]="'Cerrar alerta'"
-    (click)="dismiss()"
-  >
-    <mat-icon class="!h-5 !w-5 !text-[20px] leading-none">close</mat-icon>
-  </button>
-</div>
+@if (visible) {
+  <div
+    role="alert"
+    class="license-alert-banner fixed left-0 right-0 top-0 z-[35] flex items-center justify-center gap-3 border-b px-3 text-sm font-medium"
+    [class.border-primary/30]="!isOverdue"
+    [class.bg-primary/10]="!isOverdue"
+    [class.text-primary]="!isOverdue"
+    [class.border-destructive/40]="isOverdue"
+    [class.bg-destructive/10]="isOverdue"
+    [class.text-destructive]="isOverdue"
+    >
+    <span hlmBadge [variant]="isOverdue ? 'destructive' : 'default'">
+      {{ isOverdue ? 'Vencido' : 'Por vencer' }}
+    </span>
+    <span class="min-w-0 flex-1 text-center leading-snug">{{ message }}</span>
+    @if (!isOverdue) {
+      <button
+        type="button"
+        hlmBtn
+        variant="ghost"
+        size="icon"
+        class="shrink-0 opacity-80 hover:opacity-100"
+        [attr.aria-label]="'Cerrar alerta'"
+        (click)="dismiss()"
+        >
+        <ng-icon name="lucideX" size="1.1rem" />
+      </button>
+    }
+  </div>
+}

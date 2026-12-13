@@ -4,7 +4,7 @@ import { Observable, of } from 'rxjs';
 import { map, take } from 'rxjs/operators';
 import { AuthService } from './auth.service';
 import { NavPermissionService } from './nav-permission.service';
-import { ToastrService } from 'ngx-toastr';
+import { ToastService as ToastrService } from './ui/toast.service';
 
 /** Bloquea rutas de gestión si el usuario no tiene permiso de ver el módulo. */
 @Injectable({ providedIn: 'root' })

@@ -1,95 +1,240 @@
-﻿import { Component, OnInit } from '@angular/core';
-
-import { User } from '../user';
-import { UsersService } from '../users.service';
-import { Router } from '@angular/router';
-import { ToastrService } from 'ngx-toastr';
-import { AuthService } from '../auth.service';
-import { EntranceService } from '../entrance.service';
-import { initFlowbite } from 'flowbite';
-import { AccessLogService } from '../access-log.service';
-import { ReservationsService } from '../reservations.service';
-import { ApiService } from '../api.service';
+﻿import { CommonModule } from '@angular/common';
+import { ChangeDetectionStrategy, Component, OnInit, computed, signal } from '@angular/core';
+import { FormsModule } from '@angular/forms';
+import { Router, RouterLink } from '@angular/router';
+import { NgIcon, provideIcons } from '@ng-icons/core';
+import {
+  lucideAlertTriangle,
+  lucideCake,
+  lucideCalendar,
+  lucideCamera,
+  lucideCar,
+  lucideClock,
+  lucideHistory,
+  lucideHome,
+  lucideLogIn,
+  lucideLogOut,
+  lucidePawPrint,
+  lucideQrCode,
+  lucideTimerOff,
+  lucideUsers,
+  lucideWaves,
+  lucideX,
+} from '@ng-icons/lucide';
 import { forkJoin, Observable, of } from 'rxjs';
 import { catchError, map } from 'rxjs/operators';
+
 import {
-  todayYmdInAppTimeZone,
   addDaysYmd,
   mondayOfWeekYmd,
+  todayYmdInAppTimeZone,
 } from '../app-date.util';
+import { ApiService } from '../api.service';
+import { AuthService } from '../auth.service';
+import { AccessLogService } from '../access-log.service';
+import { EntranceService } from '../entrance.service';
+import { ReservationsService } from '../reservations.service';
 import { compressImageFile, MOBILE_PHOTO_COMPRESS } from '../shared/compress-image';
+import { PhotoSourcePickerComponent } from '../shared/photo-source-picker/photo-source-picker.component';
+import { User } from '../user';
+import { UsersService } from '../users.service';
+import { DataTableComponent, TableActionsDirective } from '../ui/data-table.component';
+import { PageShellComponent } from '../ui/page-shell.component';
+import { SpartanSharedModule } from '../ui/spartan-shared.module';
+import { createAppColumnHelper, injectAppTable } from '../ui/table/app-table';
+import { ToastService as ToastrService } from '../ui/toast.service';
 
+type HourPreset = 'today' | 'yesterday' | 'week';
+
+type DashLogRow = {
+  id?: number;
+  name?: string;
+  access_point_name?: string;
+  type?: string;
+  hour_entrance?: string;
+  date_entry?: string;
+  created_at?: string;
+  obs?: string;
+};
+
+type PoolOccupancy = {
+  name: string;
+  current: number;
+  max: number | null;
+  percent: number | null;
+};
+
+type DistributionSlice = {
+  label: string;
+  percent: number;
+  count: number;
+  colorClass: string;
+};
+
+type ChartBar = { label: string; value: number; count: number };
+
+const logHelper = createAppColumnHelper<DashLogRow>();
 
 @Component({
   selector: 'app-dashboard',
   templateUrl: './dashboard.component.html',
-  styleUrls: ['./dashboard.component.css']
+  styleUrls: ['./dashboard.component.css'],
+  standalone: true,
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  imports: [
+    CommonModule,
+    FormsModule,
+    RouterLink,
+    NgIcon,
+    SpartanSharedModule,
+    PageShellComponent,
+    PhotoSourcePickerComponent,
+    DataTableComponent,
+    TableActionsDirective,
+  ],
+  providers: [
+    provideIcons({
+      lucideAlertTriangle,
+      lucideCake,
+      lucideCalendar,
+      lucideCamera,
+      lucideCar,
+      lucideClock,
+      lucideHistory,
+      lucideHome,
+      lucideLogIn,
+      lucideLogOut,
+      lucidePawPrint,
+      lucideQrCode,
+      lucideTimerOff,
+      lucideUsers,
+      lucideWaves,
+      lucideX,
+    }),
+  ],
 })
 export class DashboardComponent implements OnInit {
 
   actualUser: User;
 
   /** Staff: filtro opcional por punto de acceso (null = todos). */
-  staffAccessPointId: number | null = null;
-  staffAccessPointOptions: { id: number; label: string }[] = [];
+  readonly staffAccessPointId = signal<number | null>(null);
+  readonly staffAccessPointOptions = signal<{ id: number; label: string }[]>([]);
 
   /** Staff: cumpleaños del mes (persons?fecha_cumple=-MM-) */
-  staffBirthdaysMonth: any[] = [];
-  loadingStaffBirthdays = false;
+  readonly staffBirthdaysMonth = signal<any[]>([]);
+  readonly loadingStaffBirthdays = signal(false);
   /** Vecino: cumpleaños de la semana (Lun–Dom) con énfasis ayer/hoy/mañana */
-  neighborWeekBirthdays: any[] = [];
-  loadingNeighborBirthdays = false;
+  readonly neighborWeekBirthdays = signal<any[]>([]);
+  readonly loadingNeighborBirthdays = signal(false);
   /** Dashboard: ingresos (movement INGRESO) hoy — mismo origen que Historial, todos los puntos */
-  accessLogsCountToday = 0;
+  readonly accessLogsCountToday = signal(0);
   /** Salidas registradas hoy (EGRESO + visitas externas con temp_exit_time). */
-  exitsTodayCount = 0;
+  readonly exitsTodayCount = signal(0);
   /** Visitas externas que excedieron tiempo autorizado hoy. */
-  stayExceededTodayCount = 0;
+  readonly stayExceededTodayCount = signal(0);
   /** Promedio de permanencia (min) de salidas cerradas hoy. */
-  avgPermanenceMinutesToday: number | null = null;
-  loadingLogs = false;
+  readonly avgPermanenceMinutesToday = signal<number | null>(null);
+  readonly loadingLogs = signal(false);
   /** Dashboard: últimos ingresos del día (INGRESO) */
-  lastAccessLogs: any[] = [];
+  readonly lastAccessLogs = signal<DashLogRow[]>([]);
   /** Dashboard: total casas registradas */
-  housesCount: number | null = null;
+  readonly housesCount = signal<number | null>(null);
   /** Dashboard: ingresos de personas hoy (tipo PERSONA, movement INGRESO) */
-  personsTodayCount = 0;
+  readonly personsTodayCount = signal(0);
   /** Dashboard: ingresos de vehículos hoy (tipo VEHÍCULO, movement INGRESO) */
-  vehiclesTodayCount = 0;
+  readonly vehiclesTodayCount = signal(0);
   /** Primer punto con controla_aforo (prioridad nombre "piscina") */
-  poolOccupancy: { name: string; current: number; max: number | null; percent: number | null } | null = null;
-  loadingPool = false;
+  readonly poolOccupancy = signal<PoolOccupancy | null>(null);
+  readonly loadingPool = signal(false);
   /** Dashboard: alertas activas (restringidos/observados); sin endpoint por ahora */
-  activeAlerts: any[] = [];
+  readonly activeAlerts = signal<any[]>([]);
   /** Dashboard: ingresos por hora para gráfico (opcional) */
-  chartIngresosPorHora: { label: string; value: number; count: number }[] = [];
-  ingresosHoraTotalCount = 0;
+  readonly chartIngresosPorHora = signal<ChartBar[]>([]);
+  readonly ingresosHoraTotalCount = signal(0);
   /** Staff: pastel ingresos por categoría de persona */
-  distributionVisitors: { label: string; percent: number; count: number; colorClass: string }[] = [];
+  readonly distributionVisitors = signal<DistributionSlice[]>([]);
   /** Dashboard: próximas reservas (primeras 5) */
-  upcomingReservations: any[] = [];
+  readonly upcomingReservations = signal<any[]>([]);
 
   isAdmin = false;
-  loadingSummary = false;
-  usersCount: number | null = null;
-  registeredHousesCount: number | null = null;
-  registeredVehiclesCount: number | null = null;
-  petsCount: number | null = null;
+  readonly loadingSummary = signal(false);
+  readonly usersCount = signal<number | null>(null);
+  readonly registeredHousesCount = signal<number | null>(null);
+  readonly registeredVehiclesCount = signal<number | null>(null);
+  readonly petsCount = signal<number | null>(null);
 
   /** Vecino: métricas del día (historial filtrado por sus casas en API) */
-  neighborVisitsTodayCount = 0;
-  neighborLastVisitLogs: any[] = [];
-  neighborUpcomingReservations: any[] = [];
+  readonly neighborVisitsTodayCount = signal(0);
+  readonly neighborLastVisitLogs = signal<DashLogRow[]>([]);
+  readonly neighborUpcomingReservations = signal<any[]>([]);
 
-  hourChartPreset: 'today' | 'yesterday' | 'week' = 'today';
-  loadingHourChart = false;
+  readonly hourChartPreset = signal<HourPreset>('today');
+  readonly loadingHourChart = signal(false);
   dayTrendStart = '';
   dayTrendEnd = '';
-  chartIngresosPorDia: { label: string; count: number; value: number }[] = [];
-  loadingDayTrend = false;
-  uploadingNeighborPhoto = false;
-  compressingNeighborPhoto = false;
-  showProfilePhotoPicker = false;
+  readonly chartIngresosPorDia = signal<ChartBar[]>([]);
+  readonly loadingDayTrend = signal(false);
+  readonly uploadingNeighborPhoto = signal(false);
+  readonly compressingNeighborPhoto = signal(false);
+  readonly showProfilePhotoPicker = signal(false);
+
+  readonly staffLogsQuery = signal('');
+  readonly neighborLogsQuery = signal('');
+  readonly staffLogsSorting = signal<{ id: string; desc: boolean }[]>([]);
+  readonly neighborLogsSorting = signal<{ id: string; desc: boolean }[]>([]);
+
+  readonly filteredStaffLogs = computed(() =>
+    this.filterLogs(this.lastAccessLogs(), this.staffLogsQuery())
+  );
+  readonly filteredNeighborLogs = computed(() =>
+    this.filterLogs(this.neighborLastVisitLogs(), this.neighborLogsQuery())
+  );
+
+  private readonly staffLogColumns = [
+    logHelper.accessor((row) => row.name || '—', { id: 'name', header: 'Nombre' }),
+    logHelper.accessor((row) => row.access_point_name || '—', { id: 'point', header: 'Punto' }),
+    logHelper.accessor((row) => row.type || '—', { id: 'type', header: 'Tipo' }),
+    logHelper.accessor((row) => this.formatLogTime(row), { id: 'hour', header: 'Hora' }),
+    logHelper.accessor((row) => row.obs || '—', { id: 'status', header: 'Estado' }),
+  ];
+
+  private readonly neighborLogColumns = [
+    logHelper.accessor((row) => row.name || '—', { id: 'name', header: 'Quién' }),
+    logHelper.accessor((row) => row.access_point_name || '—', { id: 'point', header: 'Punto' }),
+    logHelper.accessor((row) => this.formatLogTime(row), { id: 'hour', header: 'Hora' }),
+    logHelper.accessor((row) => row.obs || '—', { id: 'status', header: 'Estado' }),
+  ];
+
+  readonly staffLogsTable = injectAppTable(() => ({
+    columns: this.staffLogColumns,
+    data: this.filteredStaffLogs(),
+    getRowId: (row, index) => `${row.id ?? 'n'}-${row.date_entry ?? ''}-${index}`,
+    state: {
+      pagination: { pageIndex: 0, pageSize: 20 },
+      sorting: this.staffLogsSorting(),
+    },
+    onSortingChange: (updater) => {
+      this.staffLogsSorting.update((prev) =>
+        typeof updater === 'function' ? updater(prev) : updater
+      );
+    },
+  }));
+
+  readonly neighborLogsTable = injectAppTable(() => ({
+    columns: this.neighborLogColumns,
+    data: this.filteredNeighborLogs(),
+    getRowId: (row, index) => `${row.id ?? 'n'}-${row.date_entry ?? ''}-${index}`,
+    state: {
+      pagination: { pageIndex: 0, pageSize: 20 },
+      sorting: this.neighborLogsSorting(),
+    },
+    onSortingChange: (updater) => {
+      this.neighborLogsSorting.update((prev) =>
+        typeof updater === 'function' ? updater(prev) : updater
+      );
+    },
+  }));
 
   constructor(
     private router: Router,
@@ -101,6 +246,16 @@ export class DashboardComponent implements OnInit {
     private reservationsService: ReservationsService,
     private api: ApiService,
   ) { }
+
+  get dashboardSubtitle(): string {
+    if (this.isStaffView) {
+      return 'Panel operativo — zona horaria Lima (Perú).';
+    }
+    if (this.isNeighborView) {
+      return 'Tu resumen — zona horaria Lima (Perú).';
+    }
+    return 'Resumen';
+  }
 
   get isStaffView(): boolean {
     return this.auth.isStaff();
@@ -131,7 +286,7 @@ export class DashboardComponent implements OnInit {
   }
 
   get distributionVisitorsTotal(): number {
-    return (this.distributionVisitors || []).reduce((s, d) => s + (d.count || 0), 0);
+    return (this.distributionVisitors() || []).reduce((s, d) => s + (d.count || 0), 0);
   }
 
   /** Altura en px para barras del gráfico por hora (evita height.% sin contenedor con altura fija). */
@@ -157,7 +312,7 @@ export class DashboardComponent implements OnInit {
     };
     let acc = 0;
     const stops: string[] = [];
-    for (const d of this.distributionVisitors) {
+    for (const d of this.distributionVisitors()) {
       if (!d.count) {
         continue;
       }
@@ -195,17 +350,19 @@ export class DashboardComponent implements OnInit {
 
   /** Query `access_point` para historial unificado (staff). */
   private staffHistoryAccessPointParam(): string | undefined {
-    if (this.staffAccessPointId == null || this.staffAccessPointId <= 0) {
+    const pointId = this.staffAccessPointId();
+    if (pointId == null || pointId <= 0) {
       return undefined;
     }
-    return String(this.staffAccessPointId);
+    return String(pointId);
   }
 
   get staffAccessPointFilterLabel(): string {
-    if (this.staffAccessPointId == null) {
+    const pointId = this.staffAccessPointId();
+    if (pointId == null) {
       return 'Todos los puntos';
     }
-    const match = this.staffAccessPointOptions.find((p) => p.id === this.staffAccessPointId);
+    const match = this.staffAccessPointOptions().find((p) => p.id === pointId);
     return match?.label ?? 'Punto seleccionado';
   }
 
@@ -213,38 +370,40 @@ export class DashboardComponent implements OnInit {
     this.entranceService.getAllAccessPoints().subscribe({
       next: (raw: unknown) => {
         const list = Array.isArray(raw) ? raw : [];
-        this.staffAccessPointOptions = list
-          .map((p: Record<string, unknown>) => ({
-            id: Number(p['id'] ?? p['ap_id'] ?? 0),
-            label: String(p['name'] ?? p['ap_location'] ?? p['location'] ?? `Punto ${p['id'] ?? ''}`),
-          }))
-          .filter((o) => o.id > 0);
+        this.staffAccessPointOptions.set(
+          list
+            .map((p: Record<string, unknown>) => ({
+              id: Number(p['id'] ?? p['ap_id'] ?? 0),
+              label: String(p['name'] ?? p['ap_location'] ?? p['location'] ?? `Punto ${p['id'] ?? ''}`),
+            }))
+            .filter((o) => o.id > 0)
+        );
       },
       error: () => {
-        this.staffAccessPointOptions = [];
+        this.staffAccessPointOptions.set([]);
       },
     });
   }
 
   private reloadTodayMetrics(todayStr: string): void {
     const ap = this.isStaffView ? this.staffHistoryAccessPointParam() : undefined;
-    this.loadingLogs = true;
-    if (this.isStaffView && this.hourChartPreset === 'today') {
-      this.loadingHourChart = true;
+    this.loadingLogs.set(true);
+    if (this.isStaffView && this.hourChartPreset() === 'today') {
+      this.loadingHourChart.set(true);
     }
     this.accessLogService.getHistoryByRange(todayStr, todayStr, ap, { limit: 500, offset: 0 }).subscribe({
       next: (raw: unknown) => {
         const list = this.unwrapHistoryRows(raw);
         const ingreso = list.filter((r: any) => this.rowIsIngressMovement(r));
-        this.accessLogsCountToday = ingreso.length;
-        this.exitsTodayCount = this.countExitsToday(list);
-        this.stayExceededTodayCount = list.filter(
+        this.accessLogsCountToday.set(ingreso.length);
+        this.exitsTodayCount.set(this.countExitsToday(list));
+        this.stayExceededTodayCount.set(list.filter(
           (r: any) => Number(r?.stay_exceeded) === 1 && this.isRowFromToday(r, todayStr)
-        ).length;
-        this.avgPermanenceMinutesToday = this.computeAvgPermanenceClosedToday(list, todayStr);
-        this.personsTodayCount = ingreso.filter(
+        ).length);
+        this.avgPermanenceMinutesToday.set(this.computeAvgPermanenceClosedToday(list, todayStr));
+        this.personsTodayCount.set(ingreso.filter(
           (r: any) => String(r?.type ?? '').toUpperCase() === 'PERSONA'
-        ).length;
+        ).length);
         const isVehicleType = (t: unknown) => {
           const x = String(t ?? '')
             .normalize('NFD')
@@ -252,14 +411,14 @@ export class DashboardComponent implements OnInit {
             .toUpperCase();
           return x === 'VEHICULO';
         };
-        this.vehiclesTodayCount = ingreso.filter((r: any) => isVehicleType(r?.type)).length;
+        this.vehiclesTodayCount.set(ingreso.filter((r: any) => isVehicleType(r?.type)).length);
 
         if (this.isStaffView) {
           this.buildDistributionFromRows(ingreso);
         }
 
         if (this.isNeighborView) {
-          this.neighborVisitsTodayCount = ingreso.length;
+          this.neighborVisitsTodayCount.set(ingreso.length);
           const visitRows = ingreso
             .filter((r: any) => this.isNeighborVisitRow(r))
             .sort((a: any, b: any) => {
@@ -267,7 +426,7 @@ export class DashboardComponent implements OnInit {
               const tb = new Date(String(b?.date_entry ?? b?.created_at ?? 0)).getTime();
               return tb - ta;
             });
-          this.neighborLastVisitLogs = visitRows.slice(0, 8);
+          this.neighborLastVisitLogs.set(visitRows.slice(0, 8));
         }
 
         if (this.isStaffView) {
@@ -276,19 +435,19 @@ export class DashboardComponent implements OnInit {
             const tb = new Date(String(b?.date_entry ?? b?.created_at ?? 0)).getTime();
             return tb - ta;
           });
-          this.lastAccessLogs = sorted.slice(0, 8);
-          if (this.hourChartPreset === 'today') {
+          this.lastAccessLogs.set(sorted.slice(0, 8));
+          if (this.hourChartPreset() === 'today') {
             this.applyHourBucketsFromRows(ingreso);
           }
         }
-        this.loadingLogs = false;
+        this.loadingLogs.set(false);
       },
       error: () => {
-        this.loadingLogs = false;
-        if (this.isStaffView && this.hourChartPreset === 'today') {
-          this.loadingHourChart = false;
-          this.chartIngresosPorHora = [];
-          this.ingresosHoraTotalCount = 0;
+        this.loadingLogs.set(false);
+        if (this.isStaffView && this.hourChartPreset() === 'today') {
+          this.loadingHourChart.set(false);
+          this.chartIngresosPorHora.set([]);
+          this.ingresosHoraTotalCount.set(0);
         }
       },
     });
@@ -300,7 +459,7 @@ export class DashboardComponent implements OnInit {
     }
     const todayStr = todayYmdInAppTimeZone();
     this.reloadTodayMetrics(todayStr);
-    if (this.hourChartPreset !== 'today') {
+    if (this.hourChartPreset() !== 'today') {
       this.reloadHourIngresos();
     }
     this.reloadDayTrendAndAlerts(todayStr);
@@ -316,7 +475,7 @@ export class DashboardComponent implements OnInit {
     if (this.isStaffView) {
       const mm = todayStr.slice(5, 7);
       this.loadStaffMonthBirthdays(mm);
-      if (this.hourChartPreset !== 'today') {
+      if (this.hourChartPreset() !== 'today') {
         this.reloadHourIngresos();
       }
       this.reloadDayTrendAndAlerts(todayStr);
@@ -335,21 +494,21 @@ export class DashboardComponent implements OnInit {
               const sorted = [...list].sort((a: any, b: any) =>
                 String(a.reservation_date ?? '').localeCompare(String(b.reservation_date ?? ''))
               );
-              this.neighborUpcomingReservations = sorted.slice(0, 8);
+              this.neighborUpcomingReservations.set(sorted.slice(0, 8));
             },
             error: () => {
-              this.neighborUpcomingReservations = [];
+              this.neighborUpcomingReservations.set([]);
             },
           });
       } else {
-        this.neighborUpcomingReservations = [];
+        this.neighborUpcomingReservations.set([]);
       }
     }
 
     this.reloadTodayMetrics(todayStr);
 
     if (this.isStaffView || this.isNeighborView) {
-      this.loadingPool = true;
+      this.loadingPool.set(true);
       this.entranceService.getAllAccessPoints().subscribe({
         next: (pts: any) => {
           const arr = Array.isArray(pts) ? pts : [];
@@ -362,25 +521,25 @@ export class DashboardComponent implements OnInit {
             const cur = Number(pool.current_capacity ?? 0);
             const maxRaw = pool.max_capacity;
             const max = maxRaw != null && maxRaw !== '' ? Number(maxRaw) : null;
-            this.poolOccupancy = {
+            this.poolOccupancy.set({
               name: String(pool.name ?? 'Piscina'),
               current: cur,
               max,
               percent: max != null && max > 0 ? Math.min(100, Math.round((cur / max) * 100)) : null,
-            };
+            });
           } else {
-            this.poolOccupancy = null;
+            this.poolOccupancy.set(null);
           }
-          this.loadingPool = false;
+          this.loadingPool.set(false);
         },
         error: () => {
-          this.poolOccupancy = null;
-          this.loadingPool = false;
+          this.poolOccupancy.set(null);
+          this.loadingPool.set(false);
         },
       });
     } else {
-      this.poolOccupancy = null;
-      this.loadingPool = false;
+      this.poolOccupancy.set(null);
+      this.loadingPool.set(false);
     }
 
     const endDate = new Date(today);
@@ -397,7 +556,7 @@ export class DashboardComponent implements OnInit {
           const sorted = [...(list || [])].sort((a: any, b: any) =>
             String(a.reservation_date ?? '').localeCompare(String(b.reservation_date ?? ''))
           );
-          this.upcomingReservations = sorted.slice(0, 6);
+          this.upcomingReservations.set(sorted.slice(0, 6));
         },
       });
     }
@@ -407,48 +566,48 @@ export class DashboardComponent implements OnInit {
     if (!this.showRegistrationStats) {
       return;
     }
-    this.loadingSummary = true;
+    this.loadingSummary.set(true);
     this.api.getRaw('api/v1/catalog/dashboard-summary').subscribe({
       next: (res: any) => {
         const d = res?.data ?? res;
-        this.usersCount = d?.users_count ?? null;
-        this.housesCount = d?.houses_total ?? null;
-        this.registeredHousesCount = d?.houses_registered ?? null;
-        this.registeredVehiclesCount = d?.vehicles_count ?? null;
-        this.petsCount = d?.pets_count ?? null;
-        this.loadingSummary = false;
+        this.usersCount.set(d?.users_count ?? null);
+        this.housesCount.set(d?.houses_total ?? null);
+        this.registeredHousesCount.set(d?.houses_registered ?? null);
+        this.registeredVehiclesCount.set(d?.vehicles_count ?? null);
+        this.petsCount.set(d?.pets_count ?? null);
+        this.loadingSummary.set(false);
       },
       error: () => {
-        this.loadingSummary = false;
-        this.usersCount = null;
-        this.housesCount = null;
-        this.registeredHousesCount = null;
-        this.registeredVehiclesCount = null;
-        this.petsCount = null;
+        this.loadingSummary.set(false);
+        this.usersCount.set(null);
+        this.housesCount.set(null);
+        this.registeredHousesCount.set(null);
+        this.registeredVehiclesCount.set(null);
+        this.petsCount.set(null);
       },
     });
   }
 
   private loadStaffMonthBirthdays(mm: string): void {
-    this.loadingStaffBirthdays = true;
+    this.loadingStaffBirthdays.set(true);
     this.userService.getPersons({ fecha_cumple: `-${mm}-` }).subscribe({
       next: (res: any) => {
         const raw = res?.data && Array.isArray(res.data) ? res.data : Array.isArray(res) ? res : [];
         const sorted = [...raw].sort((a: any, b: any) =>
           String(a.birth_date ?? '').localeCompare(String(b.birth_date ?? ''))
         );
-        this.staffBirthdaysMonth = sorted.slice(0, 48);
-        this.loadingStaffBirthdays = false;
+        this.staffBirthdaysMonth.set(sorted.slice(0, 48));
+        this.loadingStaffBirthdays.set(false);
       },
       error: () => {
-        this.loadingStaffBirthdays = false;
-        this.staffBirthdaysMonth = [];
+        this.loadingStaffBirthdays.set(false);
+        this.staffBirthdaysMonth.set([]);
       },
     });
   }
 
   private loadNeighborWeekBirthdays(todayStr: string): void {
-    this.loadingNeighborBirthdays = true;
+    this.loadingNeighborBirthdays.set(true);
     const mon = mondayOfWeekYmd(todayStr);
     const yYesterday = addDaysYmd(todayStr, -1);
     const yTomorrow = addDaysYmd(todayStr, 1);
@@ -481,12 +640,12 @@ export class DashboardComponent implements OnInit {
       next: (arrays: any[][]) => {
         const merged = ([] as any[]).concat(...arrays);
         merged.sort((a, b) => String(a.sortYmd).localeCompare(String(b.sortYmd)));
-        this.neighborWeekBirthdays = merged.slice(0, 32);
-        this.loadingNeighborBirthdays = false;
+        this.neighborWeekBirthdays.set(merged.slice(0, 32));
+        this.loadingNeighborBirthdays.set(false);
       },
       error: () => {
-        this.loadingNeighborBirthdays = false;
-        this.neighborWeekBirthdays = [];
+        this.loadingNeighborBirthdays.set(false);
+        this.neighborWeekBirthdays.set([]);
       },
     });
   }
@@ -506,7 +665,7 @@ export class DashboardComponent implements OnInit {
       this.toastr.warning('Indica un rango de fechas válido (desde ≤ hasta).');
       return;
     }
-    this.loadingDayTrend = true;
+    this.loadingDayTrend.set(true);
     this.accessLogService
       .getHistoryByRange(start, end, this.staffHistoryAccessPointParam(), { limit: 500, offset: 0 })
       .subscribe({
@@ -523,11 +682,11 @@ export class DashboardComponent implements OnInit {
           }
           const keys = [...byDay.keys()].sort();
           const max = Math.max(1, ...keys.map((k) => byDay.get(k) || 0));
-          this.chartIngresosPorDia = keys.map((k) => {
+          this.chartIngresosPorDia.set(keys.map((k) => {
             const c = byDay.get(k) || 0;
             return { label: k, count: c, value: Math.round((c / max) * 100) };
-          });
-          this.loadingDayTrend = false;
+          }));
+          this.loadingDayTrend.set(false);
 
           const alertFrom = addDaysYmd(end, -7);
           const rows = ingreso.filter((r: any) => {
@@ -543,17 +702,17 @@ export class DashboardComponent implements OnInit {
             const tb = new Date(String(b?.date_entry ?? 0)).getTime();
             return tb - ta;
           });
-          this.activeAlerts = rows.slice(0, 5).map((r: any) => ({
+          this.activeAlerts.set(rows.slice(0, 5).map((r: any) => ({
             name: r.name,
             doc_number: r.doc_number,
             status: r.obs,
             at: r.date_entry,
-          }));
+          })));
         },
         error: () => {
-          this.loadingDayTrend = false;
-          this.chartIngresosPorDia = [];
-          this.activeAlerts = [];
+          this.loadingDayTrend.set(false);
+          this.chartIngresosPorDia.set([]);
+          this.activeAlerts.set([]);
         },
       });
   }
@@ -671,7 +830,7 @@ export class DashboardComponent implements OnInit {
     }
     const total = residentes + inquilinos + visitas + externas;
     const pct = (n: number) => (total ? Math.round((n / total) * 100) : 0);
-    this.distributionVisitors = [
+    this.distributionVisitors.set([
       {
         label: 'Residentes / propietarios',
         count: residentes,
@@ -696,7 +855,7 @@ export class DashboardComponent implements OnInit {
         percent: pct(externas),
         colorClass: 'bg-violet-500',
       },
-    ];
+    ]);
   }
 
   private hourFromHistoryRow(r: any): number {
@@ -722,14 +881,14 @@ export class DashboardComponent implements OnInit {
         buckets[h]++;
       }
     }
-    this.ingresosHoraTotalCount = buckets.reduce((a, b) => a + b, 0);
+    this.ingresosHoraTotalCount.set(buckets.reduce((a, b) => a + b, 0));
     const max = Math.max(...buckets, 1);
-    this.chartIngresosPorHora = buckets.map((c, h) => ({
+    this.chartIngresosPorHora.set(buckets.map((c, h) => ({
       label: `${h}h`,
       count: c,
       value: max > 0 ? Math.round((c / max) * 100) : 0,
-    }));
-    this.loadingHourChart = false;
+    })));
+    this.loadingHourChart.set(false);
   }
 
   reloadHourIngresos(): void {
@@ -737,19 +896,19 @@ export class DashboardComponent implements OnInit {
       return;
     }
     const todayStr = todayYmdInAppTimeZone();
-    if (this.hourChartPreset === 'today') {
+    if (this.hourChartPreset() === 'today') {
       this.reloadTodayMetrics(todayStr);
       return;
     }
     let start: string;
     let end: string;
-    if (this.hourChartPreset === 'yesterday') {
+    if (this.hourChartPreset() === 'yesterday') {
       start = end = addDaysYmd(todayStr, -1);
     } else {
       start = mondayOfWeekYmd(todayStr);
       end = todayStr;
     }
-    this.loadingHourChart = true;
+    this.loadingHourChart.set(true);
     this.accessLogService
       .getHistoryByRange(start, end, this.staffHistoryAccessPointParam(), { limit: 500, offset: 0 })
       .subscribe({
@@ -758,9 +917,9 @@ export class DashboardComponent implements OnInit {
           this.applyHourBucketsFromRows(list);
         },
         error: () => {
-          this.loadingHourChart = false;
-          this.chartIngresosPorHora = [];
-          this.ingresosHoraTotalCount = 0;
+          this.loadingHourChart.set(false);
+          this.chartIngresosPorHora.set([]);
+          this.ingresosHoraTotalCount.set(0);
         },
       });
   }
@@ -779,18 +938,18 @@ export class DashboardComponent implements OnInit {
       return;
     }
 
-    this.compressingNeighborPhoto = true;
+    this.compressingNeighborPhoto.set(true);
     let ready = file;
     try {
       ready = await compressImageFile(file, MOBILE_PHOTO_COMPRESS);
     } catch {
       this.toastr.warning('No se pudo optimizar la foto; se usará el original.');
     }
-    this.compressingNeighborPhoto = false;
-    this.uploadingNeighborPhoto = true;
+    this.compressingNeighborPhoto.set(false);
+    this.uploadingNeighborPhoto.set(true);
     this.api.uploadProfilePhoto(ready, { skipCompress: true }).subscribe({
       next: (res: any) => {
-        this.uploadingNeighborPhoto = false;
+        this.uploadingNeighborPhoto.set(false);
         const user = res?.data;
         if (user) {
           this.auth.updateCurrentUser(user);
@@ -800,25 +959,72 @@ export class DashboardComponent implements OnInit {
         }
       },
       error: () => {
-        this.uploadingNeighborPhoto = false;
+        this.uploadingNeighborPhoto.set(false);
       },
     });
   }
 
   triggerNeighborPhotoInput(): void {
-    this.showProfilePhotoPicker = true;
+    this.showProfilePhotoPicker.set(true);
   }
 
   closeProfilePhotoPicker(): void {
-    this.showProfilePhotoPicker = false;
+    this.showProfilePhotoPicker.set(false);
   }
 
   isProfilePhotoBusy(): boolean {
-    return this.compressingNeighborPhoto || this.uploadingNeighborPhoto;
+    return this.compressingNeighborPhoto() || this.uploadingNeighborPhoto();
+  }
+
+  onStaffLogsQuery(value: string): void {
+    this.staffLogsQuery.set(value);
+  }
+
+  onNeighborLogsQuery(value: string): void {
+    this.neighborLogsQuery.set(value);
+  }
+
+  pickStaffAccessPoint(value: number | null): void {
+    this.staffAccessPointId.set(value);
+    this.onStaffAccessPointFilterChange();
+  }
+
+  pickHourPreset(value: string): void {
+    if (value !== 'today' && value !== 'yesterday' && value !== 'week') {
+      return;
+    }
+    this.hourChartPreset.set(value);
+    this.reloadHourIngresos();
+  }
+
+  formatLogTime(row: DashLogRow): string {
+    const hour = String(row.hour_entrance ?? '').trim();
+    if (hour) {
+      return hour;
+    }
+    const raw = row.date_entry ?? row.created_at;
+    if (!raw) {
+      return '—';
+    }
+    const parsed = new Date(String(raw));
+    if (Number.isNaN(parsed.getTime())) {
+      return '—';
+    }
+    return parsed.toLocaleTimeString('es-PE', { hour: '2-digit', minute: '2-digit' });
+  }
+
+  private filterLogs(rows: DashLogRow[], query: string): DashLogRow[] {
+    const q = query.trim().toLowerCase();
+    if (!q) {
+      return rows;
+    }
+    return rows.filter((row) =>
+      [row.name, row.access_point_name, row.type, row.obs, row.hour_entrance, row.date_entry]
+        .some((value) => String(value ?? '').toLowerCase().includes(q))
+    );
   }
 
   ngOnInit() {
-    initFlowbite();
 
     if (this.auth.checkToken('user_id')) {
       this.userService.getUserById(Number(this.auth.getTokenItem('user_id'))).subscribe((user: User) => {

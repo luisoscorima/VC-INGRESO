@@ -1,270 +1,219 @@
-<div *ngIf="true" class="vc-page">
-    <div class="vc-page-inner vc-card bg-white dark:bg-gray-800/90 p-4 sm:p-6">
-        <h2 class="text-xl font-semibold text-gray-900 dark:text-white mb-4">Mascotas</h2>
-        <div class="mb-2 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
-            <button *ngIf="canManagePetsCrud" type="button" (click)="newPet()" class="vc-btn-primary me-2 py-1.5">
-                Nuevo
-            </button>
-            <span class="text-sm font-medium text-gray-700 dark:text-gray-300">Total mascotas: {{ pets.length }}</span>
-        </div>
-
-        <div class="vc-filter-row">
-            <input [(ngModel)]="searchTerm" type="text" placeholder="Buscar por nombre, especie o raza..." class="vc-input-search md:flex-1" />
-            <select [(ngModel)]="selectedBlock" class="vc-select-sm">
-                <option value="">Mz: Todas</option>
-                <option *ngFor="let block of uniqueBlocks" [value]="block">Mz: {{block}}</option>
-            </select>
-            <select [(ngModel)]="selectedLot" class="vc-select-sm">
-                <option value="">Lt: Todos</option>
-                <option *ngFor="let lot of uniqueLots" [value]="lot">Lt: {{lot}}</option>
-            </select>
-        </div>
-
-        <div class="vc-table-wrap">
-            <table class="vc-table text-left text-gray-600 dark:text-gray-300">
-                <thead>
-                    <tr class="vc-thead-row">
-                        <th scope="col" class="vc-th w-12"></th>
-                        <th scope="col" class="vc-th">Nombre</th>
-                        <th scope="col" class="vc-th">Especie</th>
-                        <th scope="col" class="vc-th">Raza</th>
-                        <th scope="col" class="vc-th">Casa</th>
-                        <th scope="col" class="vc-th">Propietario</th>
-                        <th scope="col" class="vc-th">{{ labelStatusValidated }}</th>
-                        <th scope="col" class="vc-th">{{ labelStatusSystem }}</th>
-                        <th scope="col" class="vc-th text-right">
-                            Acciones
-                            <span class="sr-only">Editar</span>
-                        </th>
-                    </tr>
-                </thead>
-                <tbody>
-                    <tr *ngFor="let p of paginatedPets" class="vc-tbody-row bg-white dark:bg-gray-900/40" [class.opacity-60]="!isRegistroActivo(p.status_system)">
-                        <td class="vc-td">
-                            <div *ngIf="p.photo_url" class="w-10 h-10 rounded-full overflow-hidden">
-                                <img [src]="getPhotoUrl(p.photo_url)" alt="Foto" class="w-full h-full object-cover">
-                            </div>
-                            <div *ngIf="!p.photo_url" class="flex items-center justify-center w-10 h-10 rounded-full bg-gray-300 dark:bg-gray-600 text-gray-700 dark:text-gray-300">
-                                <mat-icon class="!text-lg !w-5 !h-5">{{ getPetIcon(p.species) }}</mat-icon>
-                            </div>
-                        </td>
-                        <th scope="row" class="vc-td font-medium uppercase">
-                            {{p.name}}
-                        </th>
-                        <td class="vc-td uppercase">{{p.species}}</td>
-                        <td class="vc-td uppercase">{{p.breed || '-'}}</td>
-                        <td class="vc-td uppercase">{{ getHouseDisplay(p) }}</td>
-                        <td class="vc-td uppercase">{{ getOwnerName(p.owner_id) }}</td>
-                        <td class="vc-td uppercase">{{ p.status_validated || 'PERMITIDO' }}</td>
-                        <td class="vc-td">
-                            <label class="inline-flex items-center cursor-pointer" [class.opacity-50]="!canManagePetsCrud" [class.pointer-events-none]="!canManagePetsCrud">
-                                <input type="checkbox" class="sr-only peer" [checked]="isRegistroActivo(p.status_system)" (change)="togglePetRegistro(p)" [disabled]="!canManagePetsCrud">
-                                <div class="relative w-11 h-6 bg-gray-200 rounded-full peer dark:bg-gray-600 peer-checked:after:translate-x-full rtl:peer-checked:after:-translate-x-full after:content-[''] after:absolute after:top-[2px] after:start-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all dark:border-gray-500 peer-checked:bg-blue-600"></div>
-                                <span class="ms-2 text-xs font-medium text-gray-700 dark:text-gray-300">{{ isRegistroActivo(p.status_system) ? 'ACTIVO' : 'INACTIVO' }}</span>
-                            </label>
-                        </td>
-                        <td class="vc-td text-right">
-                            <div class="inline-flex flex-wrap justify-end gap-1">
-                            <button *ngIf="p.photo_url" type="button" (click)="openViewPhoto(p)" class="vc-action-btn vc-action-btn--view" title="Ver foto" aria-label="Ver foto">
-                                <svg fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
-                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
-                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" />
-                                </svg>
-                            </button>
-                            <button *ngIf="canManagePetsCrud" type="button" (click)="editPet(p)" class="vc-action-btn vc-action-btn--edit" title="Editar" aria-label="Editar">
-                                <svg fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
-                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" />
-                                </svg>
-                            </button>
-                            </div>
-                        </td>
-                    </tr>
-                </tbody>
-            </table>
-        </div>
-
-        <div class="vc-pagination">
-            <div class="vc-pagination-meta">
-                <span>Filas por pagina</span>
-                <select [(ngModel)]="pageSize" (ngModelChange)="onPageSizeChange()" class="px-2 py-1 border border-gray-300 rounded dark:bg-gray-600 dark:border-gray-500 dark:text-white">
-                    <option *ngFor="let size of pageSizeOptions" [ngValue]="size">{{ size }}</option>
-                </select>
-                <span>Mostrando {{ filteredPets.length }} resultados</span>
-            </div>
-            <div class="vc-pagination-nav">
-                <button type="button" (click)="previousPage()" [disabled]="currentPage === 1" class="vc-btn-outline">Anterior</button>
-                <span>Pagina {{ currentPage }} de {{ petsTotalPages }}</span>
-                <button type="button" (click)="nextPage()" [disabled]="currentPage >= petsTotalPages" class="vc-btn-outline">Siguiente</button>
-            </div>
-        </div>
-    </div>
-</div>
-
-<!-- Modal toggle new pet -->
-<button id="pets-new-pet-button" data-modal-target="pets-new-pet-modal" data-modal-toggle="pets-new-pet-modal" class="hidden" type="button" aria-hidden="true">
-    NUEVA MASCOTA
-</button>
-
-<!-- Main modal new pet -->
-<div id="pets-new-pet-modal" data-modal-backdrop="static" tabindex="-1" aria-hidden="true" class="hidden overflow-y-auto overflow-x-hidden fixed top-0 right-0 left-0 z-50 justify-center items-center w-full md:inset-0 h-[calc(100%-1rem)] max-h-full">
-    <div class="vc-modal-panel">
-        <!-- Modal content -->
-        <div class="relative min-w-0 bg-white rounded-lg shadow dark:bg-gray-700">
-            <!-- Modal header -->
-            <div class="flex items-center justify-between p-4 md:p-5 border-b rounded-t dark:border-gray-600">
-                <h3 class="text-xl font-semibold text-gray-900 dark:text-white">
-                    Nueva mascota
-                </h3>
-                <button type="button" class="text-gray-400 bg-transparent hover:bg-gray-200 hover:text-gray-900 rounded-lg text-sm w-8 h-8 ms-auto inline-flex justify-center items-center dark:hover:bg-gray-600 dark:hover:text-white" data-modal-hide="pets-new-pet-modal">
-                    <svg class="w-3 h-3" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 14 14">
-                        <path stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="m1 1 6 6m0 0 6 6M7 7l6-6M7 7l-6 6"/>
-                    </svg>
-                    <span class="sr-only">Close modal</span>
-                </button>
-            </div>
-            <!-- Modal body -->
-            <div class="p-4 md:p-5 grid min-w-0 grid-cols-1 sm:grid-cols-2">
-                <div class="col-span-1 mb-2 mx-1">
-                    <label for="pets-nameNew" class="block mb-2 text-sm font-medium text-gray-900 dark:text-white">Nombre</label>
-                    <input [(ngModel)]="petToAdd.name" type="text" name="nameNew" id="pets-nameNew" class="vc-field w-full" placeholder="Nombre..." required />
-                </div>
-                <div class="col-span-1 mb-2 mx-1">
-                    <label for="pets-speciesNew" class="block mb-2 text-sm font-medium text-gray-900 dark:text-white">Especie</label>
-                    <select [(ngModel)]="petToAdd.species" name="speciesNew" id="pets-speciesNew" class="vc-field w-full" required>
-                        <option value="PERRO">Perro</option>
-                        <option value="GATO">Gato</option>
-                        <option value="AVE">Ave</option>
-                        <option value="PEQUEÑO MAMÍFERO">Pequeño Mamífero</option>
-                        <option value="ACUÁTICO">Acuático</option>
-                        <option value="EXÓTICO">Exótico</option>
-                        <option value="OTRO">Otro</option>
-                    </select>
-                </div>
-                <div class="col-span-1 mb-2 mx-1">
-                    <label for="pets-breedNew" class="block mb-2 text-sm font-medium text-gray-900 dark:text-white">Raza</label>
-                    <input [(ngModel)]="petToAdd.breed" type="text" name="breedNew" id="pets-breedNew" class="vc-field w-full" placeholder="Raza..." />
-                </div>
-                <div class="col-span-1 mb-2 mx-1">
-                    <label for="pets-colorNew" class="block mb-2 text-sm font-medium text-gray-900 dark:text-white">Color</label>
-                    <input [(ngModel)]="petToAdd.color" type="text" name="colorNew" id="pets-colorNew" class="vc-field w-full" placeholder="Color..." />
-                </div>
-                <div class="col-span-1 mb-2 mx-1">
-                    <label for="pets-houseIdNew" class="block mb-2 text-sm font-medium text-gray-900 dark:text-white">Casa</label>
-                    <select [(ngModel)]="petToAdd.house_id" name="houseIdNew" id="pets-houseIdNew" class="vc-field w-full" required>
-                        <option value="">Seleccionar casa...</option>
-                        <option *ngFor="let h of houses" [value]="h.house_id">Mz:{{ h.block_house }} Lt:{{ h.lot }}{{ h.apartment ? ' Dpto: ' + h.apartment : '' }}</option>
-                    </select>
-                </div>
-                <div class="col-span-1 mb-2 mx-1">
-                    <label for="pets-statusNew" class="block mb-2 text-sm font-medium text-gray-900 dark:text-white">{{ labelStatusValidated }}</label>
-                    <select [(ngModel)]="petToAdd.status_validated" name="statusNew" id="pets-statusNew" class="vc-field w-full" required>
-                        <option *ngFor="let s of statusValidatedOptions" [ngValue]="s">{{ s }}</option>
-                    </select>
-                </div>
-                <div class="col-span-1 mb-2 mx-1 flex items-end">
-                    <label class="inline-flex items-center cursor-pointer mb-2">
-                        <input type="checkbox" class="sr-only peer" [ngModel]="isRegistroActivo(petToAdd.status_system)" (ngModelChange)="onRegistroToggleModel(petToAdd, $event)" name="pets-statusSystemNew">
-                        <div class="relative w-11 h-6 bg-gray-200 rounded-full peer dark:bg-gray-600 peer-checked:after:translate-x-full rtl:peer-checked:after:-translate-x-full after:content-[''] after:absolute after:top-[2px] after:start-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all dark:border-gray-500 peer-checked:bg-blue-600"></div>
-                        <span class="ms-3 text-sm font-medium text-gray-900 dark:text-gray-200">{{ labelStatusSystem }} ({{ isRegistroActivo(petToAdd.status_system) ? 'ACTIVO' : 'INACTIVO' }})</span>
-                    </label>
-                </div>
-            </div>
-            <!-- Modal footer -->
-            <div class="vc-modal-footer">
-                <button (click)="createPet()" data-modal-hide="pets-new-pet-modal" type="button" class="vc-btn-primary">Guardar</button>
-                <button (click)="clean()" data-modal-hide="pets-new-pet-modal" type="button" class="vc-btn-cancel">Cancelar</button>
-            </div>
-        </div>
-    </div>
-</div>
-
-<!-- Modal toggle edit pet -->
-<button id="pets-edit-pet-button" data-modal-target="pets-edit-pet-modal" data-modal-toggle="pets-edit-pet-modal" class="hidden" type="button" aria-hidden="true">
-    EDITAR MASCOTA
-</button>
-
-<!-- Main modal edit pet -->
-<div id="pets-edit-pet-modal" data-modal-backdrop="static" tabindex="-1" aria-hidden="true" class="hidden overflow-y-auto overflow-x-hidden fixed top-0 right-0 left-0 z-50 justify-center items-center w-full md:inset-0 h-[calc(100%-1rem)] max-h-full">
-    <div class="vc-modal-panel">
-        <!-- Modal content -->
-        <div class="relative min-w-0 bg-white rounded-lg shadow dark:bg-gray-700">
-            <!-- Modal header -->
-            <div class="flex items-center justify-between p-4 md:p-5 border-b rounded-t dark:border-gray-600">
-                <h3 class="text-xl font-semibold text-gray-900 dark:text-white">
-                    Editar mascota
-                </h3>
-                <button type="button" class="text-gray-400 bg-transparent hover:bg-gray-200 hover:text-gray-900 rounded-lg text-sm w-8 h-8 ms-auto inline-flex justify-center items-center dark:hover:bg-gray-600 dark:hover:text-white" data-modal-hide="pets-edit-pet-modal">
-                    <svg class="w-3 h-3" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 14 14">
-                        <path stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="m1 1 6 6m0 0 6 6M7 7l6-6M7 7l-6 6"/>
-                    </svg>
-                    <span class="sr-only">Close modal</span>
-                </button>
-            </div>
-            <!-- Modal body -->
-            <div class="p-4 md:p-5 grid min-w-0 grid-cols-1 sm:grid-cols-2" *ngIf="petToEdit">
-                <div class="col-span-1 mb-2 mx-1">
-                    <label for="pets-nameEdit" class="block mb-2 text-sm font-medium text-gray-900 dark:text-white">Nombre</label>
-                    <input [(ngModel)]="petToEdit.name" type="text" name="nameEdit" id="pets-nameEdit" class="vc-field w-full" required />
-                </div>
-                <div class="col-span-1 mb-2 mx-1">
-                    <label for="pets-speciesEdit" class="block mb-2 text-sm font-medium text-gray-900 dark:text-white">Especie</label>
-                    <select [(ngModel)]="petToEdit.species" name="speciesEdit" id="pets-speciesEdit" class="vc-field w-full" required>
-                        <option value="PERRO">Perro</option>
-                        <option value="GATO">Gato</option>
-                        <option value="AVE">Ave</option>
-                        <option value="PEQUEÑO MAMÍFERO">Pequeño Mamífero</option>
-                        <option value="ACUÁTICO">Acuático</option>
-                        <option value="EXÓTICO">Exótico</option>
-                        <option value="OTRO">Otro</option>
-                    </select>
-                </div>
-                <div class="col-span-1 mb-2 mx-1">
-                    <label for="pets-breedEdit" class="block mb-2 text-sm font-medium text-gray-900 dark:text-white">Raza</label>
-                    <input [(ngModel)]="petToEdit.breed" type="text" name="breedEdit" id="pets-breedEdit" class="vc-field w-full" />
-                </div>
-                <div class="col-span-1 mb-2 mx-1">
-                    <label for="pets-colorEdit" class="block mb-2 text-sm font-medium text-gray-900 dark:text-white">Color</label>
-                    <input [(ngModel)]="petToEdit.color" type="text" name="colorEdit" id="pets-colorEdit" class="vc-field w-full" />
-                </div>
-                <div class="col-span-1 mb-2 mx-1">
-                    <label for="pets-houseIdEdit" class="block mb-2 text-sm font-medium text-gray-900 dark:text-white">Casa</label>
-                    <select [(ngModel)]="petToEdit.house_id" name="houseIdEdit" id="pets-houseIdEdit" class="vc-field w-full" required>
-                        <option *ngFor="let h of houses" [value]="h.house_id">Mz:{{ h.block_house }} Lt:{{ h.lot }}{{ h.apartment ? ' Dpto: ' + h.apartment : '' }}</option>
-                    </select>
-                </div>
-                <div class="col-span-1 mb-2 mx-1">
-                    <label for="pets-statusEdit" class="block mb-2 text-sm font-medium text-gray-900 dark:text-white">{{ labelStatusValidated }}</label>
-                    <select [(ngModel)]="petToEdit.status_validated" name="statusEdit" id="pets-statusEdit" class="vc-field w-full" required>
-                        <option *ngFor="let s of statusValidatedOptions" [ngValue]="s">{{ s }}</option>
-                    </select>
-                </div>
-                <div class="col-span-1 mb-2 mx-1 flex items-end">
-                    <label class="inline-flex items-center cursor-pointer mb-2">
-                        <input type="checkbox" class="sr-only peer" [ngModel]="isRegistroActivo(petToEdit.status_system)" (ngModelChange)="onRegistroToggleModel(petToEdit, $event)" name="pets-statusSystemEdit">
-                        <div class="relative w-11 h-6 bg-gray-200 rounded-full peer dark:bg-gray-600 peer-checked:after:translate-x-full rtl:peer-checked:after:-translate-x-full after:content-[''] after:absolute after:top-[2px] after:start-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all dark:border-gray-500 peer-checked:bg-blue-600"></div>
-                        <span class="ms-3 text-sm font-medium text-gray-900 dark:text-gray-200">{{ labelStatusSystem }} ({{ isRegistroActivo(petToEdit.status_system) ? 'ACTIVO' : 'INACTIVO' }})</span>
-                    </label>
-                </div>
-            </div>
-            <!-- Modal footer -->
-            <div class="vc-modal-footer">
-                <button (click)="updatePet()" data-modal-hide="pets-edit-pet-modal" type="button" class="vc-btn-primary">Guardar</button>
-                <button (click)="clean()" data-modal-hide="pets-edit-pet-modal" type="button" class="vc-btn-cancel">Cancelar</button>
-            </div>
-        </div>
-    </div>
-</div>
-
-<!-- Modal ver foto mascota -->
-<div *ngIf="showViewPhotoDialog" class="photo-view-overlay" (click)="closeViewPhoto()">
-  <div class="photo-view-modal" (click)="$event.stopPropagation()">
-    <div class="photo-view-header">
-      <h3>{{ viewPhotoTitle }}</h3>
-      <button type="button" (click)="closeViewPhoto()" class="text-gray-400 hover:text-gray-600 dark:hover:text-white">
-        <svg class="w-5 h-5" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M4.293 4.293a1 1 0 011.414 0L10 8.586l4.293-4.293a1 1 0 111.414 1.414L11.414 10l4.293 4.293a1 1 0 01-1.414 1.414L10 11.414l-4.293 4.293a1 1 0 01-1.414-1.414L8.586 10 4.293 5.707a1 1 0 010-1.414z" clip-rule="evenodd"/></svg>
+<app-page-shell title="Mascotas" subtitle="Registro de mascotas por vivienda">
+  <div pageActions class="flex flex-wrap gap-2">
+    @if (canManagePetsCrud()) {
+      <button hlmBtn type="button" class="h-11" (click)="newPet()">
+        <ng-icon name="lucidePlus" size="1.1rem" class="mr-1.5" />
+        Nuevo
       </button>
-    </div>
-    <img *ngIf="viewPhotoUrl" [src]="viewPhotoUrl" [alt]="viewPhotoTitle" class="photo-view-img" />
+    }
   </div>
-</div>
 
+  <app-data-table
+    [table]="table"
+    [globalFilter]="searchTerm()"
+    (globalFilterChange)="onSearchChange($event)"
+    searchPlaceholder="Buscar por nombre, especie o raza…"
+    [emptyMessage]="emptyMessage()"
+  >
+    <ng-template tableActions>
+      <span class="text-sm text-muted-foreground tabular-nums">Total mascotas: {{ pets().length }}</span>
+    </ng-template>
+
+    <ng-template tableFilters>
+      <select
+        class="h-11 w-full min-w-[9rem] rounded-md border border-input bg-background px-3 text-sm sm:w-auto"
+        [value]="selectedBlock()"
+        (change)="onBlockChange($any($event.target).value)"
+        aria-label="Filtrar manzana"
+      >
+        <option value="">Mz: Todas</option>
+        @for (block of uniqueBlocks(); track block) {
+          <option [value]="block">Mz: {{ block }}</option>
+        }
+      </select>
+      <select
+        class="h-11 w-full min-w-[9rem] rounded-md border border-input bg-background px-3 text-sm sm:w-auto"
+        [value]="selectedLot()"
+        (change)="onLotChange($any($event.target).value)"
+        aria-label="Filtrar lote"
+      >
+        <option value="">Lt: Todos</option>
+        @for (lot of uniqueLots(); track lot) {
+          <option [value]="lot">Lt: {{ lot }}</option>
+        }
+      </select>
+    </ng-template>
+  </app-data-table>
+</app-page-shell>
+
+@if (showNewPetModal()) {
+  <div
+    class="fixed inset-0 z-50 flex items-end justify-center bg-black/50 p-0 sm:items-center sm:p-4"
+    (click)="closePetModals()"
+  >
+    <div
+      hlmCard
+      class="max-h-[92dvh] w-full overflow-y-auto rounded-b-none sm:max-w-3xl sm:rounded-xl"
+      (click)="$event.stopPropagation()"
+    >
+      <header hlmCardHeader class="flex flex-row items-center justify-between">
+        <h3 hlmCardTitle>Nueva mascota</h3>
+        <button type="button" hlmBtn variant="ghost" size="icon" class="h-11 w-11" (click)="closePetModals()" aria-label="Cerrar">
+          <ng-icon name="lucideX" size="1.1rem" />
+        </button>
+      </header>
+      <div hlmCardContent class="grid grid-cols-1 gap-4 sm:grid-cols-2">
+        <div>
+          <label hlmLabel for="pets-nameNew">Nombre</label>
+          <input hlmInput [(ngModel)]="petToAdd.name" type="text" name="nameNew" id="pets-nameNew" class="mt-1 h-11 w-full" placeholder="Nombre..." required />
+        </div>
+        <div>
+          <label hlmLabel for="pets-speciesNew">Especie</label>
+          <select hlmInput class="mt-1 h-11 w-full" [(ngModel)]="petToAdd.species" name="speciesNew" id="pets-speciesNew" required>
+            @for (s of speciesOptions; track s.value) {
+              <option [value]="s.value">{{ s.label }}</option>
+            }
+          </select>
+        </div>
+        <div>
+          <label hlmLabel for="pets-breedNew">Raza</label>
+          <input hlmInput [(ngModel)]="petToAdd.breed" type="text" name="breedNew" id="pets-breedNew" class="mt-1 h-11 w-full" placeholder="Raza..." />
+        </div>
+        <div>
+          <label hlmLabel for="pets-colorNew">Color</label>
+          <input hlmInput [(ngModel)]="petToAdd.color" type="text" name="colorNew" id="pets-colorNew" class="mt-1 h-11 w-full" placeholder="Color..." />
+        </div>
+        <div>
+          <label hlmLabel for="pets-houseIdNew">Casa</label>
+          <select hlmInput class="mt-1 h-11 w-full" [(ngModel)]="petToAdd.house_id" name="houseIdNew" id="pets-houseIdNew" required>
+            <option value="">Seleccionar casa...</option>
+            @for (h of houses(); track h.house_id) {
+              <option [value]="h.house_id">Mz:{{ h.block_house }} Lt:{{ h.lot }}{{ h.apartment ? ' Dpto: ' + h.apartment : '' }}</option>
+            }
+          </select>
+        </div>
+        <div>
+          <label hlmLabel for="pets-statusNew">{{ labelStatusValidated }}</label>
+          <select hlmInput class="mt-1 h-11 w-full" [(ngModel)]="petToAdd.status_validated" name="statusNew" id="pets-statusNew" required>
+            @for (s of statusValidatedOptions; track s) {
+              <option [ngValue]="s">{{ s }}</option>
+            }
+          </select>
+        </div>
+        <label class="inline-flex min-h-11 items-center gap-3 sm:col-span-2">
+          <input
+            type="checkbox"
+            class="sr-only peer"
+            [ngModel]="isRegistroActivo(petToAdd.status_system)"
+            (ngModelChange)="onRegistroToggleModel(petToAdd, $event)"
+            name="pets-statusSystemNew"
+          />
+          <div class="relative h-6 w-11 rounded-full bg-muted peer-checked:bg-primary after:absolute after:start-[2px] after:top-[2px] after:h-5 after:w-5 after:rounded-full after:border after:bg-background after:transition-all peer-checked:after:translate-x-full"></div>
+          <span class="text-sm font-medium">{{ labelStatusSystem }} ({{ isRegistroActivo(petToAdd.status_system) ? 'ACTIVO' : 'INACTIVO' }})</span>
+        </label>
+      </div>
+      <div hlmCardFooter class="gap-2 pb-[max(1rem,env(safe-area-inset-bottom))] sm:pb-4">
+        <button type="button" hlmBtn variant="outline" class="h-11 flex-1" (click)="clean()">Cancelar</button>
+        <button type="button" hlmBtn class="h-11 flex-1" (click)="createPet()">Guardar</button>
+      </div>
+    </div>
+  </div>
+}
+
+@if (showEditPetModal()) {
+  <div
+    class="fixed inset-0 z-50 flex items-end justify-center bg-black/50 p-0 sm:items-center sm:p-4"
+    (click)="closePetModals()"
+  >
+    <div
+      hlmCard
+      class="max-h-[92dvh] w-full overflow-y-auto rounded-b-none sm:max-w-3xl sm:rounded-xl"
+      (click)="$event.stopPropagation()"
+    >
+      <header hlmCardHeader class="flex flex-row items-center justify-between">
+        <h3 hlmCardTitle>Editar mascota</h3>
+        <button type="button" hlmBtn variant="ghost" size="icon" class="h-11 w-11" (click)="closePetModals()" aria-label="Cerrar">
+          <ng-icon name="lucideX" size="1.1rem" />
+        </button>
+      </header>
+      @if (petToEdit) {
+        <div hlmCardContent class="grid grid-cols-1 gap-4 sm:grid-cols-2">
+          <div>
+            <label hlmLabel for="pets-nameEdit">Nombre</label>
+            <input hlmInput [(ngModel)]="petToEdit.name" type="text" name="nameEdit" id="pets-nameEdit" class="mt-1 h-11 w-full" required />
+          </div>
+          <div>
+            <label hlmLabel for="pets-speciesEdit">Especie</label>
+            <select hlmInput class="mt-1 h-11 w-full" [(ngModel)]="petToEdit.species" name="speciesEdit" id="pets-speciesEdit" required>
+              @for (s of speciesOptions; track s.value) {
+                <option [value]="s.value">{{ s.label }}</option>
+              }
+            </select>
+          </div>
+          <div>
+            <label hlmLabel for="pets-breedEdit">Raza</label>
+            <input hlmInput [(ngModel)]="petToEdit.breed" type="text" name="breedEdit" id="pets-breedEdit" class="mt-1 h-11 w-full" />
+          </div>
+          <div>
+            <label hlmLabel for="pets-colorEdit">Color</label>
+            <input hlmInput [(ngModel)]="petToEdit.color" type="text" name="colorEdit" id="pets-colorEdit" class="mt-1 h-11 w-full" />
+          </div>
+          <div>
+            <label hlmLabel for="pets-houseIdEdit">Casa</label>
+            <select hlmInput class="mt-1 h-11 w-full" [(ngModel)]="petToEdit.house_id" name="houseIdEdit" id="pets-houseIdEdit" required>
+              @for (h of houses(); track h.house_id) {
+                <option [value]="h.house_id">Mz:{{ h.block_house }} Lt:{{ h.lot }}{{ h.apartment ? ' Dpto: ' + h.apartment : '' }}</option>
+              }
+            </select>
+          </div>
+          <div>
+            <label hlmLabel for="pets-statusEdit">{{ labelStatusValidated }}</label>
+            <select hlmInput class="mt-1 h-11 w-full" [(ngModel)]="petToEdit.status_validated" name="statusEdit" id="pets-statusEdit" required>
+              @for (s of statusValidatedOptions; track s) {
+                <option [ngValue]="s">{{ s }}</option>
+              }
+            </select>
+          </div>
+          <label class="inline-flex min-h-11 items-center gap-3 sm:col-span-2">
+            <input
+              type="checkbox"
+              class="sr-only peer"
+              [ngModel]="isRegistroActivo(petToEdit.status_system)"
+              (ngModelChange)="onRegistroToggleModel(petToEdit, $event)"
+              name="pets-statusSystemEdit"
+            />
+            <div class="relative h-6 w-11 rounded-full bg-muted peer-checked:bg-primary after:absolute after:start-[2px] after:top-[2px] after:h-5 after:w-5 after:rounded-full after:border after:bg-background after:transition-all peer-checked:after:translate-x-full"></div>
+            <span class="text-sm font-medium">{{ labelStatusSystem }} ({{ isRegistroActivo(petToEdit.status_system) ? 'ACTIVO' : 'INACTIVO' }})</span>
+          </label>
+        </div>
+      }
+      <div hlmCardFooter class="gap-2 pb-[max(1rem,env(safe-area-inset-bottom))] sm:pb-4">
+        <button type="button" hlmBtn variant="outline" class="h-11 flex-1" (click)="clean()">Cancelar</button>
+        <button type="button" hlmBtn class="h-11 flex-1" (click)="updatePet()">Guardar</button>
+      </div>
+    </div>
+  </div>
+}
+
+@if (showViewPhotoDialog()) {
+  <div
+    class="fixed inset-0 z-50 flex items-end justify-center bg-black/70 p-0 sm:items-center sm:p-4"
+    (click)="closeViewPhoto()"
+  >
+    <div
+      hlmCard
+      class="max-h-[92dvh] w-full overflow-y-auto rounded-b-none sm:max-w-3xl sm:rounded-xl"
+      (click)="$event.stopPropagation()"
+    >
+      <header hlmCardHeader class="flex flex-row items-center justify-between">
+        <h3 hlmCardTitle>{{ viewPhotoTitle() }}</h3>
+        <button type="button" hlmBtn variant="ghost" size="icon" class="h-11 w-11" (click)="closeViewPhoto()" aria-label="Cerrar">
+          <ng-icon name="lucideX" size="1.1rem" />
+        </button>
+      </header>
+      @if (viewPhotoUrl()) {
+        <img [src]="viewPhotoUrl()" [alt]="viewPhotoTitle()" class="max-h-[75dvh] w-full object-contain" />
+      }
+    </div>
+  </div>
+}

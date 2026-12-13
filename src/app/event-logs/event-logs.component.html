@@ -17,7 +17,9 @@
       <label for="event-action" class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Acción</label>
       <select id="event-action" [(ngModel)]="filterAction" class="vc-field">
         <option value="">Todas</option>
-        <option *ngFor="let a of actionOptions" [value]="a">{{ actionLabel(a) }}</option>
+        @for (a of actionOptions; track a) {
+          <option [value]="a">{{ actionLabel(a) }}</option>
+        }
       </select>
     </div>
     <div>
@@ -33,62 +35,82 @@
     </button>
   </div>
 
-  <div *ngIf="loading" class="py-8 text-center text-gray-500 dark:text-gray-400">Cargando eventos...</div>
+  @if (loading) {
+    <div class="py-8 text-center text-gray-500 dark:text-gray-400">Cargando eventos...</div>
+  }
 
-  <div *ngIf="!loading" class="vc-table-wrap">
-    <table class="vc-table text-sm text-left text-gray-700 dark:text-gray-300 w-full">
-      <thead class="text-xs uppercase bg-gray-50 dark:bg-gray-700/50">
-        <tr class="vc-thead-row">
-          <th class="vc-th w-10"></th>
-          <th class="vc-th">Fecha</th>
-          <th class="vc-th">Usuario</th>
-          <th class="vc-th">Acción</th>
-          <th class="vc-th">Resumen</th>
-        </tr>
-      </thead>
-      <tbody>
-        <ng-container *ngFor="let row of items">
-          <tr class="vc-tbody-row border-t border-gray-200 dark:border-gray-700 cursor-pointer hover:bg-gray-50 dark:hover:bg-gray-700/30"
-            (click)="toggleDetails(row.id)">
-            <td class="vc-td text-center">
-              <mat-icon class="!text-base !w-4 !h-4 align-middle">{{ isRowOpen(row.id) ? 'expand_less' : 'expand_more' }}</mat-icon>
-            </td>
-            <td class="vc-td whitespace-nowrap">{{ formatDateTime(row.occurred_at) }}</td>
-            <td class="vc-td">
-              <div class="font-medium">{{ row.actor_username || '—' }}</div>
-              <div class="text-xs text-gray-500 dark:text-gray-400">{{ row.actor_role || '' }}</div>
-            </td>
-            <td class="vc-td whitespace-nowrap">{{ actionLabel(row.action) }}</td>
-            <td class="vc-td">{{ row.summary }}</td>
+  @if (!loading) {
+    <div class="vc-table-wrap">
+      <table class="vc-table text-sm text-left text-gray-700 dark:text-gray-300 w-full">
+        <thead class="text-xs uppercase bg-gray-50 dark:bg-gray-700/50">
+          <tr class="vc-thead-row">
+            <th class="vc-th w-10"></th>
+            <th class="vc-th">Fecha</th>
+            <th class="vc-th">Usuario</th>
+            <th class="vc-th">Acción</th>
+            <th class="vc-th">Resumen</th>
           </tr>
-          <tr *ngIf="isRowOpen(row.id)" class="bg-gray-50/80 dark:bg-gray-900/40">
-            <td colspan="5" class="vc-td">
-              <div class="grid gap-2 text-xs sm:text-sm sm:grid-cols-2">
-                <div><span class="font-medium">Entidad:</span> {{ row.entity_type || '—' }} {{ row.entity_id ? '#' + row.entity_id : '' }}</div>
-                <div><span class="font-medium">IP:</span> {{ row.ip_address || '—' }}</div>
-                <div class="sm:col-span-2" *ngIf="row.details_json">
-                  <span class="font-medium">Detalle:</span>
-                  <pre class="mt-1 overflow-x-auto rounded bg-gray-100 dark:bg-gray-900 p-2 text-xs">{{ detailsPreview(row.details_json) }}</pre>
-                </div>
-              </div>
-            </td>
-          </tr>
-        </ng-container>
-        <tr *ngIf="items.length === 0">
-          <td colspan="5" class="vc-td py-8 text-center text-gray-500 dark:text-gray-400">No hay eventos en el rango seleccionado.</td>
-        </tr>
-      </tbody>
-    </table>
-  </div>
+        </thead>
+        <tbody>
+          @for (row of items; track row) {
+            <tr class="vc-tbody-row border-t border-gray-200 dark:border-gray-700 cursor-pointer hover:bg-gray-50 dark:hover:bg-gray-700/30"
+              (click)="toggleDetails(row.id)">
+              <td class="vc-td text-center">
+                <ng-icon [name]="isRowOpen(row.id) ? 'lucideChevronUp' : 'lucideChevronDown'" class="!text-base !w-4 !h-4 align-middle" />
+              </td>
+              <td class="vc-td whitespace-nowrap">{{ formatDateTime(row.occurred_at) }}</td>
+              <td class="vc-td">
+                <div class="font-medium">{{ row.actor_username || '—' }}</div>
+                <div class="text-xs text-gray-500 dark:text-gray-400">{{ row.actor_role || '' }}</div>
+              </td>
+              <td class="vc-td whitespace-nowrap">{{ actionLabel(row.action) }}</td>
+              <td class="vc-td">{{ row.summary }}</td>
+            </tr>
+            @if (isRowOpen(row.id)) {
+              <tr class="bg-gray-50/80 dark:bg-gray-900/40">
+                <td colspan="5" class="vc-td">
+                  <div class="grid gap-2 text-xs sm:text-sm sm:grid-cols-2">
+                    <div><span class="font-medium">Entidad:</span> {{ row.entity_type || '—' }} {{ row.entity_id ? '#' + row.entity_id : '' }}</div>
+                    <div><span class="font-medium">IP:</span> {{ row.ip_address || '—' }}</div>
+                    @if (row.details_json) {
+                      <div class="sm:col-span-2">
+                        <span class="font-medium">Detalle:</span>
+                        <pre class="mt-1 overflow-x-auto rounded bg-gray-100 dark:bg-gray-900 p-2 text-xs">{{ detailsPreview(row.details_json) }}</pre>
+                      </div>
+                    }
+                  </div>
+                </td>
+              </tr>
+            }
+          }
+          @if (items.length === 0) {
+            <tr>
+              <td colspan="5" class="vc-td py-8 text-center text-gray-500 dark:text-gray-400">No hay eventos en el rango seleccionado.</td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  }
 
-  <mat-paginator
-    *ngIf="!loading && total > 0"
-    class="mt-4 bg-transparent"
-    [length]="total"
-    [pageIndex]="pageIndex"
-    [pageSize]="pageSize"
-    [pageSizeOptions]="pageSizeOptions"
-    (page)="onPageChange($event)"
-    aria-label="Paginación de eventos">
-  </mat-paginator>
+  @if (!loading && total > 0) {
+    <div class="mt-4 flex flex-col items-center justify-between gap-3 border-t border-gray-200 pt-4 text-sm dark:border-gray-700 sm:flex-row" aria-label="Paginación de eventos">
+      <div class="flex flex-wrap items-center gap-2 text-gray-600 dark:text-gray-400">
+        <span>Mostrando {{ total ? pageIndex * pageSize + 1 : 0 }}–{{ pageRangeEnd }} de {{ total }}</span>
+        <label class="ms-2 flex items-center gap-2">
+          <span class="text-xs">Filas</span>
+          <select [(ngModel)]="pageSize" (ngModelChange)="onPageSizeChange()" class="rounded-lg border border-gray-300 bg-white py-1 pl-2 pr-8 text-sm dark:border-gray-600 dark:bg-gray-800 dark:text-white">
+            @for (n of pageSizeOptions; track n) {
+              <option [ngValue]="n">{{ n }}</option>
+            }
+          </select>
+        </label>
+      </div>
+      <div class="flex items-center gap-2">
+        <button type="button" (click)="goPrevPage()" [disabled]="pageIndex <= 0" class="vc-btn-outline">Anterior</button>
+        <span class="text-gray-600 dark:text-gray-400">Página {{ pageIndex + 1 }} / {{ totalPages }}</span>
+        <button type="button" (click)="goNextPage()" [disabled]="pageIndex + 1 >= totalPages" class="vc-btn-outline">Siguiente</button>
+      </div>
+    </div>
+  }
 </div>

@@ -1,213 +1,195 @@
-<div class="vc-page min-h-screen">
-  <div class="relative vc-page-inner vc-card bg-white p-4 dark:bg-gray-900/50 sm:p-6">
-    <div
-      *ngIf="loading"
-      class="absolute inset-0 z-10 flex items-center justify-center rounded-lg bg-white/80 dark:bg-gray-900/80">
-      <svg class="h-10 w-10 animate-spin text-teal-600" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
-        <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
-        <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z"></path>
-      </svg>
-    </div>
-
-    <div class="mb-4">
-      <h2 class="text-xl font-semibold text-gray-900 dark:text-white">Incidencias</h2>
-      <p class="text-sm text-gray-600 dark:text-gray-400">
-        Reportes ligados a un acceso. Se crean desde Escáner / QR o desde Historial, después de registrar entrada o salida.
-      </p>
-    </div>
-
-    <div class="mb-4 vc-filter-row lg:flex-wrap lg:items-end">
-      <div class="min-w-[140px] flex-1">
-        <label class="mb-1 block text-xs font-medium text-gray-700 dark:text-gray-300">Desde</label>
-        <input type="date" [(ngModel)]="fechaInicial" (change)="applyFilters()" class="vc-field w-full" />
+<app-page-shell
+  title="Incidencias"
+  subtitle="Reportes ligados a un acceso. Se crean desde Escáner / QR o desde Historial, después de registrar entrada o salida."
+  [fullHeight]="true"
+>
+  <div class="relative">
+    @if (loading()) {
+      <div class="absolute inset-0 z-10 flex items-center justify-center rounded-lg bg-background/80">
+        <svg class="h-10 w-10 animate-spin text-primary" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" aria-hidden="true">
+          <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+          <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z"></path>
+        </svg>
       </div>
-      <div class="min-w-[140px] flex-1">
-        <label class="mb-1 block text-xs font-medium text-gray-700 dark:text-gray-300">Hasta</label>
-        <input type="date" [(ngModel)]="fechaFinal" (change)="applyFilters()" class="vc-field w-full" />
-      </div>
-      <div class="min-w-[180px] flex-1">
-        <label class="mb-1 block text-xs font-medium text-gray-700 dark:text-gray-300">Punto de acceso</label>
-        <select [(ngModel)]="accessPointId" (ngModelChange)="applyFilters()" class="vc-select-sm w-full">
-          <option [ngValue]="null">Todos</option>
-          <option *ngFor="let p of accessPointOptions" [ngValue]="p.id">{{ p.label }}</option>
-        </select>
-      </div>
-      <div class="min-w-[140px] flex-1">
-        <label class="mb-1 block text-xs font-medium text-gray-700 dark:text-gray-300">Origen</label>
-        <select [(ngModel)]="sourceFilter" (ngModelChange)="applyFilters()" class="vc-select-sm w-full">
-          <option value="">Todos</option>
-          <option value="scan">Escaneo / historial</option>
-          <option value="manual">Histórico (manual)</option>
-        </select>
-      </div>
-    </div>
+    }
 
-    <div class="vc-table-wrap">
-      <table class="vc-table text-left text-gray-600 dark:text-gray-300">
-        <thead>
-          <tr class="vc-thead-row">
-            <th class="vc-th">Fecha</th>
-            <th class="vc-th">Origen</th>
-            <th class="vc-th">Punto</th>
-            <th class="vc-th">Descripción</th>
-            <th class="vc-th">Operario</th>
-            <th class="vc-th">Foto</th>
-            <th class="vc-th"></th>
-          </tr>
-        </thead>
-        <tbody>
-          <tr *ngFor="let row of rows" class="vc-tbody-row border-b bg-white dark:bg-gray-900/40">
-            <td class="vc-td whitespace-nowrap">{{ row.created_at | date : 'dd/MM/yyyy HH:mm' }}</td>
-            <td class="vc-td">
-              <span
-                class="rounded-full px-2 py-0.5 text-xs font-medium"
-                [class.bg-teal-100]="row.source === 'scan'"
-                [class.text-teal-800]="row.source === 'scan'"
-                [class.bg-gray-100]="row.source !== 'scan'"
-                [class.text-gray-700]="row.source !== 'scan'">
-                {{ sourceLabel(row.source) }}
-              </span>
-            </td>
-            <td class="vc-td">{{ row.access_point_name || '—' }}</td>
-            <td class="vc-td max-w-[280px] truncate" [title]="row.description">{{ row.description }}</td>
-            <td class="vc-td">{{ row.created_by_username || '—' }}</td>
-            <td class="vc-td">
-              <button
-                *ngIf="photoUrlsOf(row).length; else noPhoto"
-                type="button"
-                (click)="openViewPhoto(row, $event)"
-                class="relative block rounded focus:outline-none focus:ring-2 focus:ring-teal-500"
-                title="Ver foto"
-                aria-label="Ver foto de incidencia">
-                <img
-                  [src]="photoUrlsOf(row)[0]"
-                  alt=""
-                  loading="lazy"
-                  decoding="async"
-                  class="h-10 w-10 cursor-pointer rounded object-cover hover:opacity-90" />
-                <span
-                  *ngIf="photoUrlsOf(row).length > 1"
-                  class="absolute -right-1 -top-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-teal-600 px-1 text-[10px] font-semibold text-white">
-                  {{ photoUrlsOf(row).length }}
-                </span>
-              </button>
-              <ng-template #noPhoto>—</ng-template>
-            </td>
-            <td class="vc-td text-right">
-              <button type="button" (click)="openDetail(row)" class="vc-action-btn vc-action-btn--view" title="Ver detalle">
-                <mat-icon class="!h-5 !w-5">visibility</mat-icon>
-              </button>
-            </td>
-          </tr>
-          <tr *ngIf="!rows.length && !loading">
-            <td colspan="7" class="px-6 py-8 text-center text-gray-500 dark:text-gray-400">
-              No hay incidencias en el rango seleccionado.
-            </td>
-          </tr>
-        </tbody>
-      </table>
-    </div>
-
-    <mat-paginator
-      *ngIf="!loading && total > 0"
-      class="mt-4 bg-transparent"
-      [length]="total"
-      [pageIndex]="pageIndex"
-      [pageSize]="pageSize"
+    <app-data-table
+      [table]="table"
+      [globalFilter]="searchTerm()"
+      (globalFilterChange)="onSearchChange($event)"
       [pageSizeOptions]="pageSizeOptions"
-      (page)="onPageChange($event)"
-      aria-label="Paginación de incidencias">
-    </mat-paginator>
+      [emptyMessage]="emptyMessage()"
+      searchPlaceholder="Buscar descripción, punto u operario…"
+    >
+      <ng-template tableFilters>
+        <label class="flex w-full min-w-[9rem] flex-col gap-1 sm:w-auto">
+          <span class="text-xs font-medium text-muted-foreground">Desde</span>
+          <input
+            type="date"
+            hlmInput
+            class="h-11 w-full"
+            [value]="fechaInicial()"
+            (change)="onFechaInicial($any($event.target).value)"
+            aria-label="Desde"
+          />
+        </label>
+        <label class="flex w-full min-w-[9rem] flex-col gap-1 sm:w-auto">
+          <span class="text-xs font-medium text-muted-foreground">Hasta</span>
+          <input
+            type="date"
+            hlmInput
+            class="h-11 w-full"
+            [value]="fechaFinal()"
+            (change)="onFechaFinal($any($event.target).value)"
+            aria-label="Hasta"
+          />
+        </label>
+        <label class="flex w-full min-w-[12rem] flex-col gap-1 sm:w-auto">
+          <span class="text-xs font-medium text-muted-foreground">Punto de acceso</span>
+          <select
+            class="h-11 w-full rounded-md border border-input bg-background px-3 text-sm"
+            [value]="accessPointId() ?? ''"
+            (change)="onAccessPoint($any($event.target).value)"
+            aria-label="Punto de acceso"
+          >
+            <option value="">Todos</option>
+            @for (p of accessPointOptions(); track p.id) {
+              <option [value]="p.id">{{ p.label }}</option>
+            }
+          </select>
+        </label>
+        <label class="flex w-full min-w-[11rem] flex-col gap-1 sm:w-auto">
+          <span class="text-xs font-medium text-muted-foreground">Origen</span>
+          <select
+            class="h-11 w-full rounded-md border border-input bg-background px-3 text-sm"
+            [value]="sourceFilter()"
+            (change)="onSource($any($event.target).value)"
+            aria-label="Origen"
+          >
+            <option value="">Todos</option>
+            <option value="scan">Escaneo / historial</option>
+            <option value="manual">Histórico (manual)</option>
+          </select>
+        </label>
+      </ng-template>
+    </app-data-table>
   </div>
-</div>
+</app-page-shell>
 
-<div *ngIf="selected" class="photo-view-overlay" (click)="closeDetail()">
-  <div class="photo-view-modal incident-detail-modal" (click)="$event.stopPropagation()">
-    <div class="photo-view-header">
-      <h3>Detalle de incidencia #{{ selected.incident_id }}</h3>
-      <button type="button" (click)="closeDetail()" class="text-gray-400 hover:text-gray-600 dark:hover:text-white">
-        <mat-icon>close</mat-icon>
-      </button>
-    </div>
-
-    <div *ngIf="detailLoading" class="py-8 text-center text-sm text-gray-500">Cargando…</div>
-
-    <ng-container *ngIf="!detailLoading && selected">
-      <p class="text-sm text-gray-600 dark:text-gray-300">
-        {{ selected.created_at | date : 'dd/MM/yyyy HH:mm' }} · {{ sourceLabel(selected.source) }} ·
-        {{ selected.access_point_name || 'Punto #' + selected.access_point_id }}
-      </p>
-      <p class="mt-3 whitespace-pre-wrap text-sm text-gray-900 dark:text-gray-100">{{ selected.description }}</p>
-
-      <p *ngIf="selected.house_address" class="mt-2 text-sm text-gray-700 dark:text-gray-300">
-        <strong>Domicilio:</strong> {{ selected.house_address }}
-      </p>
-
-      <div *ngIf="photoUrlsOf(selected).length" class="incident-detail-photos mt-4">
-        <button
-          *ngFor="let url of photoUrlsOf(selected); let i = index"
-          type="button"
-          (click)="openViewPhotoUrl(url, selected!.incident_id, i)"
-          class="incident-detail-photo block overflow-hidden rounded-lg focus:outline-none focus:ring-2 focus:ring-teal-500"
-          title="Ampliar foto"
-          [attr.aria-label]="'Ampliar foto ' + (i + 1)">
-          <img [src]="url" [alt]="'Foto incidencia ' + (i + 1)" class="incident-detail-photo__img" />
+@if (selected(); as detail) {
+  <div
+    class="fixed inset-0 z-[60] flex items-end justify-center bg-black/50 p-0 sm:items-center sm:p-4"
+    (click)="closeDetail()"
+  >
+    <div
+      hlmCard
+      class="incident-detail-modal max-h-[92dvh] w-full max-w-lg overflow-y-auto rounded-b-none sm:rounded-xl"
+      (click)="$event.stopPropagation()"
+    >
+      <header hlmCardHeader class="flex flex-row items-center justify-between gap-3">
+        <h3 hlmCardTitle>Detalle de incidencia #{{ detail.incident_id }}</h3>
+        <button type="button" hlmBtn variant="ghost" size="icon" class="h-11 w-11" (click)="closeDetail()" aria-label="Cerrar">
+          <ng-icon name="lucideX" size="1.1rem" />
         </button>
+      </header>
+      <div hlmCardContent class="pb-[max(1rem,env(safe-area-inset-bottom))]">
+        @if (detailLoading()) {
+          <div class="py-8 text-center text-sm text-muted-foreground">Cargando…</div>
+        }
+        @if (!detailLoading()) {
+          <p class="text-sm text-muted-foreground">
+            {{ detail.created_at | date : 'dd/MM/yyyy HH:mm' }} · {{ sourceLabel(detail.source) }} ·
+            {{ detail.access_point_name || 'Punto #' + detail.access_point_id }}
+          </p>
+          <p class="mt-3 whitespace-pre-wrap text-sm">{{ detail.description }}</p>
+          @if (detail.house_address) {
+            <p class="mt-2 text-sm">
+              <strong>Domicilio:</strong> {{ detail.house_address }}
+            </p>
+          }
+          @if (photoUrlsOf(detail).length) {
+            <div class="incident-detail-photos mt-4">
+              @for (url of photoUrlsOf(detail); track url; let i = $index) {
+                <button
+                  type="button"
+                  (click)="openViewPhotoUrl(url, detail.incident_id, i)"
+                  class="incident-detail-photo block h-11 min-w-11 overflow-hidden rounded-lg focus:outline-none focus:ring-2 focus:ring-primary"
+                  title="Ampliar foto"
+                  [attr.aria-label]="'Ampliar foto ' + (i + 1)"
+                >
+                  <img [src]="url" [alt]="'Foto incidencia ' + (i + 1)" class="incident-detail-photo__img" />
+                </button>
+              }
+            </div>
+          }
+          @if (detail.has_access_context && detail.access_context; as ctx) {
+            <div class="mt-4 rounded-lg border border-teal-200 bg-teal-50/80 p-3 text-sm dark:border-teal-900 dark:bg-teal-950/30">
+              <h4 class="mb-2 font-semibold text-teal-900 dark:text-teal-100">Contexto del acceso</h4>
+              <p><strong>Nombre / ref.:</strong> {{ ctx.name || '—' }}</p>
+              @if (ctx.doc_number) {
+                <p><strong>Documento:</strong> {{ ctx.doc_number }}</p>
+              }
+              @if (ctx.license_plate) {
+                <p><strong>Placa:</strong> {{ ctx.license_plate }}</p>
+              }
+              @if (ctx.house_address) {
+                <p><strong>Domicilio:</strong> {{ ctx.house_address }}</p>
+              }
+              <p><strong>Movimiento:</strong> {{ ctx.movement_type || '—' }}</p>
+              @if (ctx.status_validated) {
+                <p><strong>Estado:</strong> {{ ctx.status_validated }}</p>
+              }
+              @if (ctx.entry_time) {
+                <p><strong>Hora acceso:</strong> {{ ctx.entry_time | date : 'dd/MM/yyyy HH:mm' }}</p>
+              }
+              @if (ctx.observation) {
+                <p><strong>Observación log:</strong> {{ ctx.observation }}</p>
+              }
+            </div>
+          }
+          @if (!detail.has_access_context) {
+            <p class="mt-4 rounded-lg border border-border bg-muted/40 px-3 py-2 text-sm text-muted-foreground">
+              Sin registro de acceso asociado.
+            </p>
+          }
+          <p class="mt-3 text-xs text-muted-foreground">Registrado por: {{ detail.created_by_username || '—' }}</p>
+        }
       </div>
-
-      <div
-        *ngIf="selected.has_access_context && selected.access_context as ctx"
-        class="mt-4 rounded-lg border border-teal-200 bg-teal-50/80 p-3 text-sm dark:border-teal-900 dark:bg-teal-950/30">
-        <h4 class="mb-2 font-semibold text-teal-900 dark:text-teal-100">Contexto del acceso</h4>
-        <p><strong>Nombre / ref.:</strong> {{ ctx.name || '—' }}</p>
-        <p *ngIf="ctx.doc_number"><strong>Documento:</strong> {{ ctx.doc_number }}</p>
-        <p *ngIf="ctx.license_plate"><strong>Placa:</strong> {{ ctx.license_plate }}</p>
-        <p *ngIf="ctx.house_address"><strong>Domicilio:</strong> {{ ctx.house_address }}</p>
-        <p><strong>Movimiento:</strong> {{ ctx.movement_type || '—' }}</p>
-        <p *ngIf="ctx.status_validated"><strong>Estado:</strong> {{ ctx.status_validated }}</p>
-        <p *ngIf="ctx.entry_time"><strong>Hora acceso:</strong> {{ ctx.entry_time | date : 'dd/MM/yyyy HH:mm' }}</p>
-        <p *ngIf="ctx.observation"><strong>Observación log:</strong> {{ ctx.observation }}</p>
-      </div>
-
-      <p
-        *ngIf="!selected.has_access_context"
-        class="mt-4 rounded-lg border border-gray-200 bg-gray-50 px-3 py-2 text-sm text-gray-600 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-300">
-        Sin registro de acceso asociado.
-      </p>
-
-      <p class="mt-3 text-xs text-gray-500">Registrado por: {{ selected.created_by_username || '—' }}</p>
-    </ng-container>
-  </div>
-</div>
-
-<!-- Modal ver foto (con zoom) -->
-<div *ngIf="showViewPhotoDialog" class="photo-view-overlay photo-view-overlay--top" (click)="closeViewPhoto()">
-  <div class="photo-view-modal photo-view-modal--media" (click)="$event.stopPropagation()">
-    <div class="photo-view-header">
-      <h3>{{ viewPhotoTitle }}</h3>
-      <div class="photo-zoom-toolbar">
-        <button type="button" class="photo-zoom-btn" (click)="zoomOut()" title="Alejar" aria-label="Alejar">
-          <mat-icon class="!h-5 !w-5">zoom_out</mat-icon>
-        </button>
-        <span class="photo-zoom-label">{{ photoZoom | number : '1.0-2' }}×</span>
-        <button type="button" class="photo-zoom-btn" (click)="zoomIn()" title="Acercar" aria-label="Acercar">
-          <mat-icon class="!h-5 !w-5">zoom_in</mat-icon>
-        </button>
-        <button type="button" class="photo-zoom-btn" (click)="resetZoom()" title="Restablecer" aria-label="Restablecer zoom">
-          <mat-icon class="!h-5 !w-5">restart_alt</mat-icon>
-        </button>
-        <button type="button" (click)="closeViewPhoto()" class="text-gray-400 hover:text-gray-600 dark:hover:text-white" aria-label="Cerrar">
-          <mat-icon>close</mat-icon>
-        </button>
-      </div>
-    </div>
-    <div class="photo-zoom-viewport">
-      <img
-        *ngIf="viewPhotoUrl"
-        [src]="viewPhotoUrl"
-        [alt]="viewPhotoTitle"
-        class="photo-view-img"
-        [style.transform]="'scale(' + photoZoom + ')'" />
     </div>
   </div>
-</div>
+}
+
+@if (showViewPhotoDialog()) {
+  <div class="fixed inset-0 z-[70] flex items-end justify-center bg-black/65 p-0 sm:items-center sm:p-4" (click)="closeViewPhoto()">
+    <div hlmCard class="flex max-h-[92dvh] w-full flex-col overflow-hidden rounded-b-none sm:w-[min(920px,96vw)] sm:rounded-xl" (click)="$event.stopPropagation()">
+      <header hlmCardHeader class="flex flex-row items-center justify-between gap-3">
+        <h3 hlmCardTitle class="min-w-0 truncate">{{ viewPhotoTitle() }}</h3>
+        <div class="flex items-center gap-1">
+          <button type="button" hlmBtn variant="ghost" size="icon" class="h-11 w-11" (click)="zoomOut()" title="Alejar" aria-label="Alejar">
+            <ng-icon name="lucideZoomOut" size="1.1rem" />
+          </button>
+          <span class="photo-zoom-label tabular-nums">{{ photoZoom() | number : '1.0-2' }}×</span>
+          <button type="button" hlmBtn variant="ghost" size="icon" class="h-11 w-11" (click)="zoomIn()" title="Acercar" aria-label="Acercar">
+            <ng-icon name="lucideZoomIn" size="1.1rem" />
+          </button>
+          <button type="button" hlmBtn variant="ghost" size="icon" class="h-11 w-11" (click)="resetZoom()" title="Restablecer" aria-label="Restablecer zoom">
+            <ng-icon name="lucideRotateCcw" size="1.1rem" />
+          </button>
+          <button type="button" hlmBtn variant="ghost" size="icon" class="h-11 w-11" (click)="closeViewPhoto()" aria-label="Cerrar">
+            <ng-icon name="lucideX" size="1.1rem" />
+          </button>
+        </div>
+      </header>
+      <div hlmCardContent class="photo-zoom-viewport pb-[max(1rem,env(safe-area-inset-bottom))]">
+        @if (viewPhotoUrl(); as url) {
+          <img
+            [src]="url"
+            [alt]="viewPhotoTitle()"
+            class="photo-view-img"
+            [style.transform]="'scale(' + photoZoom() + ')'"
+          />
+        }
+      </div>
+    </div>
+  </div>
+}

@@ -1,5 +1,8 @@
+import { SpartanSharedModule } from '../ui/spartan-shared.module';
+import { FormsModule } from '@angular/forms';
+import { CommonModule } from '@angular/common';
 import { Component, OnInit } from '@angular/core';
-import { ToastrService } from 'ngx-toastr';
+import { ToastService as ToastrService } from '../ui/toast.service';
 import { ApiService } from '../api.service';
 import { AuthService } from '../auth.service';
 import { NavPermissionService } from '../nav-permission.service';
@@ -19,9 +22,11 @@ interface AnnouncementItem {
 }
 
 @Component({
-  selector: 'app-announcements',
-  templateUrl: './announcements.component.html',
-  styleUrls: ['./announcements.component.css']
+    selector: 'app-announcements',
+    templateUrl: './announcements.component.html',
+    styleUrls: ['./announcements.component.css'],
+    standalone: true,
+    imports: [CommonModule, FormsModule, SpartanSharedModule]
 })
 export class AnnouncementsComponent implements OnInit {
   loading = false;

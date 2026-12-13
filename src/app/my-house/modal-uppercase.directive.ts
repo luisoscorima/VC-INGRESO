@@ -1,7 +1,8 @@
 import { Directive, HostListener } from '@angular/core';
 
 @Directive({
-  selector: '[appModalUppercase]'
+    selector: '[appModalUppercase]',
+    standalone: true
 })
 export class ModalUppercaseDirective {
 

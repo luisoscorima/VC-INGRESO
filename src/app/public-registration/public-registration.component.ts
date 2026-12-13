@@ -1,7 +1,7 @@
 import { Component, OnInit } from '@angular/core';
 import { AbstractControl, FormArray, FormBuilder, FormGroup, Validators } from '@angular/forms';
 import { Router } from '@angular/router';
-import { ToastrService } from 'ngx-toastr';
+import { ToastService as ToastrService } from '../ui/toast.service';
 import {
   PublicRegistrationService,
   PublicRegisterHouse,
@@ -55,9 +55,10 @@ const HOUSE_TYPE_OPTIONS: { value: string; label: string; icon: string }[] = [
 ];
 
 @Component({
-  selector: 'app-public-registration',
-  templateUrl: './public-registration.component.html',
-  styleUrls: ['./public-registration.component.css']
+    selector: 'app-public-registration',
+    templateUrl: './public-registration.component.html',
+    styleUrls: ['./public-registration.component.css'],
+    standalone: false
 })
 export class PublicRegistrationComponent implements OnInit {
   step = 1;

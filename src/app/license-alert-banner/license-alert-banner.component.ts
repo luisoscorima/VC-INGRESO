@@ -1,4 +1,8 @@
 import { Component, OnDestroy, OnInit } from '@angular/core';
+import { NgIcon, provideIcons } from '@ng-icons/core';
+import { lucideX } from '@ng-icons/lucide';
+import { HlmBadgeImports } from '@spartan-ng/helm/badge';
+import { HlmButtonImports } from '@spartan-ng/helm/button';
 import { EMPTY, Subscription } from 'rxjs';
 import { switchMap, tap } from 'rxjs/operators';
 import { AuthService } from '../auth.service';
@@ -6,9 +10,12 @@ import { LicensePaymentStatus } from '../license-payment';
 import { LicensePaymentService } from '../license-payment.service';
 
 @Component({
-  selector: 'app-license-alert-banner',
-  templateUrl: './license-alert-banner.component.html',
-  styleUrls: ['./license-alert-banner.component.css'],
+    selector: 'app-license-alert-banner',
+    templateUrl: './license-alert-banner.component.html',
+    styleUrls: ['./license-alert-banner.component.css'],
+    standalone: true,
+    imports: [NgIcon, ...HlmBadgeImports, ...HlmButtonImports],
+    providers: [provideIcons({ lucideX })],
 })
 export class LicenseAlertBannerComponent implements OnInit, OnDestroy {
   static readonly DISMISS_KEY = 'license_alert_dismissed';

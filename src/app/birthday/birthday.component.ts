@@ -1,12 +1,12 @@
-import { Component, Inject, OnInit } from '@angular/core';
+import { SpartanSharedModule } from '../ui/spartan-shared.module';
+import { PageShellComponent } from '../ui/page-shell.component';
+import { FormsModule } from '@angular/forms';
+import { CommonModule } from '@angular/common';
+import { Component, EventEmitter, Input, OnInit, Output } from '@angular/core';
 import { UsersService } from '../users.service';
 import { User } from '../user';
-import { MatDialog, MatDialogRef, MAT_DIALOG_DATA } from '@angular/material/dialog';
-import { MatSnackBar } from '@angular/material/snack-bar';
-import { FormBuilder } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
 import { Item } from '../item';
-import { ToastrService } from 'ngx-toastr';
 import { animate, state, style, transition, trigger } from '@angular/animations';
 import { EntranceService } from '../entrance.service';
 import { House } from '../house';
@@ -18,16 +18,18 @@ import {
 } from '../shared/expandable-row';
 
 @Component({
-  selector: 'app-birthday',
-  templateUrl: './birthday.component.html',
-  styleUrls: ['./birthday.component.css'],
-  animations: [
-    trigger('detailExpand', [
-      state('collapsed', style({ height: '0px', minHeight: '0', display: 'none' })),
-      state('expanded', style({ height: '*' })),
-      transition('expanded <=> collapsed', animate('225ms cubic-bezier(0.4, 0.0, 0.2, 1)')),
-    ]),
-  ],
+    selector: 'app-birthday',
+    templateUrl: './birthday.component.html',
+    styleUrls: ['./birthday.component.css'],
+    animations: [
+        trigger('detailExpand', [
+            state('collapsed', style({ height: '0px', minHeight: '0', display: 'none' })),
+            state('expanded', style({ height: '*' })),
+            transition('expanded <=> collapsed', animate('225ms cubic-bezier(0.4, 0.0, 0.2, 1)')),
+        ]),
+    ],
+    standalone: true,
+    imports: [CommonModule, FormsModule, PageShellComponent, SpartanSharedModule]
 })
 export class BirthdayComponent implements OnInit {
   expandedElement: Item;
@@ -137,9 +139,7 @@ export class BirthdayComponent implements OnInit {
     private usersServices: UsersService,
     private entranceService: EntranceService,
     private auth: AuthService,
-    public dialog: MatDialog,
     private route: ActivatedRoute,
-    private snackBar: MatSnackBar,
     private router: Router
   ) {}
 
@@ -308,22 +308,20 @@ export class BirthdayComponent implements OnInit {
 }
 
 @Component({
-  selector: 'dialog-datos',
-  templateUrl: 'dialog-datos.html',
-  styleUrls: ['./birthday.component.css'],
+    selector: 'dialog-datos',
+    templateUrl: 'dialog-datos.html',
+    styleUrls: ['./birthday.component.css'],
+    standalone: true,
+    imports: [FormsModule, CommonModule, SpartanSharedModule]
 })
 export class DialogDatos implements OnInit {
-  constructor(
-    public dialogRef: MatDialogRef<DialogDatos>,
-    @Inject(MAT_DIALOG_DATA) public data: Item,
-    private fb: FormBuilder,
-    private toastr: ToastrService
-  ) {}
+  @Input() data!: Item;
+  @Output() closed = new EventEmitter<Item | undefined>();
 
   ngOnInit(): void {}
 
   onNoClick(): void {
-    this.dialogRef.close();
+    this.closed.emit();
   }
 
   onKeyUpEvent(event: any) {}
@@ -344,6 +342,6 @@ export class DialogDatos implements OnInit {
     this.data.serie = this.data.serie.toUpperCase();
     this.data.tipo = this.data.tipo.toUpperCase();
     this.data.ubicacion = this.data.ubicacion.toUpperCase();
-    this.dialogRef.close(this.data);
+    this.closed.emit(this.data);
   }
 }

@@ -1,724 +1,605 @@
-<div *ngIf="true" class="vc-page">
-    <div class="vc-page-inner vc-card bg-white dark:bg-gray-800/90 p-4 sm:p-6">
-        <h2 class="text-xl font-semibold text-gray-900 dark:text-white mb-1">{{ pageTitle }}</h2>
-        <p class="text-sm text-gray-600 dark:text-gray-400 mb-4">{{ pageDescription }}</p>
-        <div id="vehicles-default-tab-content">
-        <!--VEHICLE TAB-->
-            <div *ngIf="showResidentVehiclesView" class="p-4 rounded-lg bg-gray-50 dark:bg-gray-800" id="vehicles-vehicles">
-                <div class="mb-2 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
-                    <button *ngIf="canManageVehiclesCrud" type="button" (click)="newVehicle()" class="vc-btn-primary me-2 py-1.5">
-                        Nuevo
-                    </button>
-                    <span class="text-sm font-medium text-gray-700 dark:text-gray-300">Total vehiculos residentes: {{ vehicles.length }}</span>
-                </div>
-        
-                <div class="vc-filter-row">
-                    <input [(ngModel)]="searchTerm" type="text" placeholder="Buscar por tipo o placa..." class="vc-input-search md:flex-1" />
-                    <select [(ngModel)]="selectedBlock" class="vc-select-sm">
-                        <option value="">Mz: Todas</option>
-                        <option *ngFor="let block of uniqueBlocks" [value]="block">Mz: {{block}}</option>
-                    </select>
-                    <select [(ngModel)]="selectedLot" class="vc-select-sm">
-                        <option value="">Lt: Todos</option>
-                        <option *ngFor="let lot of uniqueLots" [value]="lot">Lt: {{lot}}</option>
-                    </select>
-                </div>
-        
-                <div class="vc-table-wrap">
-                    <table class="vc-table text-left text-gray-600 dark:text-gray-300">
-                        <thead>
-                            <tr class="vc-thead-row">
-                                <th scope="col" class="vc-th w-12"></th>
-                                <th scope="col" class="vc-th">Tipo</th>
-                                <th scope="col" class="vc-th">Placa</th>
-                                <th scope="col" class="vc-th">Domicilio</th>
-                                <th scope="col" class="vc-th">{{ labelStatusValidated }}</th>
-                                <th scope="col" class="vc-th">{{ labelStatusSystem }}</th>
-                                <th scope="col" class="vc-th text-right">
-                                    Acciones
-                                    <span class="sr-only">Editar</span>
-                                </th>
-                            </tr>
-                        </thead>
-                        <tbody>
-                            <tr *ngFor="let v of paginatedVehicles" class="vc-tbody-row bg-white dark:bg-gray-900/40" [class.opacity-60]="!isRegistroActivo(v.status_system)">
-                                <td class="vc-td">
-                                    <div *ngIf="v.photo_url" class="w-10 h-10 rounded-full overflow-hidden">
-                                        <img [src]="getPhotoUrl(v.photo_url)" alt="Foto" class="w-full h-full object-cover">
-                                    </div>
-                                    <div *ngIf="!v.photo_url" class="flex items-center justify-center w-10 h-10 rounded-full bg-gray-300 dark:bg-gray-600 text-gray-700 dark:text-gray-300">
-                                        <mat-icon class="!text-lg !w-5 !h-5">{{ getVehicleIcon(v.type_vehicle) }}</mat-icon>
-                                    </div>
-                                </td>
-                                <th scope="row" class="vc-td font-medium uppercase">{{v.type_vehicle}}</th>
-                                <td class="vc-td uppercase">{{ (v.license_plate || '').trim() ? v.license_plate : '—' }}</td>
-                                <td class="vc-td uppercase">{{ getHouseLocation(v) }}</td>
-                                <td class="vc-td uppercase">{{ v.status_validated || 'PERMITIDO' }}</td>
-                                <td class="vc-td" (click)="$event.stopPropagation()">
-                                    <label class="inline-flex items-center cursor-pointer" [class.opacity-50]="!canManageVehiclesCrud" [class.pointer-events-none]="!canManageVehiclesCrud">
-                                        <input type="checkbox" class="sr-only peer" [checked]="isRegistroActivo(v.status_system)" (change)="toggleVehicleRegistro(v)" [disabled]="!canManageVehiclesCrud">
-                                        <div class="relative w-11 h-6 bg-gray-200 rounded-full peer dark:bg-gray-600 peer-checked:after:translate-x-full rtl:peer-checked:after:-translate-x-full after:content-[''] after:absolute after:top-[2px] after:start-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all dark:border-gray-500 peer-checked:bg-blue-600"></div>
-                                        <span class="ms-2 text-xs font-medium text-gray-700 dark:text-gray-300">{{ isRegistroActivo(v.status_system) ? 'ACTIVO' : 'INACTIVO' }}</span>
-                                    </label>
-                                </td>
-                                <td class="vc-td text-right">
-                                    <div class="inline-flex flex-wrap justify-end gap-1">
-                                    <button *ngIf="v.photo_url" type="button" (click)="openViewPhoto(v)" class="vc-action-btn vc-action-btn--view" title="Ver foto" aria-label="Ver foto">
-                                        <svg fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
-                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
-                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" />
-                                        </svg>
-                                    </button>
-                                    <button *ngIf="canManageVehiclesCrud" type="button" (click)="editVehicle(v)" class="vc-action-btn vc-action-btn--edit" title="Editar" aria-label="Editar">
-                                        <svg fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
-                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" />
-                                        </svg>
-                                    </button>
-                                    </div>
-                                </td>
-                            </tr>
-                        </tbody>
-                    </table>
-                </div>
-
-                <div class="vc-pagination">
-                    <div class="vc-pagination-meta">
-                        <span>Filas por pagina</span>
-                        <select [(ngModel)]="residentPageSize" (ngModelChange)="onResidentPageSizeChange()" class="px-2 py-1 border border-gray-300 rounded dark:bg-gray-600 dark:border-gray-500 dark:text-white">
-                            <option *ngFor="let size of pageSizeOptions" [ngValue]="size">{{ size }}</option>
-                        </select>
-                        <span>Mostrando {{ filteredVehicles.length }} resultados</span>
-                    </div>
-                    <div class="vc-pagination-nav">
-                        <button type="button" (click)="previousResidentPage()" [disabled]="residentCurrentPage === 1" class="vc-btn-outline">Anterior</button>
-                        <span>Pagina {{ residentCurrentPage }} de {{ vehiclesTotalPages }}</span>
-                        <button type="button" (click)="nextResidentPage()" [disabled]="residentCurrentPage >= vehiclesTotalPages" class="vc-btn-outline">Siguiente</button>
-                    </div>
-                </div>
-            </div>
-        <!--EXTERNAL-VEHICLES-TAB: listado global según permiso external_visits -->
-            <div *ngIf="showExternalVehiclesView" class="p-4 rounded-lg bg-gray-50 dark:bg-gray-800" id="vehicles-external-vehicles">
-                <div class="mb-2 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
-                    <button *ngIf="canEditExternalVisits" type="button" (click)="newExternalVehicle()" class="vc-btn-primary me-2 py-1.5">
-                        Nuevo
-                    </button>
-                    <span class="text-sm font-medium text-gray-700 dark:text-gray-300">Total visitas externas: {{ externalVehicles.length }}</span>
-                </div>
-        
-                <div class="mb-4">
-                    <input [(ngModel)]="externalSearchTerm" type="text" placeholder="Buscar por categoría, DNI, nombre, placa o empresa..." class="vc-input-search" />
-                </div>
-
-                <div class="vc-table-wrap">
-                    <table class="vc-table text-left text-gray-600 dark:text-gray-300">
-                        <thead>
-                            <tr class="vc-thead-row">
-                                <th scope="col" class="vc-th w-10"></th>
-                                <th scope="col" class="vc-th w-12">Foto</th>
-                                <th scope="col" class="vc-th">Categoría</th>
-                                <th scope="col" class="vc-th">DNI conductor</th>
-                                <th scope="col" class="vc-th">Nombre conductor</th>
-                                <th scope="col" class="vc-th">Placa</th>
-                                <th scope="col" class="vc-th">Empresa/Negocio</th>
-                                <th scope="col" class="vc-th">Convocatorias</th>
-                                <th scope="col" class="vc-th">{{ labelStatusValidated }}</th>
-                                <th scope="col" class="vc-th">{{ labelStatusSystem }}</th>
-                                <th scope="col" class="vc-th text-right">
-                                    Acciones
-                                    <span class="sr-only">Editar</span>
-                                </th>
-                            </tr>
-                        </thead>
-                        <tbody>
-                            <ng-container *ngFor="let ev of paginatedExternalVehicles">
-                            <tr class="vc-tbody-row bg-white dark:bg-gray-900/40 cursor-pointer hover:bg-gray-50 dark:hover:bg-gray-700/30" [class.opacity-60]="!isRegistroActivo(ev.status_system)" (click)="toggleExternalRow(ev)">
-                                <td class="vc-td text-center">
-                                    <mat-icon class="!text-base !w-4 !h-4 align-middle">{{ isExternalRowOpen(ev) ? 'expand_less' : 'expand_more' }}</mat-icon>
-                                </td>
-                                <td class="vc-td">
-                                    <div *ngIf="ev.photo_url" class="w-10 h-10 rounded-full overflow-hidden">
-                                        <img [src]="getPhotoUrl(ev.photo_url)" alt="Foto" class="w-full h-full object-cover">
-                                    </div>
-                                    <div *ngIf="!ev.photo_url" class="flex items-center justify-center w-10 h-10 rounded-full bg-gray-300 dark:bg-gray-600 text-gray-700 dark:text-gray-300">
-                                        <mat-icon class="!text-lg !w-5 !h-5">{{ getExternalVehicleIcon(ev.temp_visit_type) }}</mat-icon>
-                                    </div>
-                                </td>
-                                <th scope="row" class="vc-td font-medium uppercase">{{ev.temp_visit_type}}</th>
-                                <td class="vc-td uppercase">{{ ev.temp_visit_doc || '—' }}</td>
-                                <td class="vc-td uppercase">{{ev.temp_visit_name || '—'}}</td>
-                                <td class="vc-td uppercase">{{ev.temp_visit_plate || '—'}}</td>
-                                <td class="vc-td uppercase">{{ev.temp_visit_company || '—'}}</td>
-                                <td class="vc-td">
-                                    <span *ngIf="countActiveExternalAssignments(ev) > 0" class="inline-flex items-center rounded px-2 py-0.5 text-xs font-medium bg-emerald-100 text-emerald-800 dark:bg-emerald-900/40 dark:text-emerald-200">
-                                        {{ countActiveExternalAssignments(ev) }} activa{{ countActiveExternalAssignments(ev) === 1 ? '' : 's' }}
-                                    </span>
-                                    <span *ngIf="countActiveExternalAssignments(ev) === 0 && getExternalAssignments(ev).length > 0" class="text-xs text-gray-500 dark:text-gray-400">
-                                        {{ getExternalAssignments(ev).length }} reciente{{ getExternalAssignments(ev).length === 1 ? '' : 's' }}
-                                    </span>
-                                    <span *ngIf="getExternalAssignments(ev).length === 0" class="text-xs text-gray-400">—</span>
-                                </td>
-                                <td class="vc-td uppercase">{{ ev.status_validated || 'PERMITIDO' }}</td>
-                                <td class="vc-td" (click)="$event.stopPropagation()">
-                                    <label class="inline-flex items-center cursor-pointer" [class.opacity-50]="!canEditExternalVisits" [class.pointer-events-none]="!canEditExternalVisits">
-                                        <input type="checkbox" class="sr-only peer" [checked]="isRegistroActivo(ev.status_system)" (change)="toggleExternalVehicleRegistro(ev)" [disabled]="!canEditExternalVisits">
-                                        <div class="relative w-11 h-6 bg-gray-200 rounded-full peer dark:bg-gray-600 peer-checked:after:translate-x-full rtl:peer-checked:after:-translate-x-full after:content-[''] after:absolute after:top-[2px] after:start-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all dark:border-gray-500 peer-checked:bg-blue-600"></div>
-                                        <span class="ms-2 text-xs font-medium text-gray-700 dark:text-gray-300">{{ isRegistroActivo(ev.status_system) ? 'ACTIVO' : 'INACTIVO' }}</span>
-                                    </label>
-                                </td>
-                                <td class="vc-td text-right" (click)="$event.stopPropagation()">
-                                    <div class="inline-flex flex-wrap justify-end gap-1">
-                                    <button *ngIf="ev.photo_url" type="button" (click)="openExternalVisitPhoto(ev)" class="vc-action-btn vc-action-btn--view" title="Ver foto" aria-label="Ver foto">
-                                        <svg fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
-                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
-                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" />
-                                        </svg>
-                                    </button>
-                                    <button *ngIf="canEditExternalVisits" type="button" (click)="editExternalVehicle(ev)" class="vc-action-btn vc-action-btn--edit" title="Editar" aria-label="Editar">
-                                        <svg fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
-                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" />
-                                        </svg>
-                                    </button>
-                                    </div>
-                                </td>
-                            </tr>
-                            <tr *ngIf="isExternalRowOpen(ev)" class="bg-gray-50/80 dark:bg-gray-900/40">
-                                <td [attr.colspan]="externalTableColspan" class="vc-td">
-                                    <div *ngIf="getExternalAssignments(ev).length === 0" class="text-sm text-gray-500 dark:text-gray-400 py-1">
-                                        Sin convocatorias recientes. El perfil está solo en el padrón.
-                                    </div>
-                                    <ul *ngIf="getExternalAssignments(ev).length > 0" class="space-y-2 text-sm">
-                                        <li *ngFor="let a of getExternalAssignments(ev)" class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-1 border-b border-gray-200 dark:border-gray-700 pb-2 last:border-0 last:pb-0">
-                                            <div>
-                                                <span class="font-medium text-gray-800 dark:text-gray-200">{{ a.house_label || ('Casa #' + a.house_id) }}</span>
-                                                <span class="text-gray-500 dark:text-gray-400"> · {{ a.registered_by_label || '—' }}</span>
-                                            </div>
-                                            <div class="text-xs sm:text-sm text-gray-600 dark:text-gray-300">
-                                                Hasta {{ formatExternalAssignmentUntil(a) }}
-                                                <span class="ml-2 font-medium" [ngClass]="a.is_active ? 'text-emerald-700 dark:text-emerald-300' : 'text-gray-500 dark:text-gray-400'">
-                                                    {{ formatExternalMinutesRemaining(a) }}
-                                                </span>
-                                            </div>
-                                        </li>
-                                    </ul>
-                                </td>
-                            </tr>
-                            </ng-container>
-                            <tr *ngIf="paginatedExternalVehicles.length === 0">
-                                <td [attr.colspan]="externalTableColspan" class="vc-td py-8 text-center text-gray-500 dark:text-gray-400">No hay visitas externas en el padrón.</td>
-                            </tr>
-                        </tbody>
-                    </table>
-                </div>
-
-                <div class="vc-pagination">
-                    <div class="vc-pagination-meta">
-                        <span>Filas por pagina</span>
-                        <select [(ngModel)]="externalPageSize" (ngModelChange)="onExternalPageSizeChange()" class="px-2 py-1 border border-gray-300 rounded dark:bg-gray-600 dark:border-gray-500 dark:text-white">
-                            <option *ngFor="let size of pageSizeOptions" [ngValue]="size">{{ size }}</option>
-                        </select>
-                        <span>Mostrando {{ filteredExternalVehicles.length }} resultados</span>
-                    </div>
-                    <div class="vc-pagination-nav">
-                        <button type="button" (click)="previousExternalPage()" [disabled]="externalCurrentPage === 1" class="vc-btn-outline">Anterior</button>
-                        <span>Pagina {{ externalCurrentPage }} de {{ externalVehiclesTotalPages }}</span>
-                        <button type="button" (click)="nextExternalPage()" [disabled]="externalCurrentPage >= externalVehiclesTotalPages" class="vc-btn-outline">Siguiente</button>
-                    </div>
-                </div>
-            </div>
-        </div>
-    </div>
-</div>
-
-
-
-<!-- Modal toggle new vehicle -->
-
-<button id="vehicles-new-vehicle-button" data-modal-target="vehicles-new-vehicle-modal" data-modal-toggle="vehicles-new-vehicle-modal" class="hidden" type="button" aria-hidden="true">
-    NUEVO VEHÍCULO
-</button> 
-
-<!-- Main modal new vehicle -->
-<div id="vehicles-new-vehicle-modal" data-modal-backdrop="static" tabindex="-1" aria-hidden="true" class="hidden overflow-y-auto overflow-x-hidden fixed top-0 right-0 left-0 z-50 justify-center items-center w-full md:inset-0 h-[calc(100%-1rem)] max-h-full">
-    <div class="vc-modal-panel">
-        <!-- Modal content -->
-        <div class="relative min-w-0 bg-white rounded-lg shadow dark:bg-gray-700">
-            <!-- Modal header -->
-            <div class="flex items-center justify-between p-4 md:p-5 border-b rounded-t dark:border-gray-600">
-                <h3 class="text-xl font-semibold text-gray-900 dark:text-white">
-                    Nuevo vehiculo
-                </h3>
-                <button type="button" class="text-gray-400 bg-transparent hover:bg-gray-200 hover:text-gray-900 rounded-lg text-sm w-8 h-8 ms-auto inline-flex justify-center items-center dark:hover:bg-gray-600 dark:hover:text-white" data-modal-hide="vehicles-new-vehicle-modal">
-                    <svg class="w-3 h-3" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 14 14">
-                        <path stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="m1 1 6 6m0 0 6 6M7 7l6-6M7 7l-6 6"/>
-                    </svg>
-                    <span class="sr-only">Close modal</span>
-                </button>
-            </div>
-            <!-- Modal body -->
-            <div class="p-4 md:p-5 flex flex-col gap-4 min-w-0 md:grid md:grid-cols-2">
-                <div class="min-w-0 w-full">
-                    <label for="vehicles-type_vehicleNew" class="block mb-2 text-sm font-medium text-gray-900 dark:text-white">Tipo de vehiculo</label>
-                    <select [(ngModel)]="vehicleToAdd.type_vehicle" (ngModelChange)="onNewVehicleTypeChange()" name="type_vehicleNew" id="vehicles-type_vehicleNew" class="vc-field w-full" placeholder="Tipo ..." required>
-                        <option *ngFor="let t of types">{{t}}</option>
-                    </select>
-                </div>
-                <div class="min-w-0 w-full" *ngIf="requiresVehiclePlateType(vehicleToAdd.type_vehicle)">
-                    <label for="vehicles-license_plateNew" class="block mb-2 text-sm font-medium text-gray-900 dark:text-white">Nº de placa <span class="text-red-600">*</span></label>
-                    <input [(ngModel)]="vehicleToAdd.license_plate" type="text" name="license_plateNew" id="vehicles-license_plateNew" class="vc-field w-full" placeholder="Número de placa..." />
-                </div>
-                <div class="min-w-0 w-full" *ngIf="!requiresVehiclePlateType(vehicleToAdd.type_vehicle)">
-                    <label class="block mb-2 text-sm font-medium text-gray-900 dark:text-white">Nº de placa</label>
-                    <p class="text-sm text-gray-600 dark:text-gray-400">No aplica (identificación por foto)</p>
-                </div>
-                <div class="min-w-0 w-full">
-                    <label for="vehicles-brandNew" class="block mb-2 text-sm font-medium text-gray-900 dark:text-white">Marca</label>
-                    <input [(ngModel)]="vehicleToAdd.brand" type="text" name="brandNew" id="vehicles-brandNew" class="vc-field w-full" placeholder="Marca..." />
-                </div>
-                <div class="min-w-0 w-full">
-                    <label for="vehicles-modelNew" class="block mb-2 text-sm font-medium text-gray-900 dark:text-white">Modelo</label>
-                    <input [(ngModel)]="vehicleToAdd.model" type="text" name="modelNew" id="vehicles-modelNew" class="vc-field w-full" placeholder="Modelo..." />
-                </div>
-                <div class="min-w-0 w-full">
-                    <label for="vehicles-colorNew" class="block mb-2 text-sm font-medium text-gray-900 dark:text-white">Color</label>
-                    <input [(ngModel)]="vehicleToAdd.color" type="text" name="colorNew" id="vehicles-colorNew" class="vc-field w-full" placeholder="Color..." />
-                </div>
-                <div class="min-w-0 w-full md:col-span-2">
-                    <app-photo-source-picker
-                      label="Foto del vehículo"
-                      [required]="requiresVehiclePhotoType(vehicleToAdd.type_vehicle)"
-                      [hint]="requiresVehiclePhotoType(vehicleToAdd.type_vehicle) ? 'Obligatoria para bicicleta y moto eléctrica.' : ''"
-                      [previewUrl]="vehicleToAdd.photo_url ? getPhotoUrl(vehicleToAdd.photo_url) : null"
-                      [compressing]="compressingNewVehiclePhoto"
-                      [uploading]="uploadingNewVehiclePhoto"
-                      [successText]="vehicleToAdd.photo_url ? 'Foto lista para guardar.' : ''"
-                      (fileSelected)="onNewVehiclePhotoPick($event)"
-                    />
-                </div>
-                <div class="min-w-0 w-full">
-                    <label for="vehicles-houseIdNew" class="block mb-2 text-sm font-medium text-gray-900 dark:text-white">Domicilio</label>
-                    <select [(ngModel)]="vehicleToAdd.house_id" name="houseIdNew" id="vehicles-houseIdNew" class="vc-field w-full" placeholder="Domicilio..." required>
-                        <option *ngFor="let h of houses" [ngValue]="h.house_id">Mz:{{h.block_house}} Lt:{{h.lot}} Dpt:{{h.apartment}}</option>
-                    </select>
-                </div>
-                <div class="min-w-0 w-full">
-                    <label for="vehicles-category_entryNew" class="block mb-2 text-sm font-medium text-gray-900 dark:text-white">Categoria</label>
-                    <select [(ngModel)]="vehicleToAdd.category_entry" name="category_entryNew" id="vehicles-category_entryNew" class="vc-field w-full" placeholder="Categoria..." required>
-                        <option *ngFor="let c of categories">{{c}}</option>
-                    </select>
-                </div>
-                <div class="min-w-0 w-full">
-                    <label for="vehicles-status_validatedNew" class="block mb-2 text-sm font-medium text-gray-900 dark:text-white">{{ labelStatusValidated }}</label>
-                    <select [(ngModel)]="vehicleToAdd.status_validated" name="status_validatedNew" id="vehicles-status_validatedNew" class="vc-field w-full" required>
-                        <option *ngFor="let s of status">{{s}}</option>
-                    </select>
-                </div>
-                <div class="min-w-0 w-full">
-                    <label for="vehicles-status_reasonNew" class="block mb-2 text-sm font-medium text-gray-900 dark:text-white">Motivo</label>
-                    <input [(ngModel)]="vehicleToAdd.status_reason" type="text" name="status_reasonNew" id="vehicles-status_reasonNew" class="vc-field w-full" placeholder="Motivo..." required />
-                </div>
-                <div class="min-w-0 w-full flex items-end">
-                    <label class="inline-flex items-center cursor-pointer mb-2">
-                        <input type="checkbox" class="sr-only peer" [ngModel]="isRegistroActivo(vehicleToAdd.status_system)" (ngModelChange)="onRegistroToggleModel(vehicleToAdd, $event)" name="vehicles-status_systemNew">
-                        <div class="relative w-11 h-6 bg-gray-200 rounded-full peer dark:bg-gray-600 peer-checked:after:translate-x-full rtl:peer-checked:after:-translate-x-full after:content-[''] after:absolute after:top-[2px] after:start-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all dark:border-gray-500 peer-checked:bg-blue-600"></div>
-                        <span class="ms-3 text-sm font-medium text-gray-900 dark:text-gray-200">{{ labelStatusSystem }} ({{ isRegistroActivo(vehicleToAdd.status_system) ? 'ACTIVO' : 'INACTIVO' }})</span>
-                    </label>
-                </div>
-            </div>
-            <!-- Modal footer -->
-            <div class="vc-modal-footer">
-                <button (click)="saveNewVehicle()" data-modal-hide="vehicles-new-vehicle-modal" type="button" class="vc-btn-primary">Guardar</button>
-                <button (click)="clean()" data-modal-hide="vehicles-new-vehicle-modal" type="button" class="vc-btn-cancel">Cancelar</button>
-            </div>
-        </div>
-    </div>
-</div>
-
-
-<!-- Modal toggle edit vehicle -->
-<button id="vehicles-edit-vehicle-button" data-modal-target="vehicles-edit-vehicle-modal" data-modal-toggle="vehicles-edit-vehicle-modal" class="hidden" type="button" aria-hidden="true">
-    EDITAR VEHÍCULO
-</button>
-
-<!-- Main modal edit vehicle -->
-<div id="vehicles-edit-vehicle-modal" data-modal-backdrop="static" tabindex="-1" aria-hidden="true" class="hidden overflow-y-auto overflow-x-hidden fixed top-0 right-0 left-0 z-50 justify-center items-center w-full md:inset-0 h-[calc(100%-1rem)] max-h-full">
-    <div class="vc-modal-panel">
-        <!-- Modal content -->
-        <div class="relative min-w-0 bg-white rounded-lg shadow dark:bg-gray-700">
-            <!-- Modal header -->
-            <div class="flex items-center justify-between p-4 md:p-5 border-b rounded-t dark:border-gray-600">
-                <h3 class="text-xl font-semibold text-gray-900 dark:text-white">
-                    Editar vehiculo
-                </h3>
-                <button type="button" class="text-gray-400 bg-transparent hover:bg-gray-200 hover:text-gray-900 rounded-lg text-sm w-8 h-8 ms-auto inline-flex justify-center items-center dark:hover:bg-gray-600 dark:hover:text-white" data-modal-hide="vehicles-edit-vehicle-modal">
-                    <svg class="w-3 h-3" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 14 14">
-                        <path stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="m1 1 6 6m0 0 6 6M7 7l6-6M7 7l-6 6"/>
-                    </svg>
-                    <span class="sr-only">Close modal</span>
-                </button>
-            </div>
-            <!-- Modal body -->
-            <div class="p-4 md:p-5 flex flex-col gap-4 min-w-0 md:grid md:grid-cols-2">
-                <div class="min-w-0 w-full">
-                    <label for="vehicles-typeEdit" class="block mb-2 text-sm font-medium text-gray-900 dark:text-white">Tipo de vehiculo</label>
-                    <select [(ngModel)]="vehicleToEdit.type_vehicle" (ngModelChange)="onEditVehicleTypeChange()" name="typeEdit" id="vehicles-typeEdit" class="vc-field w-full" placeholder="Tipo de vehiculo..." required>
-                        <option *ngFor="let t of types">{{t}}</option>
-                    </select>
-                </div>
-                <div class="min-w-0 w-full" *ngIf="requiresVehiclePlateType(vehicleToEdit.type_vehicle)">
-                    <label for="vehicles-license_plateEdit" class="block mb-2 text-sm font-medium text-gray-900 dark:text-white">Nº de placa</label>
-                    <input disabled [(ngModel)]="vehicleToEdit.license_plate" type="text" name="license_plateEdit" id="vehicles-license_plateEdit" class="bg-gray-50 border border-gray-300 text-gray-900 text-sm rounded-lg focus:ring-blue-500 focus:border-blue-500 block w-full p-2.5 dark:bg-gray-600 dark:border-gray-500 dark:placeholder-gray-400 dark:text-white disabled:bg-gray-300" placeholder="Número de placa..." />
-                </div>
-                <div class="min-w-0 w-full" *ngIf="!requiresVehiclePlateType(vehicleToEdit.type_vehicle)">
-                    <label class="block mb-2 text-sm font-medium text-gray-900 dark:text-white">Nº de placa</label>
-                    <p class="text-sm text-gray-600 dark:text-gray-400">No aplica</p>
-                </div>
-                <div class="min-w-0 w-full">
-                    <label for="vehicles-brandEdit" class="block mb-2 text-sm font-medium text-gray-900 dark:text-white">Marca</label>
-                    <input [(ngModel)]="vehicleToEdit.brand" type="text" name="brandEdit" id="vehicles-brandEdit" class="vc-field w-full" placeholder="Marca..." />
-                </div>
-                <div class="min-w-0 w-full">
-                    <label for="vehicles-modelEdit" class="block mb-2 text-sm font-medium text-gray-900 dark:text-white">Modelo</label>
-                    <input [(ngModel)]="vehicleToEdit.model" type="text" name="modelEdit" id="vehicles-modelEdit" class="vc-field w-full" placeholder="Modelo..." />
-                </div>
-                <div class="min-w-0 w-full">
-                    <label for="vehicles-colorEdit" class="block mb-2 text-sm font-medium text-gray-900 dark:text-white">Color</label>
-                    <input [(ngModel)]="vehicleToEdit.color" type="text" name="colorEdit" id="vehicles-colorEdit" class="vc-field w-full" placeholder="Color..." />
-                </div>
-                <div class="min-w-0 w-full">
-                    <label for="vehicles-houseIdEdit" class="block mb-2 text-sm font-medium text-gray-900 dark:text-white">Domicilio</label>
-                    <select [(ngModel)]="vehicleToEdit.house_id" name="houseIdEdit" id="vehicles-houseIdEdit" class="vc-field w-full" placeholder="Domicilio..." required>
-                        <option *ngFor="let h of houses" [ngValue]="h.house_id">Mz:{{h.block_house}} Lt:{{h.lot}} Dpt:{{h.apartment}}</option>
-                    </select>
-                </div>
-                <div class="min-w-0 w-full">
-                    <label for="vehicles-category_entryEdit" class="block mb-2 text-sm font-medium text-gray-900 dark:text-white">Categoria</label>
-                    <select [(ngModel)]="vehicleToEdit.category_entry" name="category_entryEdit" id="vehicles-category_entryEdit" class="vc-field w-full" placeholder="Categoria..." required>
-                        <option *ngFor="let c of categories">{{c}}</option>
-                    </select>
-                </div>
-                <div class="min-w-0 w-full">
-                    <label for="vehicles-status_validatedEdit" class="block mb-2 text-sm font-medium text-gray-900 dark:text-white">{{ labelStatusValidated }}</label>
-                    <select [(ngModel)]="vehicleToEdit.status_validated" name="status_validatedEdit" id="vehicles-status_validatedEdit" class="vc-field w-full" required>
-                        <option *ngFor="let s of status">{{s}}</option>
-                    </select>
-                </div>
-                <div class="min-w-0 w-full">
-                    <label for="vehicles-status_reasonEdit" class="block mb-2 text-sm font-medium text-gray-900 dark:text-white">Motivo</label>
-                    <input [(ngModel)]="vehicleToEdit.status_reason" type="text" name="status_reasonEdit" id="vehicles-status_reasonEdit" class="bg-gray-50 border border-gray-300 text-gray-900 text-sm rounded-lg focus:ring-blue-500 focus:border-blue-500 block w-full p-2.5 dark:bg-gray-600 dark:border-gray-500 dark:placeholder-gray-400 dark:text-white disabled:bg-gray-300" placeholder="Motivo..." required />
-                </div>
-                <div class="min-w-0 w-full flex items-end">
-                    <label class="inline-flex items-center cursor-pointer mb-2">
-                        <input type="checkbox" class="sr-only peer" [ngModel]="isRegistroActivo(vehicleToEdit.status_system)" (ngModelChange)="onRegistroToggleModel(vehicleToEdit, $event)" name="vehicles-status_systemEdit">
-                        <div class="relative w-11 h-6 bg-gray-200 rounded-full peer dark:bg-gray-600 peer-checked:after:translate-x-full rtl:peer-checked:after:-translate-x-full after:content-[''] after:absolute after:top-[2px] after:start-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all dark:border-gray-500 peer-checked:bg-blue-600"></div>
-                        <span class="ms-3 text-sm font-medium text-gray-900 dark:text-gray-200">{{ labelStatusSystem }} ({{ isRegistroActivo(vehicleToEdit.status_system) ? 'ACTIVO' : 'INACTIVO' }})</span>
-                    </label>
-                </div>
-            </div>
-            <!-- Modal footer -->
-            <div class="vc-modal-footer">
-                <button (click)="saveEditVehicle()" data-modal-hide="vehicles-edit-vehicle-modal" type="button" class="vc-btn-primary">Guardar</button>
-                <button (click)="clean()" data-modal-hide="vehicles-edit-vehicle-modal" type="button" class="vc-btn-cancel">Cancelar</button>
-            </div>
-        </div>
-    </div>
-</div>
-
-<!--CREAR NUEVO VEHÍCULO EXTERNO Y EDITAR VEHÍCULO EXTERNO (solo staff) -->
-<ng-container *ngIf="showStaffExternalVehiclesTab">
-
-<!-- Modal toggle new vehicle -->
-
-<button id="vehicles-new-external-vehicle-button" data-modal-target="vehicles-new-external-vehicle-modal" data-modal-toggle="vehicles-new-external-vehicle-modal" class="hidden" type="button" aria-hidden="true">
-    NUEVO VEHÍCULO EXTERNO
-</button> 
-
-<!-- Main modal new external vehicle -->
-<div id="vehicles-new-external-vehicle-modal" data-modal-backdrop="static" tabindex="-1" aria-hidden="true" class="hidden overflow-y-auto overflow-x-hidden fixed top-0 right-0 left-0 z-50 justify-center items-center w-full md:inset-0 h-[calc(100%-1rem)] max-h-full">
-    <div class="vc-modal-panel">
-        <!-- Modal content -->
-        <div class="relative min-w-0 bg-white rounded-lg shadow dark:bg-gray-700">
-            <!-- Modal header -->
-            <div class="flex items-center justify-between p-4 md:p-5 border-b rounded-t dark:border-gray-600">
-                <h3 class="text-xl font-semibold text-gray-900 dark:text-white">
-                    Nueva visita externa
-                </h3>
-                <button type="button" class="text-gray-400 bg-transparent hover:bg-gray-200 hover:text-gray-900 rounded-lg text-sm w-8 h-8 ms-auto inline-flex justify-center items-center dark:hover:bg-gray-600 dark:hover:text-white" data-modal-hide="vehicles-new-external-vehicle-modal">
-                    <svg class="w-3 h-3" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 14 14">
-                        <path stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="m1 1 6 6m0 0 6 6M7 7l6-6M7 7l-6 6"/>
-                    </svg>
-                    <span class="sr-only">Close modal</span>
-                </button>
-            </div>
-            <!-- Modal body -->
-            <div class="p-4 md:p-5 flex flex-col gap-4 min-w-0 md:grid md:grid-cols-2">
-                <div class="min-w-0 w-full">
-                    <label for="vehicles-type_externalVehicleNew" class="block mb-2 text-sm font-medium text-gray-900 dark:text-white">Categoría <span class="text-red-600">*</span></label>
-                    <select [(ngModel)]="externalVehicleToAdd.temp_visit_type" name="type_ExternalVehicleNew" id="vehicles-type_ExternalvehicleNew" class="vc-field w-full" required>
-                        <option *ngFor="let t of temp_visit_type">{{t}}</option>
-                    </select>
-                </div>
-                <div class="min-w-0 w-full">
-                    <label for="vehicles-external_license_plateNew" class="block mb-2 text-sm font-medium text-gray-900 dark:text-white">Placa <span class="text-gray-400 font-normal text-xs">(placa o documento)</span></label>
-                    <input [(ngModel)]="externalVehicleToAdd.temp_visit_plate" (blur)="lookupExternalVisitOnIdentifierBlur()" type="text" name="external_license_plateNew" id="vehicles-external_license_plateNew" class="vc-field w-full" placeholder="Número de placa..." />
-                </div>
-                <div class="min-w-0 w-full">
-                    <label for="vehicles-externalCompanyNew" class="block mb-2 text-sm font-medium text-gray-900 dark:text-white">Negocio / empresa</label>
-                    <input [(ngModel)]="externalVehicleToAdd.temp_visit_company" type="text" name="externalCompanyNew" id="vehicles-externalCompanyNew" class="vc-field w-full" placeholder="Empresa o negocio (si aplica)..." />
-                </div>
-                <div class="min-w-0 w-full">
-                    <label for="vehicles-externalDocNew" class="block mb-2 text-sm font-medium text-gray-900 dark:text-white">Documento conductor <span class="text-gray-400 font-normal text-xs">(placa o documento)</span></label>
-                    <div class="flex gap-2">
-                        <select [(ngModel)]="externalVehicleToAdd.temp_visit_doc_type" name="externalDocTypeNew" class="vc-field w-24 shrink-0">
-                            <option *ngFor="let type of externalDocumentTypes" [value]="type">{{ type }}</option>
-                        </select>
-                        <div class="flex min-w-0 flex-1">
-                            <input [(ngModel)]="externalVehicleToAdd.temp_visit_doc" (blur)="lookupExternalVisitOnIdentifierBlur()" type="text" name="externalDocNew" id="vehicles-externalDocNew" [attr.inputmode]="externalVehicleToAdd.temp_visit_doc_type === 'DNI' ? 'numeric' : 'text'" [attr.maxlength]="externalVehicleToAdd.temp_visit_doc_type === 'DNI' ? 8 : 12" class="vc-field w-full rounded-e-none uppercase" placeholder="DNI / CE..."/>
-                            <button
-                              type="button"
-                              class="inline-flex shrink-0 items-center justify-center rounded-e-md border border-l-0 border-gray-300 bg-gray-100 px-3 text-gray-700 hover:bg-gray-200 disabled:cursor-not-allowed disabled:opacity-50 dark:border-gray-500 dark:bg-gray-600 dark:text-gray-100 dark:hover:bg-gray-500"
-                              title="Buscar en RENIEC"
-                              aria-label="Buscar en RENIEC"
-                              [disabled]="lookingUpExternalReniec || externalVehicleToAdd.temp_visit_doc_type !== 'DNI'"
-                              (click)="lookupExternalVisitReniec('add')">
-                              <mat-icon class="!h-5 !w-5 !text-[20px]">{{ lookingUpExternalReniec ? 'hourglass_empty' : 'search' }}</mat-icon>
-                            </button>
-                        </div>
-                    </div>
-                </div>
-                <div class="min-w-0 w-full">
-                    <label for="vehicles-externalNameNew" class="block mb-2 text-sm font-medium text-gray-900 dark:text-white">Nombre del conductor <span class="text-red-600">*</span></label>
-                    <input [(ngModel)]="externalVehicleToAdd.temp_visit_name" type="text" name="externalNameNew" id="vehicles-externalNameNew" class="vc-field w-full" placeholder="Nombre del conductor..." required/>
-                </div>
-                <div class="min-w-0 w-full">
-                    <label for="vehicles-externalCelNew" class="block mb-2 text-sm font-medium text-gray-900 dark:text-white">Celular</label>
-                    <input [(ngModel)]="externalVehicleToAdd.temp_visit_cel" type="text" name="externalCelNew" id="vehicles-externalCelNew" class="vc-field w-full" placeholder="Número de celular (opcional)..." />
-                </div>
-                <div class="min-w-0 w-full">
-                    <label for="vehicles-externalStatus_validatedNew" class="block mb-2 text-sm font-medium text-gray-900 dark:text-white">{{ labelStatusValidated }} <span class="text-red-600">*</span></label>
-                    <select [(ngModel)]="externalVehicleToAdd.status_validated" name="externalStatus_validatedNew" id="vehicles-externalStatus_validatedNew" class="vc-field w-full" required>
-                        <option *ngFor="let s of status">{{s}}</option>
-                    </select>
-                </div>
-                <div class="min-w-0 w-full" *ngIf="externalVehicleToAdd.status_validated !== 'PERMITIDO'">
-                    <label for="vehicles-externalStatus_reasonNew" class="block mb-2 text-sm font-medium text-gray-900 dark:text-white">Motivo</label>
-                    <input [(ngModel)]="externalVehicleToAdd.status_reason" type="text" name="externalStatus_reasonNew" id="vehicles-externalStatus_reasonNew" class="vc-field w-full" placeholder="Motivo..." />
-                </div>
-                <div class="min-w-0 w-full flex items-end">
-                    <label class="inline-flex items-center cursor-pointer mb-2">
-                        <input type="checkbox" class="sr-only peer" [ngModel]="isRegistroActivo(externalVehicleToAdd.status_system)" (ngModelChange)="onRegistroToggleModel(externalVehicleToAdd, $event)" name="vehicles-externalStatus_systemNew">
-                        <div class="relative w-11 h-6 bg-gray-200 rounded-full peer dark:bg-gray-600 peer-checked:after:translate-x-full rtl:peer-checked:after:-translate-x-full after:content-[''] after:absolute after:top-[2px] after:start-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all dark:border-gray-500 peer-checked:bg-blue-600"></div>
-                        <span class="ms-3 text-sm font-medium text-gray-900 dark:text-gray-200">{{ labelStatusSystem }} ({{ isRegistroActivo(externalVehicleToAdd.status_system) ? 'ACTIVO' : 'INACTIVO' }})</span>
-                    </label>
-                </div>
-                <div class="min-w-0 w-full md:col-span-2">
-                    <p class="mb-2 text-sm font-medium text-gray-900 dark:text-white">
-                      Fotos del vehículo
-                      <span class="text-gray-400 font-normal text-xs">(opcional, máx. {{ externalVisitMaxPhotos }})</span>
-                    </p>
-                    <div *ngIf="externalVehiclePhotoUrls('add').length" class="mb-2 grid grid-cols-2 gap-2 sm:grid-cols-3">
-                      <div *ngFor="let url of externalVehiclePhotoUrls('add'); let i = index" class="relative overflow-hidden rounded-lg border border-gray-200 dark:border-gray-600">
-                        <img [src]="getPhotoUrl(url)" alt="Foto {{ i + 1 }}" class="h-24 w-full object-cover" />
-                        <button
-                          type="button"
-                          class="absolute right-1 top-1 rounded bg-black/60 px-1.5 py-0.5 text-[10px] text-white"
-                          (click)="removeExternalVehiclePhoto('add', i)"
-                          [disabled]="uploadingNewExternalVehiclePhoto || compressingNewExternalVehiclePhoto">
-                          Quitar
-                        </button>
-                        <span class="absolute bottom-1 left-1 rounded bg-black/50 px-1 text-[10px] text-white">{{ i + 1 }}/{{ externalVehiclePhotoUrls('add').length }}</span>
-                      </div>
-                    </div>
-                    <app-photo-source-picker
-                      *ngIf="canAddExternalVehiclePhoto('add')"
-                      [optional]="true"
-                      [compact]="true"
-                      [zoneTitle]="externalVehiclePhotoUrls('add').length ? 'Añadir otra foto' : 'Añadir imagen'"
-                      [cameraLabel]="externalVehiclePhotoUrls('add').length ? 'Tomar otra' : 'Tomar foto'"
-                      [compressing]="compressingNewExternalVehiclePhoto"
-                      [uploading]="uploadingNewExternalVehiclePhoto"
-                      [successText]="externalVehiclePhotoUrls('add').length ? (externalVehiclePhotoUrls('add').length + ' foto(s) listas.') : ''"
-                      (fileSelected)="onNewExternalVehiclePhotoPick($event)"
-                    />
-                    <p *ngIf="!canAddExternalVehiclePhoto('add')" class="mt-1 text-xs text-gray-500 dark:text-gray-400">
-                      Límite de {{ externalVisitMaxPhotos }} fotos alcanzado.
-                    </p>
-                </div>
-                <div class="min-w-0 w-full md:col-span-2 rounded-md border border-dashed border-gray-300 dark:border-gray-500 p-3 bg-gray-50/80 dark:bg-gray-800/40">
-                    <h4 class="text-sm font-semibold text-gray-800 dark:text-gray-200 mb-1">Autorizar ingreso (opcional)</h4>
-                    <p class="mb-3 text-xs text-gray-500 dark:text-gray-400">
-                        Deje vacío para guardar solo en el padrón. Si elige casa y duración, también crea una convocatoria activa.
-                    </p>
-                    <div class="flex flex-col gap-4 min-w-0 md:grid md:grid-cols-2">
-                        <div class="min-w-0 w-full">
-                            <label for="vehicles-externalHouseNew" class="block mb-2 text-sm font-medium text-gray-900 dark:text-white">Casa destino</label>
-                            <select [(ngModel)]="externalStaffHouseId" name="externalHouseNew" id="vehicles-externalHouseNew" class="vc-field w-full">
-                                <option [ngValue]="0">— Sin autorizar —</option>
-                                <option *ngFor="let h of houses" [ngValue]="h.house_id">{{ h.block_house }} {{ h.lot }} {{ h.apartment }}</option>
-                            </select>
-                        </div>
-                        <div class="min-w-0 w-full">
-                            <label for="vehicles-externalDurationNew" class="block mb-2 text-sm font-medium text-gray-900 dark:text-white">Duración</label>
-                            <select [(ngModel)]="externalDurationMinutes" name="externalDurationNew" id="vehicles-externalDurationNew" class="vc-field w-full">
-                                <option [ngValue]="null">— Sin autorizar —</option>
-                                <option *ngFor="let d of externalDurationOptions" [ngValue]="d.value">{{ d.label }}</option>
-                            </select>
-                        </div>
-                    </div>
-                </div>
-            </div>
-            <!-- Modal footer -->
-            <div class="vc-modal-footer">
-                <button (click)="saveNewExternalVehicle()" data-modal-hide="vehicles-new-external-vehicle-modal" type="button" class="vc-btn-primary">Guardar</button>
-                <button (click)="clean()" data-modal-hide="vehicles-new-external-vehicle-modal" type="button" class="vc-btn-cancel">Cancelar</button>
-            </div>
-        </div>
-    </div>
-</div>
-
-
-<!-- Modal toggle edit vehicle -->
-<button id="vehicles-edit-external-vehicle-button" data-modal-target="vehicles-edit-external-vehicle-modal" data-modal-toggle="vehicles-edit-external-vehicle-modal" class="hidden" type="button" aria-hidden="true">
-    EDITAR VEHÍCULO EXTERNO
-</button>
-
-<!-- Main modal edit vehicle -->
-<div id="vehicles-edit-external-vehicle-modal" data-modal-backdrop="static" tabindex="-1" aria-hidden="true" class="hidden overflow-y-auto overflow-x-hidden fixed top-0 right-0 left-0 z-50 justify-center items-center w-full md:inset-0 h-[calc(100%-1rem)] max-h-full">
-    <div class="vc-modal-panel">
-        <!-- Modal content -->
-        <div class="relative min-w-0 bg-white rounded-lg shadow dark:bg-gray-700">
-            <!-- Modal header -->
-            <div class="flex items-center justify-between p-4 md:p-5 border-b rounded-t dark:border-gray-600">
-                <h3 class="text-xl font-semibold text-gray-900 dark:text-white">
-                    Editar visita externa
-                </h3>
-                <button type="button" class="text-gray-400 bg-transparent hover:bg-gray-200 hover:text-gray-900 rounded-lg text-sm w-8 h-8 ms-auto inline-flex justify-center items-center dark:hover:bg-gray-600 dark:hover:text-white" data-modal-hide="vehicles-edit-external-vehicle-modal">
-                    <svg class="w-3 h-3" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 14 14">
-                        <path stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="m1 1 6 6m0 0 6 6M7 7l6-6M7 7l-6 6"/>
-                    </svg>
-                    <span class="sr-only">Close modal</span>
-                </button>
-            </div>
-            <!-- Modal body -->
-            <div class="p-4 md:p-5 flex flex-col gap-4 min-w-0 md:grid md:grid-cols-2">
-                <div class="min-w-0 w-full">
-                    <label for="vehicles-type_externalVehicleEdit" class="block mb-2 text-sm font-medium text-gray-900 dark:text-white">Categoría <span class="text-red-600">*</span></label>
-                    <select [(ngModel)]="externalVehicleToEdit.temp_visit_type" name="type_ExternalVehicleEdit" id="vehicles-type_ExternalvehicleEdit" class="vc-field w-full" required>
-                        <option *ngFor="let t of temp_visit_type">{{t}}</option>
-                    </select>
-                </div>
-                <div class="min-w-0 w-full">
-                    <label for="vehicles-external_license_plateEdit" class="block mb-2 text-sm font-medium text-gray-900 dark:text-white">Placa <span class="text-gray-400 font-normal text-xs">(placa o documento)</span></label>
-                    <input [(ngModel)]="externalVehicleToEdit.temp_visit_plate" (blur)="lookupExternalVisitOnIdentifierBlur(true)" type="text" name="external_license_plateEdit" id="vehicles-external_license_plateEdit" class="vc-field w-full" placeholder="Número de placa..." />
-                </div>
-                <div class="min-w-0 w-full">
-                    <label for="vehicles-externalCompanyEdit" class="block mb-2 text-sm font-medium text-gray-900 dark:text-white">Negocio / empresa</label>
-                    <input [(ngModel)]="externalVehicleToEdit.temp_visit_company" type="text" name="externalCompanyEdit" id="vehicles-externalCompanyEdit" class="vc-field w-full" placeholder="Empresa o negocio (si aplica)..." />
-                </div>
-                <div class="min-w-0 w-full">
-                    <label for="vehicles-externalDocEdit" class="block mb-2 text-sm font-medium text-gray-900 dark:text-white">Documento conductor <span class="text-gray-400 font-normal text-xs">(placa o documento)</span></label>
-                    <div class="flex gap-2">
-                        <select [(ngModel)]="externalVehicleToEdit.temp_visit_doc_type" name="externalDocTypeEdit" class="vc-field w-24 shrink-0">
-                            <option *ngFor="let type of externalDocumentTypes" [value]="type">{{ type }}</option>
-                        </select>
-                        <div class="flex min-w-0 flex-1">
-                            <input [(ngModel)]="externalVehicleToEdit.temp_visit_doc" (blur)="lookupExternalVisitOnIdentifierBlur(true)" type="text" name="externalDocEdit" id="vehicles-externalDocEdit" [attr.inputmode]="externalVehicleToEdit.temp_visit_doc_type === 'DNI' ? 'numeric' : 'text'" [attr.maxlength]="externalVehicleToEdit.temp_visit_doc_type === 'DNI' ? 8 : 12" class="vc-field w-full rounded-e-none uppercase" placeholder="DNI / CE..."/>
-                            <button
-                              type="button"
-                              class="inline-flex shrink-0 items-center justify-center rounded-e-md border border-l-0 border-gray-300 bg-gray-100 px-3 text-gray-700 hover:bg-gray-200 disabled:cursor-not-allowed disabled:opacity-50 dark:border-gray-500 dark:bg-gray-600 dark:text-gray-100 dark:hover:bg-gray-500"
-                              title="Buscar en RENIEC"
-                              aria-label="Buscar en RENIEC"
-                              [disabled]="lookingUpExternalReniec || externalVehicleToEdit.temp_visit_doc_type !== 'DNI'"
-                              (click)="lookupExternalVisitReniec('edit')">
-                              <mat-icon class="!h-5 !w-5 !text-[20px]">{{ lookingUpExternalReniec ? 'hourglass_empty' : 'search' }}</mat-icon>
-                            </button>
-                        </div>
-                    </div>
-                </div>
-                <div class="min-w-0 w-full">
-                    <label for="vehicles-externalNameEdit" class="block mb-2 text-sm font-medium text-gray-900 dark:text-white">Nombre del conductor <span class="text-red-600">*</span></label>
-                    <input [(ngModel)]="externalVehicleToEdit.temp_visit_name" type="text" name="externalNameEdit" id="vehicles-externalNameEdit" class="vc-field w-full" placeholder="Nombre del conductor..." required/>
-                </div>
-                <div class="min-w-0 w-full">
-                    <label for="vehicles-externalCelEdit" class="block mb-2 text-sm font-medium text-gray-900 dark:text-white">Celular</label>
-                    <input [(ngModel)]="externalVehicleToEdit.temp_visit_cel" type="text" name="externalCelEdit" id="vehicles-externalCelEdit" class="vc-field w-full" placeholder="Número de celular (opcional)..." />
-                </div>
-                <div class="min-w-0 w-full">
-                    <label for="vehicles-externalStatus_validatedEdit" class="block mb-2 text-sm font-medium text-gray-900 dark:text-white">{{ labelStatusValidated }} <span class="text-red-600">*</span></label>
-                    <select [(ngModel)]="externalVehicleToEdit.status_validated" name="externalStatus_validatedEdit" id="vehicles-externalStatus_validatedEdit" class="vc-field w-full" required>
-                        <option *ngFor="let s of status">{{s}}</option>
-                    </select>
-                </div>
-                <div class="min-w-0 w-full flex items-end">
-                    <label class="inline-flex items-center cursor-pointer mb-2">
-                        <input type="checkbox" class="sr-only peer" [ngModel]="isRegistroActivo(externalVehicleToEdit.status_system)" (ngModelChange)="onRegistroToggleModel(externalVehicleToEdit, $event)" name="vehicles-externalStatus_systemEdit">
-                        <div class="relative w-11 h-6 bg-gray-200 rounded-full peer dark:bg-gray-600 peer-checked:after:translate-x-full rtl:peer-checked:after:-translate-x-full after:content-[''] after:absolute after:top-[2px] after:start-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all dark:border-gray-500 peer-checked:bg-blue-600"></div>
-                        <span class="ms-3 text-sm font-medium text-gray-900 dark:text-gray-200">{{ labelStatusSystem }} ({{ isRegistroActivo(externalVehicleToEdit.status_system) ? 'ACTIVO' : 'INACTIVO' }})</span>
-                    </label>
-                </div>
-                <div class="min-w-0 w-full" *ngIf="externalVehicleToEdit.status_validated !== 'PERMITIDO'">
-                    <label for="vehicles-externalStatus_reasonEdit" class="block mb-2 text-sm font-medium text-gray-900 dark:text-white">Motivo</label>
-                    <input [(ngModel)]="externalVehicleToEdit.status_reason" type="text" name="externalStatus_reasonEdit" id="vehicles-externalStatus_reasonEdit" class="vc-field w-full" placeholder="Motivo..." />
-                </div>
-                <div class="min-w-0 w-full md:col-span-2">
-                    <p class="mb-2 text-sm font-medium text-gray-900 dark:text-white">
-                      Fotos del vehículo
-                      <span class="text-gray-400 font-normal text-xs">(opcional, máx. {{ externalVisitMaxPhotos }})</span>
-                    </p>
-                    <div *ngIf="externalVehiclePhotoUrls('edit').length" class="mb-2 grid grid-cols-2 gap-2 sm:grid-cols-3">
-                      <div *ngFor="let url of externalVehiclePhotoUrls('edit'); let i = index" class="relative overflow-hidden rounded-lg border border-gray-200 dark:border-gray-600">
-                        <img [src]="getPhotoUrl(url)" alt="Foto {{ i + 1 }}" class="h-24 w-full object-cover" />
-                        <button
-                          type="button"
-                          class="absolute right-1 top-1 rounded bg-black/60 px-1.5 py-0.5 text-[10px] text-white"
-                          (click)="removeExternalVehiclePhoto('edit', i)"
-                          [disabled]="uploadingEditExternalVehiclePhoto || compressingEditExternalVehiclePhoto">
-                          Quitar
-                        </button>
-                        <span class="absolute bottom-1 left-1 rounded bg-black/50 px-1 text-[10px] text-white">{{ i + 1 }}/{{ externalVehiclePhotoUrls('edit').length }}</span>
-                      </div>
-                    </div>
-                    <app-photo-source-picker
-                      *ngIf="canAddExternalVehiclePhoto('edit')"
-                      [optional]="true"
-                      [compact]="true"
-                      [zoneTitle]="externalVehiclePhotoUrls('edit').length ? 'Añadir otra foto' : 'Añadir imagen'"
-                      [cameraLabel]="externalVehiclePhotoUrls('edit').length ? 'Tomar otra' : 'Tomar foto'"
-                      [compressing]="compressingEditExternalVehiclePhoto"
-                      [uploading]="uploadingEditExternalVehiclePhoto"
-                      [successText]="externalVehiclePhotoUrls('edit').length ? (externalVehiclePhotoUrls('edit').length + ' foto(s) listas.') : ''"
-                      (fileSelected)="onEditExternalVehiclePhotoPick($event)"
-                    />
-                    <p *ngIf="!canAddExternalVehiclePhoto('edit')" class="mt-1 text-xs text-gray-500 dark:text-gray-400">
-                      Límite de {{ externalVisitMaxPhotos }} fotos alcanzado.
-                    </p>
-                </div>
-                <div class="min-w-0 w-full md:col-span-2">
-                    <label for="vehicles-externalNotesEdit" class="block mb-2 text-sm font-medium text-gray-900 dark:text-white">Notas operario</label>
-                    <textarea [(ngModel)]="externalVehicleToEdit.operator_notes" name="externalNotesEdit" id="vehicles-externalNotesEdit" rows="3" class="vc-field w-full" placeholder="Observaciones de portería..."></textarea>
-                </div>
-            </div>
-            <!-- Modal footer -->
-            <div class="vc-modal-footer">
-                <button (click)="saveEditExternalVehicle()" data-modal-hide="vehicles-edit-external-vehicle-modal" type="button" class="vc-btn-primary">Guardar</button>
-                <button (click)="clean()" data-modal-hide="vehicles-edit-external-vehicle-modal" type="button" class="vc-btn-cancel">Cancelar</button>
-            </div>
-        </div>
-    </div>
-</div>
-
-</ng-container>
-
-<!-- Modal ver foto vehículo -->
-<div *ngIf="showViewPhotoDialog" class="photo-view-overlay" (click)="closeViewPhoto()">
-  <div class="photo-view-modal" (click)="$event.stopPropagation()">
-    <div class="photo-view-header">
-      <h3>{{ viewPhotoTitle }}</h3>
-      <button type="button" (click)="closeViewPhoto()" class="text-gray-400 hover:text-gray-600 dark:hover:text-white">
-        <svg class="w-5 h-5" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M4.293 4.293a1 1 0 011.414 0L10 8.586l4.293-4.293a1 1 0 111.414 1.414L11.414 10l4.293 4.293a1 1 0 01-1.414 1.414L10 11.414l-4.293 4.293a1 1 0 01-1.414-1.414L8.586 10 4.293 5.707a1 1 0 010-1.414z" clip-rule="evenodd"/></svg>
+<app-page-shell [title]="pageTitle()" [subtitle]="pageDescription()">
+  <div pageActions class="flex flex-wrap gap-2">
+    @if (showResidentVehiclesView() && canManageVehiclesCrud()) {
+      <button hlmBtn type="button" class="h-11" (click)="newVehicle()">
+        <ng-icon name="lucidePlus" size="1.1rem" class="mr-1.5" />
+        Nuevo
       </button>
-    </div>
-    <img *ngIf="viewPhotoUrl" [src]="viewPhotoUrl" [alt]="viewPhotoTitle" class="photo-view-img" />
+    }
+    @if (showExternalVehiclesView() && canEditExternalVisits()) {
+      <button hlmBtn type="button" class="h-11" (click)="newExternalVehicle()">
+        <ng-icon name="lucidePlus" size="1.1rem" class="mr-1.5" />
+        Nuevo
+      </button>
+    }
   </div>
-</div>
 
+  @if (showResidentVehiclesView()) {
+    <app-data-table
+      [table]="residentTable"
+      [globalFilter]="searchTerm()"
+      (globalFilterChange)="onSearchChange($event)"
+      searchPlaceholder="Buscar por tipo o placa…"
+      emptyMessage="No hay vehículos con estos filtros"
+    >
+      <ng-template tableActions>
+        <span class="text-sm text-muted-foreground tabular-nums">
+          Total vehículos residentes: {{ vehicles().length }}
+        </span>
+      </ng-template>
+      <ng-template tableFilters>
+        <select
+          class="h-11 w-full min-w-[9rem] rounded-md border border-input bg-background px-3 text-sm sm:w-auto"
+          [value]="selectedBlock()"
+          (change)="onBlockChange($any($event.target).value)"
+          aria-label="Filtrar manzana"
+        >
+          <option value="">Mz: Todas</option>
+          @for (block of uniqueBlocks(); track block) {
+            <option [value]="block">Mz: {{ block }}</option>
+          }
+        </select>
+        <select
+          class="h-11 w-full min-w-[9rem] rounded-md border border-input bg-background px-3 text-sm sm:w-auto"
+          [value]="selectedLot()"
+          (change)="onLotChange($any($event.target).value)"
+          aria-label="Filtrar lote"
+        >
+          <option value="">Lt: Todos</option>
+          @for (lot of uniqueLots(); track lot) {
+            <option [value]="lot">Lt: {{ lot }}</option>
+          }
+        </select>
+      </ng-template>
+    </app-data-table>
+  }
 
+  @if (showExternalVehiclesView()) {
+    <app-data-table
+      [table]="externalTable"
+      [globalFilter]="externalSearchTerm()"
+      (globalFilterChange)="onExternalSearchChange($event)"
+      searchPlaceholder="Buscar por categoría, DNI, nombre, placa o empresa…"
+      emptyMessage="No hay visitas externas en el padrón."
+    >
+      <ng-template tableActions>
+        <span class="text-sm text-muted-foreground tabular-nums">
+          Total visitas externas: {{ externalVehicles().length }}
+        </span>
+      </ng-template>
+    </app-data-table>
+  }
+</app-page-shell>
+
+@if (showNewVehicleModal()) {
+  <div
+    class="fixed inset-0 z-50 flex items-end justify-center bg-black/50 p-0 sm:items-center sm:p-4"
+    (click)="closeVehicleModals()"
+  >
+    <div
+      hlmCard
+      class="max-h-[92dvh] w-full overflow-y-auto rounded-b-none sm:max-w-3xl sm:rounded-xl"
+      (click)="$event.stopPropagation()"
+    >
+      <header hlmCardHeader class="flex flex-row items-center justify-between">
+        <h3 hlmCardTitle>Nuevo vehiculo</h3>
+        <button type="button" hlmBtn variant="ghost" size="icon" class="h-11 w-11" (click)="closeVehicleModals()" aria-label="Cerrar">
+          <ng-icon name="lucideX" size="1.1rem" />
+        </button>
+      </header>
+      <div hlmCardContent class="grid grid-cols-1 gap-4 md:grid-cols-2">
+        <div class="min-w-0">
+          <label hlmLabel for="vehicles-type_vehicleNew">Tipo de vehiculo</label>
+          <select hlmInput class="mt-1 h-11 w-full" [(ngModel)]="vehicleToAdd.type_vehicle" (ngModelChange)="onNewVehicleTypeChange()" name="type_vehicleNew" id="vehicles-type_vehicleNew" required>
+            @for (t of types; track t) {
+              <option>{{ t }}</option>
+            }
+          </select>
+        </div>
+        @if (requiresVehiclePlateType(vehicleToAdd.type_vehicle)) {
+          <div class="min-w-0">
+            <label hlmLabel for="vehicles-license_plateNew">Nº de placa <span class="text-destructive">*</span></label>
+            <input hlmInput [(ngModel)]="vehicleToAdd.license_plate" type="text" name="license_plateNew" id="vehicles-license_plateNew" class="mt-1 h-11 w-full" placeholder="Número de placa..." />
+          </div>
+        } @else {
+          <div class="min-w-0">
+            <label hlmLabel>Nº de placa</label>
+            <p class="mt-2 text-sm text-muted-foreground">No aplica (identificación por foto)</p>
+          </div>
+        }
+        <div class="min-w-0">
+          <label hlmLabel for="vehicles-brandNew">Marca</label>
+          <input hlmInput [(ngModel)]="vehicleToAdd.brand" type="text" name="brandNew" id="vehicles-brandNew" class="mt-1 h-11 w-full" placeholder="Marca..." />
+        </div>
+        <div class="min-w-0">
+          <label hlmLabel for="vehicles-modelNew">Modelo</label>
+          <input hlmInput [(ngModel)]="vehicleToAdd.model" type="text" name="modelNew" id="vehicles-modelNew" class="mt-1 h-11 w-full" placeholder="Modelo..." />
+        </div>
+        <div class="min-w-0">
+          <label hlmLabel for="vehicles-colorNew">Color</label>
+          <input hlmInput [(ngModel)]="vehicleToAdd.color" type="text" name="colorNew" id="vehicles-colorNew" class="mt-1 h-11 w-full" placeholder="Color..." />
+        </div>
+        <div class="min-w-0 md:col-span-2">
+          <app-photo-source-picker
+            label="Foto del vehículo"
+            [required]="requiresVehiclePhotoType(vehicleToAdd.type_vehicle)"
+            [hint]="requiresVehiclePhotoType(vehicleToAdd.type_vehicle) ? 'Obligatoria para bicicleta y moto eléctrica.' : ''"
+            [previewUrl]="vehicleToAdd.photo_url ? getPhotoUrl(vehicleToAdd.photo_url) : null"
+            [compressing]="compressingNewVehiclePhoto()"
+            [uploading]="uploadingNewVehiclePhoto()"
+            [successText]="vehicleToAdd.photo_url ? 'Foto lista para guardar.' : ''"
+            (fileSelected)="onNewVehiclePhotoPick($event)"
+          />
+        </div>
+        <div class="min-w-0">
+          <label hlmLabel for="vehicles-houseIdNew">Domicilio</label>
+          <select hlmInput class="mt-1 h-11 w-full" [(ngModel)]="vehicleToAdd.house_id" name="houseIdNew" id="vehicles-houseIdNew" required>
+            @for (h of houses(); track h.house_id) {
+              <option [ngValue]="h.house_id">Mz:{{ h.block_house }} Lt:{{ h.lot }} Dpt:{{ h.apartment }}</option>
+            }
+          </select>
+        </div>
+        <div class="min-w-0">
+          <label hlmLabel for="vehicles-category_entryNew">Categoria</label>
+          <select hlmInput class="mt-1 h-11 w-full" [(ngModel)]="vehicleToAdd.category_entry" name="category_entryNew" id="vehicles-category_entryNew" required>
+            @for (c of categories; track c) {
+              <option>{{ c }}</option>
+            }
+          </select>
+        </div>
+        <div class="min-w-0">
+          <label hlmLabel for="vehicles-status_validatedNew">{{ labelStatusValidated }}</label>
+          <select hlmInput class="mt-1 h-11 w-full" [(ngModel)]="vehicleToAdd.status_validated" name="status_validatedNew" id="vehicles-status_validatedNew" required>
+            @for (s of status; track s) {
+              <option>{{ s }}</option>
+            }
+          </select>
+        </div>
+        <div class="min-w-0">
+          <label hlmLabel for="vehicles-status_reasonNew">Motivo</label>
+          <input hlmInput [(ngModel)]="vehicleToAdd.status_reason" type="text" name="status_reasonNew" id="vehicles-status_reasonNew" class="mt-1 h-11 w-full" placeholder="Motivo..." required />
+        </div>
+        <label class="inline-flex min-h-11 items-center gap-3 md:col-span-2">
+          <input
+            type="checkbox"
+            class="sr-only peer"
+            [ngModel]="isRegistroActivo(vehicleToAdd.status_system)"
+            (ngModelChange)="onRegistroToggleModel(vehicleToAdd, $event)"
+            name="vehicles-status_systemNew"
+          />
+          <div class="relative h-6 w-11 rounded-full bg-muted peer-checked:bg-primary after:absolute after:start-[2px] after:top-[2px] after:h-5 after:w-5 after:rounded-full after:border after:bg-background after:transition-all peer-checked:after:translate-x-full"></div>
+          <span class="text-sm font-medium">{{ labelStatusSystem }} ({{ isRegistroActivo(vehicleToAdd.status_system) ? 'ACTIVO' : 'INACTIVO' }})</span>
+        </label>
+      </div>
+      <div hlmCardFooter class="gap-2 pb-[max(1rem,env(safe-area-inset-bottom))] sm:pb-4">
+        <button hlmBtn variant="outline" class="h-11 flex-1" (click)="clean()" type="button">Cancelar</button>
+        <button hlmBtn class="h-11 flex-1" (click)="saveNewVehicle()" type="button">Guardar</button>
+      </div>
+    </div>
+  </div>
+}
+
+@if (showEditVehicleModal()) {
+  <div
+    class="fixed inset-0 z-50 flex items-end justify-center bg-black/50 p-0 sm:items-center sm:p-4"
+    (click)="closeVehicleModals()"
+  >
+    <div
+      hlmCard
+      class="max-h-[92dvh] w-full overflow-y-auto rounded-b-none sm:max-w-3xl sm:rounded-xl"
+      (click)="$event.stopPropagation()"
+    >
+      <header hlmCardHeader class="flex flex-row items-center justify-between">
+        <h3 hlmCardTitle>Editar vehiculo</h3>
+        <button type="button" hlmBtn variant="ghost" size="icon" class="h-11 w-11" (click)="closeVehicleModals()" aria-label="Cerrar">
+          <ng-icon name="lucideX" size="1.1rem" />
+        </button>
+      </header>
+      <div hlmCardContent class="grid grid-cols-1 gap-4 md:grid-cols-2">
+        <div class="min-w-0">
+          <label hlmLabel for="vehicles-typeEdit">Tipo de vehiculo</label>
+          <select hlmInput class="mt-1 h-11 w-full" [(ngModel)]="vehicleToEdit.type_vehicle" (ngModelChange)="onEditVehicleTypeChange()" name="typeEdit" id="vehicles-typeEdit" required>
+            @for (t of types; track t) {
+              <option>{{ t }}</option>
+            }
+          </select>
+        </div>
+        @if (requiresVehiclePlateType(vehicleToEdit.type_vehicle)) {
+          <div class="min-w-0">
+            <label hlmLabel for="vehicles-license_plateEdit">Nº de placa</label>
+            <input hlmInput class="mt-1 h-11 w-full" disabled [(ngModel)]="vehicleToEdit.license_plate" type="text" name="license_plateEdit" id="vehicles-license_plateEdit" placeholder="Número de placa..." />
+          </div>
+        } @else {
+          <div class="min-w-0">
+            <label hlmLabel>Nº de placa</label>
+            <p class="mt-2 text-sm text-muted-foreground">No aplica</p>
+          </div>
+        }
+        <div class="min-w-0">
+          <label hlmLabel for="vehicles-brandEdit">Marca</label>
+          <input hlmInput [(ngModel)]="vehicleToEdit.brand" type="text" name="brandEdit" id="vehicles-brandEdit" class="mt-1 h-11 w-full" placeholder="Marca..." />
+        </div>
+        <div class="min-w-0">
+          <label hlmLabel for="vehicles-modelEdit">Modelo</label>
+          <input hlmInput [(ngModel)]="vehicleToEdit.model" type="text" name="modelEdit" id="vehicles-modelEdit" class="mt-1 h-11 w-full" placeholder="Modelo..." />
+        </div>
+        <div class="min-w-0">
+          <label hlmLabel for="vehicles-colorEdit">Color</label>
+          <input hlmInput [(ngModel)]="vehicleToEdit.color" type="text" name="colorEdit" id="vehicles-colorEdit" class="mt-1 h-11 w-full" placeholder="Color..." />
+        </div>
+        <div class="min-w-0">
+          <label hlmLabel for="vehicles-houseIdEdit">Domicilio</label>
+          <select hlmInput class="mt-1 h-11 w-full" [(ngModel)]="vehicleToEdit.house_id" name="houseIdEdit" id="vehicles-houseIdEdit" required>
+            @for (h of houses(); track h.house_id) {
+              <option [ngValue]="h.house_id">Mz:{{ h.block_house }} Lt:{{ h.lot }} Dpt:{{ h.apartment }}</option>
+            }
+          </select>
+        </div>
+        <div class="min-w-0">
+          <label hlmLabel for="vehicles-category_entryEdit">Categoria</label>
+          <select hlmInput class="mt-1 h-11 w-full" [(ngModel)]="vehicleToEdit.category_entry" name="category_entryEdit" id="vehicles-category_entryEdit" required>
+            @for (c of categories; track c) {
+              <option>{{ c }}</option>
+            }
+          </select>
+        </div>
+        <div class="min-w-0">
+          <label hlmLabel for="vehicles-status_validatedEdit">{{ labelStatusValidated }}</label>
+          <select hlmInput class="mt-1 h-11 w-full" [(ngModel)]="vehicleToEdit.status_validated" name="status_validatedEdit" id="vehicles-status_validatedEdit" required>
+            @for (s of status; track s) {
+              <option>{{ s }}</option>
+            }
+          </select>
+        </div>
+        <div class="min-w-0">
+          <label hlmLabel for="vehicles-status_reasonEdit">Motivo</label>
+          <input hlmInput class="mt-1 h-11 w-full" [(ngModel)]="vehicleToEdit.status_reason" type="text" name="status_reasonEdit" id="vehicles-status_reasonEdit" placeholder="Motivo..." required />
+        </div>
+        <label class="inline-flex min-h-11 items-center gap-3 md:col-span-2">
+          <input
+            type="checkbox"
+            class="sr-only peer"
+            [ngModel]="isRegistroActivo(vehicleToEdit.status_system)"
+            (ngModelChange)="onRegistroToggleModel(vehicleToEdit, $event)"
+            name="vehicles-status_systemEdit"
+          />
+          <div class="relative h-6 w-11 rounded-full bg-muted peer-checked:bg-primary after:absolute after:start-[2px] after:top-[2px] after:h-5 after:w-5 after:rounded-full after:border after:bg-background after:transition-all peer-checked:after:translate-x-full"></div>
+          <span class="text-sm font-medium">{{ labelStatusSystem }} ({{ isRegistroActivo(vehicleToEdit.status_system) ? 'ACTIVO' : 'INACTIVO' }})</span>
+        </label>
+      </div>
+      <div hlmCardFooter class="gap-2 pb-[max(1rem,env(safe-area-inset-bottom))] sm:pb-4">
+        <button hlmBtn variant="outline" class="h-11 flex-1" (click)="clean()" type="button">Cancelar</button>
+        <button hlmBtn class="h-11 flex-1" (click)="saveEditVehicle()" type="button">Guardar</button>
+      </div>
+    </div>
+  </div>
+}
+
+@if (showStaffExternalVehiclesTab() && showNewExternalVehicleModal()) {
+  <div
+    class="fixed inset-0 z-50 flex items-end justify-center bg-black/50 p-0 sm:items-center sm:p-4"
+    [attr.data-form]="formTick()"
+    (click)="closeVehicleModals()"
+  >
+    <div
+      hlmCard
+      class="max-h-[92dvh] w-full overflow-y-auto rounded-b-none sm:max-w-3xl sm:rounded-xl"
+      (click)="$event.stopPropagation()"
+    >
+      <header hlmCardHeader class="flex flex-row items-center justify-between">
+        <h3 hlmCardTitle>Nueva visita externa</h3>
+        <button type="button" hlmBtn variant="ghost" size="icon" class="h-11 w-11" (click)="closeVehicleModals()" aria-label="Cerrar">
+          <ng-icon name="lucideX" size="1.1rem" />
+        </button>
+      </header>
+      <div hlmCardContent class="grid grid-cols-1 gap-4 md:grid-cols-2">
+        <div class="min-w-0">
+          <label hlmLabel for="vehicles-type_externalVehicleNew">Categoría <span class="text-destructive">*</span></label>
+          <select hlmInput class="mt-1 h-11 w-full" [(ngModel)]="externalVehicleToAdd.temp_visit_type" name="type_ExternalVehicleNew" id="vehicles-type_externalVehicleNew" required>
+            @for (t of temp_visit_type; track t) {
+              <option>{{ t }}</option>
+            }
+          </select>
+        </div>
+        <div class="min-w-0">
+          <label hlmLabel for="vehicles-external_license_plateNew">Placa <span class="text-xs font-normal text-muted-foreground">(placa o documento)</span></label>
+          <input hlmInput [(ngModel)]="externalVehicleToAdd.temp_visit_plate" (blur)="lookupExternalVisitOnIdentifierBlur()" type="text" name="external_license_plateNew" id="vehicles-external_license_plateNew" class="mt-1 h-11 w-full" placeholder="Número de placa..." />
+        </div>
+        <div class="min-w-0">
+          <label hlmLabel for="vehicles-externalCompanyNew">Negocio / empresa</label>
+          <input hlmInput [(ngModel)]="externalVehicleToAdd.temp_visit_company" type="text" name="externalCompanyNew" id="vehicles-externalCompanyNew" class="mt-1 h-11 w-full" placeholder="Empresa o negocio (si aplica)..." />
+        </div>
+        <div class="min-w-0">
+          <label hlmLabel for="vehicles-externalDocNew">Documento conductor <span class="text-xs font-normal text-muted-foreground">(placa o documento)</span></label>
+          <div class="mt-1 flex gap-2">
+            <select hlmInput class="h-11 w-24 shrink-0" [(ngModel)]="externalVehicleToAdd.temp_visit_doc_type" name="externalDocTypeNew">
+              @for (type of externalDocumentTypes; track type) {
+                <option [value]="type">{{ type }}</option>
+              }
+            </select>
+            <div class="flex min-w-0 flex-1">
+              <input hlmInput [(ngModel)]="externalVehicleToAdd.temp_visit_doc" (blur)="lookupExternalVisitOnIdentifierBlur()" type="text" name="externalDocNew" id="vehicles-externalDocNew" [attr.inputmode]="externalVehicleToAdd.temp_visit_doc_type === 'DNI' ? 'numeric' : 'text'" [attr.maxlength]="externalVehicleToAdd.temp_visit_doc_type === 'DNI' ? 8 : 12" class="h-11 w-full rounded-e-none uppercase" placeholder="DNI / CE..." />
+              <button
+                type="button"
+                class="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-e-md border border-l-0 border-input bg-muted text-foreground hover:bg-accent disabled:cursor-not-allowed disabled:opacity-50"
+                title="Buscar en RENIEC"
+                aria-label="Buscar en RENIEC"
+                [disabled]="lookingUpExternalReniec() || externalVehicleToAdd.temp_visit_doc_type !== 'DNI'"
+                (click)="lookupExternalVisitReniec('add')"
+              >
+                <ng-icon [name]="lookingUpExternalReniec() ? 'lucideHourglass' : 'lucideSearch'" size="1.15rem" />
+              </button>
+            </div>
+          </div>
+        </div>
+        <div class="min-w-0">
+          <label hlmLabel for="vehicles-externalNameNew">Nombre del conductor <span class="text-destructive">*</span></label>
+          <input hlmInput [(ngModel)]="externalVehicleToAdd.temp_visit_name" type="text" name="externalNameNew" id="vehicles-externalNameNew" class="mt-1 h-11 w-full" placeholder="Nombre del conductor..." required />
+        </div>
+        <div class="min-w-0">
+          <label hlmLabel for="vehicles-externalCelNew">Celular</label>
+          <input hlmInput [(ngModel)]="externalVehicleToAdd.temp_visit_cel" type="text" name="externalCelNew" id="vehicles-externalCelNew" class="mt-1 h-11 w-full" placeholder="Número de celular (opcional)..." />
+        </div>
+        <div class="min-w-0">
+          <label hlmLabel for="vehicles-externalStatus_validatedNew">{{ labelStatusValidated }} <span class="text-destructive">*</span></label>
+          <select hlmInput class="mt-1 h-11 w-full" [(ngModel)]="externalVehicleToAdd.status_validated" name="externalStatus_validatedNew" id="vehicles-externalStatus_validatedNew" required>
+            @for (s of status; track s) {
+              <option>{{ s }}</option>
+            }
+          </select>
+        </div>
+        @if (externalVehicleToAdd.status_validated !== 'PERMITIDO') {
+          <div class="min-w-0">
+            <label hlmLabel for="vehicles-externalStatus_reasonNew">Motivo</label>
+            <input hlmInput [(ngModel)]="externalVehicleToAdd.status_reason" type="text" name="externalStatus_reasonNew" id="vehicles-externalStatus_reasonNew" class="mt-1 h-11 w-full" placeholder="Motivo..." />
+          </div>
+        }
+        <label class="inline-flex min-h-11 items-center gap-3">
+          <input
+            type="checkbox"
+            class="sr-only peer"
+            [ngModel]="isRegistroActivo(externalVehicleToAdd.status_system)"
+            (ngModelChange)="onRegistroToggleModel(externalVehicleToAdd, $event)"
+            name="vehicles-externalStatus_systemNew"
+          />
+          <div class="relative h-6 w-11 rounded-full bg-muted peer-checked:bg-primary after:absolute after:start-[2px] after:top-[2px] after:h-5 after:w-5 after:rounded-full after:border after:bg-background after:transition-all peer-checked:after:translate-x-full"></div>
+          <span class="text-sm font-medium">{{ labelStatusSystem }} ({{ isRegistroActivo(externalVehicleToAdd.status_system) ? 'ACTIVO' : 'INACTIVO' }})</span>
+        </label>
+        <div class="min-w-0 md:col-span-2">
+          <p class="mb-2 text-sm font-medium">
+            Fotos del vehículo
+            <span class="text-xs font-normal text-muted-foreground">(opcional, máx. {{ externalVisitMaxPhotos }})</span>
+          </p>
+          @if (externalVehiclePhotoUrls('add').length) {
+            <div class="mb-2 grid grid-cols-2 gap-2 sm:grid-cols-3">
+              @for (url of externalVehiclePhotoUrls('add'); track url; let i = $index) {
+                <div class="relative overflow-hidden rounded-lg border border-border">
+                  <img [src]="getPhotoUrl(url)" alt="Foto {{ i + 1 }}" class="h-24 w-full object-cover" />
+                  <button
+                    type="button"
+                    class="absolute right-1 top-1 h-11 rounded bg-black/60 px-2 text-xs text-white"
+                    (click)="removeExternalVehiclePhoto('add', i)"
+                    [disabled]="uploadingNewExternalVehiclePhoto() || compressingNewExternalVehiclePhoto()"
+                  >
+                    Quitar
+                  </button>
+                  <span class="absolute bottom-1 left-1 rounded bg-black/50 px-1 text-[10px] text-white">{{ i + 1 }}/{{ externalVehiclePhotoUrls('add').length }}</span>
+                </div>
+              }
+            </div>
+          }
+          @if (canAddExternalVehiclePhoto('add')) {
+            <app-photo-source-picker
+              [optional]="true"
+              [compact]="true"
+              [zoneTitle]="externalVehiclePhotoUrls('add').length ? 'Añadir otra foto' : 'Añadir imagen'"
+              [cameraLabel]="externalVehiclePhotoUrls('add').length ? 'Tomar otra' : 'Tomar foto'"
+              [compressing]="compressingNewExternalVehiclePhoto()"
+              [uploading]="uploadingNewExternalVehiclePhoto()"
+              [successText]="externalVehiclePhotoUrls('add').length ? (externalVehiclePhotoUrls('add').length + ' foto(s) listas.') : ''"
+              (fileSelected)="onNewExternalVehiclePhotoPick($event)"
+            />
+          } @else {
+            <p class="mt-1 text-xs text-muted-foreground">Límite de {{ externalVisitMaxPhotos }} fotos alcanzado.</p>
+          }
+        </div>
+        <div class="min-w-0 rounded-md border border-dashed border-border bg-muted/40 p-3 md:col-span-2">
+          <h4 class="mb-1 text-sm font-semibold">Autorizar ingreso (opcional)</h4>
+          <p class="mb-3 text-xs text-muted-foreground">
+            Deje vacío para guardar solo en el padrón. Si elige casa y duración, también crea una convocatoria activa.
+          </p>
+          <div class="grid grid-cols-1 gap-4 md:grid-cols-2">
+            <div class="min-w-0">
+              <label hlmLabel for="vehicles-externalHouseNew">Casa destino</label>
+              <select hlmInput class="mt-1 h-11 w-full" [(ngModel)]="externalStaffHouseId" name="externalHouseNew" id="vehicles-externalHouseNew">
+                <option [ngValue]="0">— Sin autorizar —</option>
+                @for (h of houses(); track h.house_id) {
+                  <option [ngValue]="h.house_id">{{ h.block_house }} {{ h.lot }} {{ h.apartment }}</option>
+                }
+              </select>
+            </div>
+            <div class="min-w-0">
+              <label hlmLabel for="vehicles-externalDurationNew">Duración</label>
+              <select hlmInput class="mt-1 h-11 w-full" [(ngModel)]="externalDurationMinutes" name="externalDurationNew" id="vehicles-externalDurationNew">
+                <option [ngValue]="null">— Sin autorizar —</option>
+                @for (d of externalDurationOptions; track d.value) {
+                  <option [ngValue]="d.value">{{ d.label }}</option>
+                }
+              </select>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div hlmCardFooter class="gap-2 pb-[max(1rem,env(safe-area-inset-bottom))] sm:pb-4">
+        <button hlmBtn variant="outline" class="h-11 flex-1" (click)="clean()" type="button">Cancelar</button>
+        <button hlmBtn class="h-11 flex-1" (click)="saveNewExternalVehicle()" type="button">Guardar</button>
+      </div>
+    </div>
+  </div>
+}
+
+@if (showStaffExternalVehiclesTab() && showEditExternalVehicleModal()) {
+  <div
+    class="fixed inset-0 z-50 flex items-end justify-center bg-black/50 p-0 sm:items-center sm:p-4"
+    [attr.data-form]="formTick()"
+    (click)="closeVehicleModals()"
+  >
+    <div
+      hlmCard
+      class="max-h-[92dvh] w-full overflow-y-auto rounded-b-none sm:max-w-3xl sm:rounded-xl"
+      (click)="$event.stopPropagation()"
+    >
+      <header hlmCardHeader class="flex flex-row items-center justify-between">
+        <h3 hlmCardTitle>Editar visita externa</h3>
+        <button type="button" hlmBtn variant="ghost" size="icon" class="h-11 w-11" (click)="closeVehicleModals()" aria-label="Cerrar">
+          <ng-icon name="lucideX" size="1.1rem" />
+        </button>
+      </header>
+      <div hlmCardContent class="grid grid-cols-1 gap-4 md:grid-cols-2">
+        <div class="min-w-0">
+          <label hlmLabel for="vehicles-type_externalVehicleEdit">Categoría <span class="text-destructive">*</span></label>
+          <select hlmInput class="mt-1 h-11 w-full" [(ngModel)]="externalVehicleToEdit.temp_visit_type" name="type_ExternalVehicleEdit" id="vehicles-type_externalVehicleEdit" required>
+            @for (t of temp_visit_type; track t) {
+              <option>{{ t }}</option>
+            }
+          </select>
+        </div>
+        <div class="min-w-0">
+          <label hlmLabel for="vehicles-external_license_plateEdit">Placa <span class="text-xs font-normal text-muted-foreground">(placa o documento)</span></label>
+          <input hlmInput [(ngModel)]="externalVehicleToEdit.temp_visit_plate" (blur)="lookupExternalVisitOnIdentifierBlur(true)" type="text" name="external_license_plateEdit" id="vehicles-external_license_plateEdit" class="mt-1 h-11 w-full" placeholder="Número de placa..." />
+        </div>
+        <div class="min-w-0">
+          <label hlmLabel for="vehicles-externalCompanyEdit">Negocio / empresa</label>
+          <input hlmInput [(ngModel)]="externalVehicleToEdit.temp_visit_company" type="text" name="externalCompanyEdit" id="vehicles-externalCompanyEdit" class="mt-1 h-11 w-full" placeholder="Empresa o negocio (si aplica)..." />
+        </div>
+        <div class="min-w-0">
+          <label hlmLabel for="vehicles-externalDocEdit">Documento conductor <span class="text-xs font-normal text-muted-foreground">(placa o documento)</span></label>
+          <div class="mt-1 flex gap-2">
+            <select hlmInput class="h-11 w-24 shrink-0" [(ngModel)]="externalVehicleToEdit.temp_visit_doc_type" name="externalDocTypeEdit">
+              @for (type of externalDocumentTypes; track type) {
+                <option [value]="type">{{ type }}</option>
+              }
+            </select>
+            <div class="flex min-w-0 flex-1">
+              <input hlmInput [(ngModel)]="externalVehicleToEdit.temp_visit_doc" (blur)="lookupExternalVisitOnIdentifierBlur(true)" type="text" name="externalDocEdit" id="vehicles-externalDocEdit" [attr.inputmode]="externalVehicleToEdit.temp_visit_doc_type === 'DNI' ? 'numeric' : 'text'" [attr.maxlength]="externalVehicleToEdit.temp_visit_doc_type === 'DNI' ? 8 : 12" class="h-11 w-full rounded-e-none uppercase" placeholder="DNI / CE..." />
+              <button
+                type="button"
+                class="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-e-md border border-l-0 border-input bg-muted text-foreground hover:bg-accent disabled:cursor-not-allowed disabled:opacity-50"
+                title="Buscar en RENIEC"
+                aria-label="Buscar en RENIEC"
+                [disabled]="lookingUpExternalReniec() || externalVehicleToEdit.temp_visit_doc_type !== 'DNI'"
+                (click)="lookupExternalVisitReniec('edit')"
+              >
+                <ng-icon [name]="lookingUpExternalReniec() ? 'lucideHourglass' : 'lucideSearch'" size="1.15rem" />
+              </button>
+            </div>
+          </div>
+        </div>
+        <div class="min-w-0">
+          <label hlmLabel for="vehicles-externalNameEdit">Nombre del conductor <span class="text-destructive">*</span></label>
+          <input hlmInput [(ngModel)]="externalVehicleToEdit.temp_visit_name" type="text" name="externalNameEdit" id="vehicles-externalNameEdit" class="mt-1 h-11 w-full" placeholder="Nombre del conductor..." required />
+        </div>
+        <div class="min-w-0">
+          <label hlmLabel for="vehicles-externalCelEdit">Celular</label>
+          <input hlmInput [(ngModel)]="externalVehicleToEdit.temp_visit_cel" type="text" name="externalCelEdit" id="vehicles-externalCelEdit" class="mt-1 h-11 w-full" placeholder="Número de celular (opcional)..." />
+        </div>
+        <div class="min-w-0">
+          <label hlmLabel for="vehicles-externalStatus_validatedEdit">{{ labelStatusValidated }} <span class="text-destructive">*</span></label>
+          <select hlmInput class="mt-1 h-11 w-full" [(ngModel)]="externalVehicleToEdit.status_validated" name="externalStatus_validatedEdit" id="vehicles-externalStatus_validatedEdit" required>
+            @for (s of status; track s) {
+              <option>{{ s }}</option>
+            }
+          </select>
+        </div>
+        <label class="inline-flex min-h-11 items-center gap-3">
+          <input
+            type="checkbox"
+            class="sr-only peer"
+            [ngModel]="isRegistroActivo(externalVehicleToEdit.status_system)"
+            (ngModelChange)="onRegistroToggleModel(externalVehicleToEdit, $event)"
+            name="vehicles-externalStatus_systemEdit"
+          />
+          <div class="relative h-6 w-11 rounded-full bg-muted peer-checked:bg-primary after:absolute after:start-[2px] after:top-[2px] after:h-5 after:w-5 after:rounded-full after:border after:bg-background after:transition-all peer-checked:after:translate-x-full"></div>
+          <span class="text-sm font-medium">{{ labelStatusSystem }} ({{ isRegistroActivo(externalVehicleToEdit.status_system) ? 'ACTIVO' : 'INACTIVO' }})</span>
+        </label>
+        @if (externalVehicleToEdit.status_validated !== 'PERMITIDO') {
+          <div class="min-w-0 md:col-span-2">
+            <label hlmLabel for="vehicles-externalStatus_reasonEdit">Motivo</label>
+            <input hlmInput [(ngModel)]="externalVehicleToEdit.status_reason" type="text" name="externalStatus_reasonEdit" id="vehicles-externalStatus_reasonEdit" class="mt-1 h-11 w-full" placeholder="Motivo..." />
+          </div>
+        }
+        <div class="min-w-0 md:col-span-2">
+          <p class="mb-2 text-sm font-medium">
+            Fotos del vehículo
+            <span class="text-xs font-normal text-muted-foreground">(opcional, máx. {{ externalVisitMaxPhotos }})</span>
+          </p>
+          @if (externalVehiclePhotoUrls('edit').length) {
+            <div class="mb-2 grid grid-cols-2 gap-2 sm:grid-cols-3">
+              @for (url of externalVehiclePhotoUrls('edit'); track url; let i = $index) {
+                <div class="relative overflow-hidden rounded-lg border border-border">
+                  <img [src]="getPhotoUrl(url)" alt="Foto {{ i + 1 }}" class="h-24 w-full object-cover" />
+                  <button
+                    type="button"
+                    class="absolute right-1 top-1 h-11 rounded bg-black/60 px-2 text-xs text-white"
+                    (click)="removeExternalVehiclePhoto('edit', i)"
+                    [disabled]="uploadingEditExternalVehiclePhoto() || compressingEditExternalVehiclePhoto()"
+                  >
+                    Quitar
+                  </button>
+                  <span class="absolute bottom-1 left-1 rounded bg-black/50 px-1 text-[10px] text-white">{{ i + 1 }}/{{ externalVehiclePhotoUrls('edit').length }}</span>
+                </div>
+              }
+            </div>
+          }
+          @if (canAddExternalVehiclePhoto('edit')) {
+            <app-photo-source-picker
+              [optional]="true"
+              [compact]="true"
+              [zoneTitle]="externalVehiclePhotoUrls('edit').length ? 'Añadir otra foto' : 'Añadir imagen'"
+              [cameraLabel]="externalVehiclePhotoUrls('edit').length ? 'Tomar otra' : 'Tomar foto'"
+              [compressing]="compressingEditExternalVehiclePhoto()"
+              [uploading]="uploadingEditExternalVehiclePhoto()"
+              [successText]="externalVehiclePhotoUrls('edit').length ? (externalVehiclePhotoUrls('edit').length + ' foto(s) listas.') : ''"
+              (fileSelected)="onEditExternalVehiclePhotoPick($event)"
+            />
+          } @else {
+            <p class="mt-1 text-xs text-muted-foreground">Límite de {{ externalVisitMaxPhotos }} fotos alcanzado.</p>
+          }
+        </div>
+        <div class="min-w-0 md:col-span-2">
+          <label hlmLabel for="vehicles-externalNotesEdit">Notas operario</label>
+          <textarea hlmTextarea [(ngModel)]="externalVehicleToEdit.operator_notes" name="externalNotesEdit" id="vehicles-externalNotesEdit" rows="3" class="mt-1 w-full" placeholder="Observaciones de portería..."></textarea>
+        </div>
+      </div>
+      <div hlmCardFooter class="gap-2 pb-[max(1rem,env(safe-area-inset-bottom))] sm:pb-4">
+        <button hlmBtn variant="outline" class="h-11 flex-1" (click)="clean()" type="button">Cancelar</button>
+        <button hlmBtn class="h-11 flex-1" (click)="saveEditExternalVehicle()" type="button">Guardar</button>
+      </div>
+    </div>
+  </div>
+}
+
+@if (showViewPhotoDialog()) {
+  <div
+    class="fixed inset-0 z-50 flex items-end justify-center bg-black/50 p-0 sm:items-center sm:p-4"
+    (click)="closeViewPhoto()"
+  >
+    <div
+      hlmCard
+      class="max-h-[92dvh] w-full overflow-y-auto rounded-b-none sm:max-w-lg sm:rounded-xl"
+      (click)="$event.stopPropagation()"
+    >
+      <header hlmCardHeader class="flex flex-row items-center justify-between">
+        <h3 hlmCardTitle>{{ viewPhotoTitle() }}</h3>
+        <button type="button" hlmBtn variant="ghost" size="icon" class="h-11 w-11" (click)="closeViewPhoto()" aria-label="Cerrar">
+          <ng-icon name="lucideX" size="1.1rem" />
+        </button>
+      </header>
+      <div hlmCardContent class="pb-[max(1rem,env(safe-area-inset-bottom))] sm:pb-6">
+        @if (viewPhotoUrl()) {
+          <img [src]="viewPhotoUrl()" [alt]="viewPhotoTitle()" class="max-h-[70dvh] w-full rounded-md object-contain" />
+        }
+      </div>
+    </div>
+  </div>
+}

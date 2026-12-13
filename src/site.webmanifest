@@ -19,7 +19,8 @@
   "start_url": "/#/login",
   "scope": "/",
   "lang": "es-PE",
-  "theme_color": "#ffffff",
+  "theme_color": "#d97706",
   "background_color": "#ffffff",
-  "display": "standalone"
+  "display": "standalone",
+  "orientation": "portrait-primary"
 }

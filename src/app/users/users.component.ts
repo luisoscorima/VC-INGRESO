@@ -1,15 +1,22 @@
-import { AfterViewInit, Component, OnInit } from '@angular/core';
-import { User } from '../user';
-import { UsersService } from '../users.service';
-import { initFlowbite } from 'flowbite';
-import { House } from '../house';
-import { EntranceService } from '../entrance.service';
-import { ToastrService } from 'ngx-toastr';
+import { CommonModule } from '@angular/common';
+import {
+  ChangeDetectionStrategy,
+  ChangeDetectorRef,
+  Component,
+  OnInit,
+  computed,
+  inject,
+  signal,
+} from '@angular/core';
+import { FormsModule } from '@angular/forms';
+import { NgIcon, provideIcons } from '@ng-icons/core';
+import { lucidePencil, lucidePlus, lucideSearch, lucideUser, lucideX } from '@ng-icons/lucide';
+import { flexRenderComponent } from '@tanstack/angular-table';
 import { environment } from '../../environments/environment';
-import { isStaffRoleSystemValue } from '../system-roles';
 import { AuthService } from '../auth.service';
+import { EntranceService } from '../entrance.service';
+import { House } from '../house';
 import { NavPermissionService } from '../nav-permission.service';
-import { ExpandableRowId, isExpandableRowOpen, toggleExpandableRow } from '../shared/expandable-row';
 import {
   IDENTITY_DOCUMENT_TYPES,
   IdentityDocumentType,
@@ -27,107 +34,554 @@ import {
   isRegistroActivo as checkRegistroActivo,
   toggleRegistroValue,
 } from '../shared/entity-status';
+import { isStaffRoleSystemValue } from '../system-roles';
+import { User } from '../user';
+import { UsersService } from '../users.service';
+import {
+  DataTableComponent,
+  TableActionsDirective,
+  TableFiltersDirective,
+} from '../ui/data-table.component';
+import { PageShellComponent } from '../ui/page-shell.component';
+import { SpartanSharedModule } from '../ui/spartan-shared.module';
+import { createAppColumnHelper, injectAppTable, injectTableCellContext } from '../ui/table/app-table';
+import { ToastService as ToastrService } from '../ui/toast.service';
+
+type PersonRow = {
+  id?: number;
+  person_id?: number;
+  user_id?: number;
+  doc_number?: string;
+  first_name?: string;
+  paternal_surname?: string;
+  maternal_surname?: string;
+  photo_url?: string;
+  house_id?: number | null;
+  block_house?: string | number | null;
+  lot?: string | number | null;
+  apartment?: string | null;
+  property_category?: string;
+  person_type?: string;
+  status_validated?: string;
+  status_reason?: string;
+  status_system?: string;
+  cel_number?: string;
+  email?: string;
+  gender?: string;
+  birth_date?: string;
+  type_doc?: string;
+  role_system?: string;
+  username_system?: string;
+  force_password_change?: number | boolean;
+};
+
+type HouseRef = {
+  house_id?: number | null;
+  block_house?: string | number | null;
+  lot?: string | number | null;
+  apartment?: string | null;
+};
+
+const userHelper = createAppColumnHelper<User>();
+const personHelper = createAppColumnHelper<PersonRow>();
+
+@Component({
+  selector: 'app-user-avatar-cell',
+  standalone: true,
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  imports: [NgIcon],
+  providers: [provideIcons({ lucideUser })],
+  template: `
+    @if (src()) {
+      <div class="h-10 w-10 overflow-hidden rounded-full">
+        <img [src]="src()" alt="Foto" class="h-full w-full object-cover" />
+      </div>
+    } @else {
+      <div class="flex h-10 w-10 items-center justify-center rounded-full bg-muted text-muted-foreground">
+        <ng-icon name="lucideUser" size="1.15rem" />
+      </div>
+    }
+  `,
+})
+export class UserAvatarCell {
+  private readonly cell = injectTableCellContext<unknown, { photo_url?: string }>();
+  private readonly host = inject(UsersComponent);
+  readonly src = computed(() => {
+    const url = this.cell().row.original.photo_url;
+    return url ? this.host.getPhotoUrl(url) : '';
+  });
+}
+
+@Component({
+  selector: 'app-user-status-cell',
+  standalone: true,
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  template: `
+    <label
+      class="inline-flex min-h-11 items-center gap-2"
+      [class.opacity-50]="!canManage()"
+      [class.pointer-events-none]="!canManage()"
+    >
+      <input
+        type="checkbox"
+        class="sr-only peer"
+        [checked]="active()"
+        [disabled]="!canManage()"
+        (change)="toggle()"
+      />
+      <div
+        class="relative h-6 w-11 rounded-full bg-muted peer-checked:bg-primary after:absolute after:start-[2px] after:top-[2px] after:h-5 after:w-5 after:rounded-full after:border after:bg-background after:transition-all peer-checked:after:translate-x-full"
+      ></div>
+      <span class="text-xs font-medium">{{ active() ? 'ACTIVO' : 'INACTIVO' }}</span>
+    </label>
+  `,
+})
+export class UserStatusCell {
+  private readonly cell = injectTableCellContext<unknown, User>();
+  private readonly host = inject(UsersComponent);
+  readonly active = computed(() => checkRegistroActivo(this.cell().row.original.status_system));
+  readonly canManage = computed(() => this.host.canManageUsers());
+
+  toggle(): void {
+    this.host.toggleUserRegistro(this.cell().row.original);
+  }
+}
+
+@Component({
+  selector: 'app-user-actions-cell',
+  standalone: true,
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  imports: [NgIcon, SpartanSharedModule],
+  providers: [provideIcons({ lucidePencil })],
+  template: `
+    @if (canManage()) {
+      <button hlmBtn variant="ghost" size="icon" type="button" class="h-11 w-11" aria-label="Editar" (click)="edit()">
+        <ng-icon name="lucidePencil" size="1.1rem" />
+      </button>
+    }
+  `,
+})
+export class UserActionsCell {
+  private readonly cell = injectTableCellContext<unknown, User>();
+  private readonly host = inject(UsersComponent);
+  readonly canManage = computed(() => this.host.canManageUsers());
+
+  edit(): void {
+    this.host.editUser(this.cell().row.original);
+  }
+}
+
+@Component({
+  selector: 'app-person-status-cell',
+  standalone: true,
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  template: `
+    <label
+      class="inline-flex min-h-11 items-center gap-2"
+      [class.opacity-50]="!canManage()"
+      [class.pointer-events-none]="!canManage()"
+    >
+      <input
+        type="checkbox"
+        class="sr-only peer"
+        [checked]="active()"
+        [disabled]="!canManage()"
+        (change)="toggle()"
+      />
+      <div
+        class="relative h-6 w-11 rounded-full bg-muted peer-checked:bg-primary after:absolute after:start-[2px] after:top-[2px] after:h-5 after:w-5 after:rounded-full after:border after:bg-background after:transition-all peer-checked:after:translate-x-full"
+      ></div>
+      <span class="text-xs font-medium">{{ active() ? 'ACTIVO' : 'INACTIVO' }}</span>
+    </label>
+  `,
+})
+export class PersonStatusCell {
+  private readonly cell = injectTableCellContext<unknown, PersonRow>();
+  private readonly host = inject(UsersComponent);
+  readonly active = computed(() => checkRegistroActivo(this.cell().row.original.status_system));
+  readonly canManage = computed(() => this.host.canManageUsers());
+
+  toggle(): void {
+    this.host.togglePersonRegistro(this.cell().row.original);
+  }
+}
+
+@Component({
+  selector: 'app-person-actions-cell',
+  standalone: true,
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  imports: [NgIcon, SpartanSharedModule],
+  providers: [provideIcons({ lucidePencil })],
+  template: `
+    @if (canManage()) {
+      <button hlmBtn variant="ghost" size="icon" type="button" class="h-11 w-11" aria-label="Editar" (click)="edit()">
+        <ng-icon name="lucidePencil" size="1.1rem" />
+      </button>
+    }
+  `,
+})
+export class PersonActionsCell {
+  private readonly cell = injectTableCellContext<unknown, PersonRow>();
+  private readonly host = inject(UsersComponent);
+  readonly canManage = computed(() => this.host.canManageUsers());
+
+  edit(): void {
+    this.host.editPerson(this.cell().row.original);
+  }
+}
 
 @Component({
   selector: 'app-users',
   templateUrl: './users.component.html',
-  styleUrls: ['./users.component.css']
+  styleUrls: ['./users.component.css'],
+  standalone: true,
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  imports: [
+    CommonModule,
+    FormsModule,
+    NgIcon,
+    PageShellComponent,
+    DataTableComponent,
+    TableFiltersDirective,
+    TableActionsDirective,
+    SpartanSharedModule,
+  ],
+  providers: [provideIcons({ lucidePlus, lucideX, lucideSearch })],
 })
-export class UsersComponent implements OnInit, AfterViewInit{
+export class UsersComponent implements OnInit {
+  private readonly usersService = inject(UsersService);
+  private readonly entranceService = inject(EntranceService);
+  private readonly toastr = inject(ToastrService);
+  private readonly auth = inject(AuthService);
+  private readonly navPerm = inject(NavPermissionService);
+  private readonly cdr = inject(ChangeDetectorRef);
 
-  users: User[] = [];
+  readonly users = signal<User[]>([]);
+  readonly houses = signal<House[]>([]);
+  readonly personsWithoutUser = signal<PersonRow[]>([]);
+  readonly searchTerm = signal('');
+  readonly selectedBlock = signal('');
+  readonly selectedLot = signal('');
+  readonly selectedUserCategory = signal('');
+  readonly personsSearchTerm = signal('');
+  readonly personsSelectedBlock = signal('');
+  readonly personsSelectedLot = signal('');
+  readonly personsSelectedCategory = signal('');
+  readonly usersPagination = signal({ pageIndex: 0, pageSize: 10 });
+  readonly usersSorting = signal<{ id: string; desc: boolean }[]>([]);
+  readonly personsPagination = signal({ pageIndex: 0, pageSize: 10 });
+  readonly personsSorting = signal<{ id: string; desc: boolean }[]>([]);
+
+  readonly showNewUserModal = signal(false);
+  readonly showEditUserModal = signal(false);
+  readonly showGiveAccessModal = signal(false);
+  readonly activeTab = signal<'users' | 'persons'>('users');
+  readonly loadingPersonsWithoutUser = signal(false);
+  readonly hasLoadedPersonsWithoutUser = signal(false);
+  readonly savingGiveAccess = signal(false);
+
   userToAdd: User = User.empty();
   userToEdit: User = User.empty();
-
-  /** Pestaña activa: 'users' | 'persons' */
-  activeTab: 'users' | 'persons' = 'users';
-  /** Contexto del modal Nuevo/Editar */
   modalMode: 'users' | 'persons' = 'users';
   enableSystemAccessNew = true;
   enableSystemAccessEdit = true;
-
-  /** Personas registradas que aún no tienen usuario (para "Dar acceso") */
-  personsWithoutUser: any[] = [];
-  loadingPersonsWithoutUser = false;
-  hasLoadedPersonsWithoutUser = false;
-  giveAccessPerson: any = null;
+  giveAccessPerson: PersonRow | null = null;
   giveAccessUsername = '';
   giveAccessPassword = '';
   giveAccessRole = 'USUARIO';
-  savingGiveAccess = false;
 
   typeDocs: readonly IdentityDocumentType[] = IDENTITY_DOCUMENT_TYPES;
-  genders: string[] = ['MASCULINO','FEMENINO'];
+  genders: string[] = ['MASCULINO', 'FEMENINO'];
   roles: string[] = ['USUARIO', 'ADMINISTRADOR', 'OPERARIO'];
   status: string[] = [...STATUS_SYSTEM];
-  houses: House[] = [];
   status_validated: string[] = [...STATUS_VALIDATED];
   readonly labelStatusValidated = LABEL_STATUS_VALIDATED;
   readonly labelStatusSystem = LABEL_STATUS_SYSTEM;
-  categories: string[] = ['PROPIETARIO','RESIDENTE','INVITADO','INQUILINO'];
-  categoriesNewUser: string[] = ['PROPIETARIO','RESIDENTE','INQUILINO'];
-  /** Filtro y listados en pestaña Personas (orden solicitado). */
+  categories: string[] = ['PROPIETARIO', 'RESIDENTE', 'INVITADO', 'INQUILINO'];
+  categoriesNewUser: string[] = ['PROPIETARIO', 'RESIDENTE', 'INQUILINO'];
   categoriesPersonsFilter: string[] = ['PROPIETARIO', 'RESIDENTE', 'INQUILINO', 'INVITADO'];
-  
-  searchTerm: string = '';
-  selectedBlock: string = '';
-  selectedLot: string = '';
-  selectedUserCategory: string = '';
-  personsSearchTerm: string = '';
-  personsSelectedBlock: string = '';
-  personsSelectedLot: string = '';
-  personsSelectedCategory: string = '';
-  usersCurrentPage: number = 1;
-  usersPageSize: number = 10;
-  personsCurrentPage: number = 1;
-  personsPageSize: number = 10;
-  pageSizeOptions: number[] = [10, 25, 50, 100];
 
-  /** Fila expandida en móvil (tabla unificada) */
-  expandedUsersRowId: ExpandableRowId = null;
-  expandedPersonsRowId: ExpandableRowId = null;
-  readonly usersTableColspan = 10;
-  readonly personsTableColspan = 10;
+  readonly canManageUsers = computed(() => this.navPerm.canManage('users'));
+  readonly isStaffReadOnlyUsers = computed(
+    () => this.navPerm.canView('users') && !this.navPerm.canManage('users')
+  );
 
-  constructor(
-    private usersService: UsersService,
-    private entranceService: EntranceService,
-    private toastr: ToastrService,
-    private auth: AuthService,
-    private navPerm: NavPermissionService,
-  ) {}
+  readonly uniqueBlocks = computed(() =>
+    [...new Set(this.houses().map((h) => String(h.block_house ?? '')))].filter(Boolean).sort()
+  );
 
-  get canManageUsers(): boolean {
-    return this.navPerm.canManage('users');
-  }
+  readonly uniqueLots = computed(() => this.lotsForBlock(this.selectedBlock()));
+  readonly personsUniqueLots = computed(() => this.lotsForBlock(this.personsSelectedBlock()));
 
-  get isStaffReadOnlyUsers(): boolean {
-    return this.navPerm.canView('users') && !this.navPerm.canManage('users');
-  }
-
-  ngOnInit(){
-    this.usersService.getAllUsers().subscribe((res: any) => {
-      const list = Array.isArray(res) ? res : (res?.data ?? []);
-      this.users = list;
+  readonly filteredUsers = computed(() => {
+    const houses = this.houses();
+    const searchTerm = this.searchTerm().trim();
+    const selectedBlock = this.selectedBlock();
+    const selectedLot = this.selectedLot();
+    const selectedUserCategory = this.selectedUserCategory();
+    const search = searchTerm.toLowerCase();
+    return this.users().filter((u) => {
+      const matchesSearch =
+        !searchTerm ||
+        `${u.paternal_surname} ${u.maternal_surname} ${u.first_name}`.toLowerCase().includes(search) ||
+        (u.username_system || '').toLowerCase().includes(search) ||
+        (u.cel_number && u.cel_number.toLowerCase().includes(search));
+      const house = houses.find((h) => h.house_id === u.house_id);
+      const blockVal = (house?.block_house ?? u.block_house ?? '').toString();
+      const lotVal = (house?.lot ?? u.lot ?? '').toString();
+      const matchesBlock = !selectedBlock || blockVal === selectedBlock;
+      const matchesLot = !selectedLot || lotVal === selectedLot;
+      const cat = this.listCategoryLabel(u);
+      const matchesCategory =
+        !selectedUserCategory || (cat !== '-' && cat === selectedUserCategory);
+      return matchesSearch && matchesBlock && matchesLot && matchesCategory;
     });
-    this.entranceService.getAllHouses().subscribe((resHouses: any) => {
-      const list = Array.isArray(resHouses) ? resHouses : (resHouses?.data ?? []);
-      this.houses = list;
+  });
+
+  readonly filteredPersonsWithoutUser = computed(() => {
+    const houses = this.houses();
+    const searchTerm = this.personsSearchTerm().trim();
+    const selectedBlock = this.personsSelectedBlock();
+    const selectedLot = this.personsSelectedLot();
+    const selectedCategory = this.personsSelectedCategory();
+    const search = searchTerm.toLowerCase();
+    return this.personsWithoutUser().filter((p) => {
+      const fullName = `${p.paternal_surname || ''} ${p.maternal_surname || ''} ${p.first_name || ''}`.toLowerCase();
+      const doc = (p.doc_number || '').toString().toLowerCase();
+      const cel = (p.cel_number || '').toString().toLowerCase();
+      const email = (p.email || '').toString().toLowerCase();
+      const matchesSearch =
+        !searchTerm ||
+        fullName.includes(search) ||
+        doc.includes(search) ||
+        cel.includes(search) ||
+        email.includes(search);
+      const house = houses.find((h) => Number(h.house_id) === Number(p.house_id));
+      const blockVal = (house?.block_house ?? p.block_house ?? '').toString();
+      const lotVal = (house?.lot ?? p.lot ?? '').toString();
+      const matchesBlock = !selectedBlock || blockVal === selectedBlock;
+      const matchesLot = !selectedLot || lotVal === selectedLot;
+      const cat = this.listCategoryLabel(p);
+      const matchesCategory = !selectedCategory || (cat !== '-' && cat === selectedCategory);
+      return matchesSearch && matchesBlock && matchesLot && matchesCategory;
+    });
+  });
+
+  readonly usersEmptyMessage = computed(() =>
+    this.users().length === 0 ? 'No hay usuarios' : 'No hay usuarios con estos filtros'
+  );
+
+  readonly personsEmptyMessage = computed(() =>
+    this.personsWithoutUser().length === 0
+      ? 'No hay personas sin acceso.'
+      : 'No hay personas con estos filtros'
+  );
+
+  private readonly userColumns = userHelper.columns([
+    userHelper.display({
+      id: 'photo',
+      header: 'Foto',
+      cell: () => flexRenderComponent(UserAvatarCell),
+      enableSorting: false,
+    }),
+    userHelper.accessor(
+      (row) => `${row.paternal_surname || ''} ${row.maternal_surname || ''} ${row.first_name || ''}`.trim().toUpperCase(),
+      { id: 'name', header: 'Nombre', enableSorting: true }
+    ),
+    userHelper.accessor((row) => (row.username_system || '').toUpperCase(), {
+      id: 'username',
+      header: 'Usuario',
+      enableSorting: true,
+    }),
+    userHelper.accessor((row) => this.getHouseLocation(row), {
+      id: 'house',
+      header: 'Domicilio',
+      enableSorting: true,
+    }),
+    userHelper.accessor((row) => this.listCategoryLabel(row), {
+      id: 'category',
+      header: 'Categoría',
+      enableSorting: true,
+    }),
+    userHelper.accessor((row) => (row.status_validated || 'PERMITIDO').toUpperCase(), {
+      id: 'status_validated',
+      header: LABEL_STATUS_VALIDATED,
+      enableSorting: true,
+    }),
+    userHelper.display({
+      id: 'status',
+      header: LABEL_STATUS_SYSTEM,
+      cell: () => flexRenderComponent(UserStatusCell),
+      enableSorting: false,
+    }),
+    userHelper.accessor((row) => row.cel_number || '-', {
+      id: 'cel',
+      header: 'Número',
+      enableSorting: true,
+    }),
+    userHelper.display({
+      id: 'actions',
+      header: 'Acciones',
+      cell: () => flexRenderComponent(UserActionsCell),
+      enableSorting: false,
+    }),
+  ]);
+
+  private readonly personColumns = personHelper.columns([
+    personHelper.display({
+      id: 'photo',
+      header: 'Foto',
+      cell: () => flexRenderComponent(UserAvatarCell),
+      enableSorting: false,
+    }),
+    personHelper.accessor((row) => row.doc_number || '-', {
+      id: 'doc',
+      header: 'Documento',
+      enableSorting: true,
+    }),
+    personHelper.accessor(
+      (row) => `${row.paternal_surname || ''} ${row.maternal_surname || ''} ${row.first_name || ''}`.trim(),
+      { id: 'name', header: 'Nombre', enableSorting: true }
+    ),
+    personHelper.accessor((row) => this.getHouseLocation(row), {
+      id: 'house',
+      header: 'Domicilio',
+      enableSorting: true,
+    }),
+    personHelper.accessor((row) => this.listCategoryLabel(row), {
+      id: 'category',
+      header: 'Categoría',
+      enableSorting: true,
+    }),
+    personHelper.accessor((row) => (row.status_validated || 'PERMITIDO').toUpperCase(), {
+      id: 'status_validated',
+      header: LABEL_STATUS_VALIDATED,
+      enableSorting: true,
+    }),
+    personHelper.display({
+      id: 'status',
+      header: LABEL_STATUS_SYSTEM,
+      cell: () => flexRenderComponent(PersonStatusCell),
+      enableSorting: false,
+    }),
+    personHelper.accessor((row) => `${row.cel_number || '-'} / ${row.email || '-'}`, {
+      id: 'contact',
+      header: 'Cel / Email',
+      enableSorting: true,
+    }),
+    personHelper.display({
+      id: 'actions',
+      header: 'Acciones',
+      cell: () => flexRenderComponent(PersonActionsCell),
+      enableSorting: false,
+    }),
+  ]);
+
+  readonly usersTable = injectAppTable(() => ({
+    columns: this.userColumns,
+    data: this.filteredUsers(),
+    getRowId: (row) => String(row.user_id || row.doc_number || ''),
+    state: {
+      pagination: this.usersPagination(),
+      sorting: this.usersSorting(),
+    },
+    onPaginationChange: (updater) => {
+      this.usersPagination.update((prev) =>
+        typeof updater === 'function' ? updater(prev) : updater
+      );
+    },
+    onSortingChange: (updater) => {
+      this.usersSorting.update((prev) =>
+        typeof updater === 'function' ? updater(prev) : updater
+      );
+    },
+  }));
+
+  readonly personsTable = injectAppTable(() => ({
+    columns: this.personColumns,
+    data: this.filteredPersonsWithoutUser(),
+    getRowId: (row) => String(row.id || row.person_id || row.doc_number || ''),
+    state: {
+      pagination: this.personsPagination(),
+      sorting: this.personsSorting(),
+    },
+    onPaginationChange: (updater) => {
+      this.personsPagination.update((prev) =>
+        typeof updater === 'function' ? updater(prev) : updater
+      );
+    },
+    onSortingChange: (updater) => {
+      this.personsSorting.update((prev) =>
+        typeof updater === 'function' ? updater(prev) : updater
+      );
+    },
+  }));
+
+  ngOnInit(): void {
+    this.usersService.getAllUsers().subscribe((res: unknown) => {
+      this.users.set(this.unwrapList<User>(res));
+    });
+    this.entranceService.getAllHouses().subscribe((resHouses: unknown) => {
+      this.houses.set(this.unwrapList<House>(resHouses));
     });
   }
 
-  ngAfterViewInit(){
-    initFlowbite();
+  setActiveTab(tab: 'users' | 'persons'): void {
+    this.activeTab.set(tab);
+    if (tab === 'persons') {
+      this.loadPersonsWithoutUser();
+    }
   }
 
-  /** Categoría de domicilio para listados (person_type / property_category). */
-  listCategoryLabel(u: User | any): string {
+  onUsersSearchChange(value: string): void {
+    this.searchTerm.set(value);
+    this.resetUsersPage();
+  }
+
+  onUsersBlockChange(value: string): void {
+    this.selectedBlock.set(value);
+    this.selectedLot.set('');
+    this.resetUsersPage();
+  }
+
+  onUsersLotChange(value: string): void {
+    this.selectedLot.set(value);
+    this.resetUsersPage();
+  }
+
+  onUsersCategoryChange(value: string): void {
+    this.selectedUserCategory.set(value);
+    this.resetUsersPage();
+  }
+
+  onPersonsSearchChange(value: string): void {
+    this.personsSearchTerm.set(value);
+    this.resetPersonsPage();
+  }
+
+  onPersonsBlockChange(value: string): void {
+    this.personsSelectedBlock.set(value);
+    this.personsSelectedLot.set('');
+    this.resetPersonsPage();
+  }
+
+  onPersonsLotChange(value: string): void {
+    this.personsSelectedLot.set(value);
+    this.resetPersonsPage();
+  }
+
+  onPersonsCategoryChange(value: string): void {
+    this.personsSelectedCategory.set(value);
+    this.resetPersonsPage();
+  }
+
+  listCategoryLabel(u: { property_category?: string | null; person_type?: string | null }): string {
     const raw = (u?.property_category ?? u?.person_type ?? '').toString().trim().toUpperCase();
     return raw || '-';
   }
 
-  getHouseLocation(u: User): string {
-    const house = this.houses.find(h => h.house_id === u.house_id);
+  getHouseLocation(u: HouseRef): string {
+    const house = this.houses().find((h) => h.house_id === u.house_id);
     const mz = (house?.block_house ?? u.block_house ?? '-').toString().toUpperCase();
     const lt = (house?.lot ?? u.lot ?? '-').toString().toUpperCase();
     const apt = (house?.apartment ?? u.apartment ?? '').toString().trim();
@@ -159,7 +613,6 @@ export class UsersComponent implements OnInit, AfterViewInit{
       }
       return photoUrl;
     }
-    // Misma lógica que ApiService.getPhotoUrl: /assets/ se sirve desde publicAppUrl, no desde el API
     if (photoUrl.startsWith('/assets/')) {
       const origin = (environment.publicAppUrl || '').replace(/\/$/, '');
       return origin ? `${origin}${photoUrl}` : photoUrl;
@@ -170,182 +623,7 @@ export class UsersComponent implements OnInit, AfterViewInit{
     return photoUrl;
   }
 
-  get filteredUsers(): User[] {
-    if (
-      !this.searchTerm.trim() &&
-      !this.selectedBlock &&
-      !this.selectedLot &&
-      !this.selectedUserCategory
-    ) {
-      return this.users;
-    }
-    const search = this.searchTerm.toLowerCase();
-    return this.users.filter(u => {
-      const matchesSearch = !this.searchTerm.trim() || 
-        `${u.paternal_surname} ${u.maternal_surname} ${u.first_name}`.toLowerCase().includes(search) ||
-        u.username_system.toLowerCase().includes(search) ||
-        (u.cel_number && u.cel_number.toLowerCase().includes(search));
-      
-      const house = this.houses.find(h => h.house_id === u.house_id);
-      const blockVal = (house?.block_house ?? u.block_house ?? '').toString();
-      const lotVal = (house?.lot ?? u.lot ?? '').toString();
-      
-      const matchesBlock = !this.selectedBlock || blockVal === this.selectedBlock;
-      const matchesLot = !this.selectedLot || lotVal === this.selectedLot;
-      const cat = this.listCategoryLabel(u);
-      const matchesCategory =
-        !this.selectedUserCategory ||
-        (cat !== '-' && cat === this.selectedUserCategory);
-      
-      return matchesSearch && matchesBlock && matchesLot && matchesCategory;
-    });
-  }
-
-  get uniqueBlocks(): string[] {
-    return [...new Set(this.houses.map(h => h.block_house.toString()))].sort();
-  }
-
-  get uniqueLots(): string[] {
-    const filtered = this.selectedBlock 
-      ? this.houses.filter(h => h.block_house.toString() === this.selectedBlock)
-      : this.houses;
-    return [...new Set(filtered.map(h => h.lot.toString()))].sort((a, b) => parseInt(a) - parseInt(b));
-  }
-
-  get usersTotalPages(): number {
-    return Math.max(1, Math.ceil(this.filteredUsers.length / this.usersPageSize));
-  }
-
-  get paginatedUsers(): User[] {
-    const safePage = Math.min(this.usersCurrentPage, this.usersTotalPages);
-    if (safePage !== this.usersCurrentPage) {
-      this.usersCurrentPage = safePage;
-    }
-    const start = (safePage - 1) * this.usersPageSize;
-    return this.filteredUsers.slice(start, start + this.usersPageSize);
-  }
-
-  get personsTotalPages(): number {
-    return Math.max(1, Math.ceil(this.filteredPersonsWithoutUser.length / this.personsPageSize));
-  }
-
-  get paginatedPersonsWithoutUser(): any[] {
-    const safePage = Math.min(this.personsCurrentPage, this.personsTotalPages);
-    if (safePage !== this.personsCurrentPage) {
-      this.personsCurrentPage = safePage;
-    }
-    const start = (safePage - 1) * this.personsPageSize;
-    return this.filteredPersonsWithoutUser.slice(start, start + this.personsPageSize);
-  }
-
-  get filteredPersonsWithoutUser(): any[] {
-    if (
-      !this.personsSearchTerm.trim() &&
-      !this.personsSelectedBlock &&
-      !this.personsSelectedLot &&
-      !this.personsSelectedCategory
-    ) {
-      return this.personsWithoutUser;
-    }
-
-    const search = this.personsSearchTerm.toLowerCase();
-    return this.personsWithoutUser.filter((p: any) => {
-      const fullName = `${p.paternal_surname || ''} ${p.maternal_surname || ''} ${p.first_name || ''}`.toLowerCase();
-      const doc = (p.doc_number || '').toString().toLowerCase();
-      const cel = (p.cel_number || '').toString().toLowerCase();
-      const email = (p.email || '').toString().toLowerCase();
-      const matchesSearch = !this.personsSearchTerm.trim() ||
-        fullName.includes(search) || doc.includes(search) || cel.includes(search) || email.includes(search);
-
-      const house = this.houses.find(h => Number(h.house_id) === Number(p.house_id));
-      const blockVal = (house?.block_house ?? p.block_house ?? '').toString();
-      const lotVal = (house?.lot ?? p.lot ?? '').toString();
-      const matchesBlock = !this.personsSelectedBlock || blockVal === this.personsSelectedBlock;
-      const matchesLot = !this.personsSelectedLot || lotVal === this.personsSelectedLot;
-      const cat = this.listCategoryLabel(p);
-      const matchesCategory =
-        !this.personsSelectedCategory ||
-        (cat !== '-' && cat === this.personsSelectedCategory);
-
-      return matchesSearch && matchesBlock && matchesLot && matchesCategory;
-    });
-  }
-
-  onUsersPageSizeChange(): void {
-    this.usersCurrentPage = 1;
-    this.expandedUsersRowId = null;
-  }
-
-  onUsersFiltersChange(): void {
-    this.usersCurrentPage = 1;
-    this.expandedUsersRowId = null;
-  }
-
-  previousUsersPage(): void {
-    if (this.usersCurrentPage > 1) {
-      this.usersCurrentPage -= 1;
-      this.expandedUsersRowId = null;
-    }
-  }
-
-  nextUsersPage(): void {
-    if (this.usersCurrentPage < this.usersTotalPages) {
-      this.usersCurrentPage += 1;
-      this.expandedUsersRowId = null;
-    }
-  }
-
-  onPersonsPageSizeChange(): void {
-    this.personsCurrentPage = 1;
-    this.expandedPersonsRowId = null;
-  }
-
-  onPersonsFiltersChange(): void {
-    this.personsCurrentPage = 1;
-    this.expandedPersonsRowId = null;
-  }
-
-  previousPersonsPage(): void {
-    if (this.personsCurrentPage > 1) {
-      this.personsCurrentPage -= 1;
-      this.expandedPersonsRowId = null;
-    }
-  }
-
-  nextPersonsPage(): void {
-    if (this.personsCurrentPage < this.personsTotalPages) {
-      this.personsCurrentPage += 1;
-      this.expandedPersonsRowId = null;
-    }
-  }
-
-  getUserRowId(u: User): string | number {
-    const id = Number((u as { user_id?: number }).user_id || 0);
-    return id > 0 ? id : u.doc_number;
-  }
-
-  getPersonRowId(p: { id?: number; doc_number?: string }): string | number {
-    const id = Number(p.id || 0);
-    return id > 0 ? id : (p.doc_number ?? '');
-  }
-
-  isUsersRowOpen(u: User): boolean {
-    return isExpandableRowOpen(this.expandedUsersRowId, this.getUserRowId(u));
-  }
-
-  toggleUsersRow(u: User): void {
-    this.expandedUsersRowId = toggleExpandableRow(this.expandedUsersRowId, this.getUserRowId(u));
-  }
-
-  isPersonsRowOpen(p: { id?: number; doc_number?: string }): boolean {
-    return isExpandableRowOpen(this.expandedPersonsRowId, this.getPersonRowId(p));
-  }
-
-  togglePersonsRow(p: { id?: number; doc_number?: string }): void {
-    this.expandedPersonsRowId = toggleExpandableRow(this.expandedPersonsRowId, this.getPersonRowId(p));
-  }
-
-  searchUser(doc_number: string){
+  searchUser(doc_number: string): void {
     const type = normalizeIdentityDocumentType(this.userToAdd.type_doc);
     if (!type || !isValidIdentityDocument(type, doc_number)) {
       this.toastr.warning(identityDocumentError(type));
@@ -353,45 +631,43 @@ export class UsersComponent implements OnInit, AfterViewInit{
     }
     const normalizedDoc = normalizeIdentityDocument(type, doc_number);
     this.userToAdd.doc_number = normalizedDoc;
-    this.usersService.getUserByDocNumber(normalizedDoc).subscribe((resExistentUser:User)=>{
-      if(resExistentUser.user_id){
-        if(resExistentUser.role_system!='SN'&&resExistentUser.role_system!='NINGUNO'&&resExistentUser.role_system!=''){
+    this.usersService.getUserByDocNumber(normalizedDoc).subscribe((resExistentUser: User) => {
+      if (resExistentUser.user_id) {
+        if (resExistentUser.role_system != 'SN' && resExistentUser.role_system != 'NINGUNO' && resExistentUser.role_system != '') {
           this.clean();
           this.toastr.warning('El usuario ya existe');
-        }
-        else{
+        } else {
           this.toastr.success('Datos obtenidos correctamente');
-          this.userToAdd=resExistentUser;
+          this.userToAdd = resExistentUser;
+          this.cdr.markForCheck();
         }
-      }
-      else if(canLookupReniec(type, normalizedDoc)){
-        this.usersService.getUserFromReniec(normalizedDoc).subscribe((resReniecUser:any)=>{
-          if(resReniecUser&&resReniecUser['success']){
+      } else if (canLookupReniec(type, normalizedDoc)) {
+        this.usersService.getUserFromReniec(normalizedDoc).subscribe((resReniecUser: any) => {
+          if (resReniecUser && resReniecUser['success']) {
             this.toastr.success('Datos obtenidos correctamente');
-            this.userToAdd.type_doc='DNI';
-            this.userToAdd.first_name=resReniecUser['data']['nombres'];
-            this.userToAdd.paternal_surname=resReniecUser['data']['apellido_paterno'];
-            this.userToAdd.maternal_surname=resReniecUser['data']['apellido_materno'];
-            this.userToAdd.gender=resReniecUser['data']['sexo'];
-            this.userToAdd.birth_date=resReniecUser['data']['fecha_nacimiento'];
-            this.userToAdd.civil_status=resReniecUser['data']['estado_civil'];
-            this.userToAdd.address_reniec=resReniecUser['data']['direccion_completa'];
-            this.userToAdd.district=resReniecUser['data']['distrito'];
-            this.userToAdd.province=resReniecUser['data']['provincia'];
-            this.userToAdd.region=resReniecUser['data']['departamento'];
+            this.userToAdd.type_doc = 'DNI';
+            this.userToAdd.first_name = resReniecUser['data']['nombres'];
+            this.userToAdd.paternal_surname = resReniecUser['data']['apellido_paterno'];
+            this.userToAdd.maternal_surname = resReniecUser['data']['apellido_materno'];
+            this.userToAdd.gender = resReniecUser['data']['sexo'];
+            this.userToAdd.birth_date = resReniecUser['data']['fecha_nacimiento'];
+            this.userToAdd.civil_status = resReniecUser['data']['estado_civil'];
+            this.userToAdd.address_reniec = resReniecUser['data']['direccion_completa'];
+            this.userToAdd.district = resReniecUser['data']['distrito'];
+            this.userToAdd.province = resReniecUser['data']['provincia'];
+            this.userToAdd.region = resReniecUser['data']['departamento'];
             this.onNewUserNameFieldsChange();
-          }
-          else{
+            this.cdr.markForCheck();
+          } else {
             this.noData();
           }
-        },(error:any)=>{
+        }, () => {
           this.noData();
-        })
-      }
-      else{
+        });
+      } else {
         this.noData();
       }
-    })
+    });
   }
 
   normalizeNewDocument(): void {
@@ -399,18 +675,19 @@ export class UsersComponent implements OnInit, AfterViewInit{
     if (type) this.userToAdd.doc_number = normalizeIdentityDocument(type, this.userToAdd.doc_number);
   }
 
-  noData(){
-    this.clean();
+  noData(): void {
+    this.userToAdd = User.empty();
     this.toastr.info('No se encontraron datos');
-
+    this.cdr.markForCheck();
   }
 
-  clean(){
+  clean(): void {
     this.userToAdd = User.empty();
     this.userToEdit = User.empty();
+    this.closeUserModals();
   }
 
-  newUser(){
+  newUser(): void {
     this.modalMode = 'users';
     this.userToAdd = User.empty();
     this.userToAdd.force_password_change = 1;
@@ -419,10 +696,10 @@ export class UsersComponent implements OnInit, AfterViewInit{
     this.userToAdd.status_validated = 'PERMITIDO';
     this.userToAdd.status_system = 'ACTIVO';
     this.enableSystemAccessNew = true;
-    document.getElementById('users-new-user-button')?.click();
+    this.showNewUserModal.set(true);
   }
 
-  newPerson(){
+  newPerson(): void {
     this.modalMode = 'persons';
     this.userToAdd = User.empty();
     this.userToAdd.type_doc = 'DNI';
@@ -434,7 +711,7 @@ export class UsersComponent implements OnInit, AfterViewInit{
     this.userToAdd.role_system = '';
     this.userToAdd.username_system = '';
     this.enableSystemAccessNew = false;
-    document.getElementById('users-new-user-button')?.click();
+    this.showNewUserModal.set(true);
   }
 
   private normalizeUsernamePart(value: string): string {
@@ -458,7 +735,7 @@ export class UsersComponent implements OnInit, AfterViewInit{
     }
 
     const existing = new Set(
-      (this.users || [])
+      (this.users() || [])
         .map((u: any) => (u?.username_system || '').toString().trim().toLowerCase())
         .filter((u: string) => !!u)
     );
@@ -508,7 +785,7 @@ export class UsersComponent implements OnInit, AfterViewInit{
     }
   }
 
-  editUser(user:User){
+  editUser(user: User): void {
     this.modalMode = 'users';
     this.enableSystemAccessEdit = true;
     this.userToEdit = { ...user };
@@ -534,28 +811,35 @@ export class UsersComponent implements OnInit, AfterViewInit{
             gender: normalizeGender(dbUser.gender ?? this.userToEdit.gender),
             cel_number: dbUser.cel_number ?? this.userToEdit.cel_number,
             property_category: dbUser.property_category ?? this.userToEdit.property_category,
-            force_password_change: Number((dbUser as any).force_password_change || this.userToEdit.force_password_change || 0)
+            force_password_change: Number((dbUser as any).force_password_change || this.userToEdit.force_password_change || 0),
           } as User;
+          this.cdr.markForCheck();
         },
         error: () => {
           // Mantener datos locales si falla la recarga puntual desde BD.
-        }
+        },
       });
     }
-    document.getElementById('users-edit-user-button')?.click();
+    this.showEditUserModal.set(true);
   }
 
-  editPerson(person: any){
+  editPerson(person: PersonRow): void {
     this.modalMode = 'persons';
     this.enableSystemAccessEdit = false;
     this.userToEdit = { ...(person as any) } as User;
-    this.userToEdit.property_category = ((person as any).property_category || (person as any).person_type || this.userToEdit.property_category || 'RESIDENTE').toString().toUpperCase();
-    this.userToEdit.user_id = Number((person as any).user_id || 0);
+    this.userToEdit.property_category = (person.property_category || person.person_type || this.userToEdit.property_category || 'RESIDENTE').toString().toUpperCase();
+    this.userToEdit.user_id = Number(person.user_id || 0);
     this.userToEdit.force_password_change = Number((this.userToEdit as any).force_password_change || 0);
     if (!this.userToEdit.role_system) this.userToEdit.role_system = 'USUARIO';
     if (!this.userToEdit.status_validated) this.userToEdit.status_validated = 'PERMITIDO';
     if (!this.userToEdit.status_system) this.userToEdit.status_system = 'ACTIVO';
-    document.getElementById('users-edit-user-button')?.click();
+    this.showEditUserModal.set(true);
+  }
+
+  closeUserModals(): void {
+    this.showNewUserModal.set(false);
+    this.showEditUserModal.set(false);
+    this.showGiveAccessModal.set(false);
   }
 
   isRegistroActivo(value: string | null | undefined): boolean {
@@ -567,10 +851,11 @@ export class UsersComponent implements OnInit, AfterViewInit{
   }
 
   toggleUserRegistro(u: User): void {
-    if (!this.canManageUsers) return;
+    if (!this.canManageUsers()) return;
     const prev = u.status_system || 'ACTIVO';
     const next = toggleRegistroValue(prev);
     u.status_system = next;
+    this.users.update((list) => [...list]);
     const payload = { ...u, status_system: next } as any;
     delete payload.password_system;
     this.usersService.updateUser(payload).subscribe({
@@ -579,18 +864,20 @@ export class UsersComponent implements OnInit, AfterViewInit{
           this.toastr.success(`${LABEL_STATUS_SYSTEM}: ${next}`);
         } else {
           u.status_system = prev;
+          this.users.update((list) => [...list]);
           this.toastr.error('Error al actualizar el estado del registro');
         }
       },
       error: () => {
         u.status_system = prev;
+        this.users.update((list) => [...list]);
         this.toastr.error('Error al actualizar el estado del registro');
-      }
+      },
     });
   }
 
-  togglePersonRegistro(p: any): void {
-    if (!this.canManageUsers) return;
+  togglePersonRegistro(p: PersonRow): void {
+    if (!this.canManageUsers()) return;
     const personId = Number(p?.id || p?.person_id || 0);
     if (!personId) {
       this.toastr.error('No se encontró el ID de la persona.');
@@ -599,27 +886,27 @@ export class UsersComponent implements OnInit, AfterViewInit{
     const prev = p.status_system || 'ACTIVO';
     const next = toggleRegistroValue(prev);
     p.status_system = next;
+    this.personsWithoutUser.update((list) => [...list]);
     this.usersService.updatePerson(personId, { status_system: next }).subscribe({
       next: () => this.toastr.success(`${LABEL_STATUS_SYSTEM}: ${next}`),
       error: () => {
         p.status_system = prev;
+        this.personsWithoutUser.update((list) => [...list]);
         this.toastr.error('Error al actualizar el estado del registro');
-      }
+      },
     });
   }
 
-  /** Expuesto a la plantilla: roles staff no requieren domicilio obligatorio. */
   isStaffRole(role: string | undefined | null): boolean {
     return isStaffRoleSystemValue(role);
   }
 
-  /** Categoría en domicilio solo si hay casa seleccionada. */
   hasSelectedHouseId(u: User): boolean {
     const hid = Number(u?.house_id) || 0;
     return hid > 0;
   }
 
-  saveNewUser() {
+  saveNewUser(): void {
     if (this.modalMode === 'persons') {
       this.saveNewPerson();
       return;
@@ -630,8 +917,6 @@ export class UsersComponent implements OnInit, AfterViewInit{
       this.toastr.error(validationMsg);
       return;
     }
-    // Staff sin casa: sin person_type (equivalente a OPERARIO/ADMINISTRADOR + NULL en BD).
-    // Configurar valores predeterminados
     this.userToAdd.password_system = this.userToAdd.doc_number;
     const photoNew = this.optionalPhotoUrlByGender(this.userToAdd.gender);
     if (photoNew) {
@@ -647,8 +932,7 @@ export class UsersComponent implements OnInit, AfterViewInit{
       this.userToAdd.property_category = '';
       (this.userToAdd as any).person_type = null;
     }
-  
-    // Verificar existencia del usuario en la base de datos
+
     this.usersService.getUserByDocNumber(this.userToAdd.doc_number).subscribe((resExistentUser: User) => {
       const existingId = Number((resExistentUser as any)?.user_id || 0);
       if (existingId) {
@@ -663,42 +947,38 @@ export class UsersComponent implements OnInit, AfterViewInit{
           return;
         }
       }
-  
-      // Decidir si es una actualización o un nuevo registro
+
       if (this.userToAdd.user_id && this.userToAdd.user_id !== 0) {
-        // Actualizar usuario existente
         this.usersService.updateUser(this.userToAdd).subscribe({
-          next: (resUpdateUser) =>{
+          next: (resUpdateUser) => {
             if (resUpdateUser) {
-              this.handleSuccess('users-new-user-modal');
-            }
-          },
-          error: (error) =>{
-            this.toastr.error("Error al guardar el usuario. Inténtalo nuevamente.");
-            console.error(error);
-          },
-          complete: () => {}
-        })
-      }
-      else {
-        // Agregar nuevo usuario
-        this.usersService.addUser(this.userToAdd).subscribe({
-          next: (resAddUser) => {
-            if (resAddUser) {
-              this.handleSuccess('users-new-user-modal');
+              this.handleSuccess();
             }
           },
           error: (error) => {
-            this.toastr.error("Error al guardar el usuario. Inténtalo nuevamente.");
+            this.toastr.error('Error al guardar el usuario. Inténtalo nuevamente.');
             console.error(error);
           },
-          complete: () => {}
+          complete: () => {},
+        });
+      } else {
+        this.usersService.addUser(this.userToAdd).subscribe({
+          next: (resAddUser) => {
+            if (resAddUser) {
+              this.handleSuccess();
+            }
+          },
+          error: (error) => {
+            this.toastr.error('Error al guardar el usuario. Inténtalo nuevamente.');
+            console.error(error);
+          },
+          complete: () => {},
         });
       }
     });
   }
 
-  private saveNewPerson() {
+  private saveNewPerson(): void {
     const validationMsg = this.validateNewPersonModal();
     if (validationMsg) {
       this.toastr.error(validationMsg);
@@ -724,7 +1004,7 @@ export class UsersComponent implements OnInit, AfterViewInit{
       person_type: (personType || null) as string | null,
       status_validated: this.userToAdd.status_validated || 'PERMITIDO',
       status_reason: this.userToAdd.status_reason || '',
-      status_system: this.userToAdd.status_system || 'ACTIVO'
+      status_system: this.userToAdd.status_system || 'ACTIVO',
     };
     const photoPerson = this.optionalPhotoUrlByGender(this.userToAdd.gender);
     if (photoPerson) {
@@ -745,7 +1025,7 @@ export class UsersComponent implements OnInit, AfterViewInit{
             username_system: (this.userToAdd.username_system || '').trim(),
             password_system: (this.userToAdd.doc_number || '').trim(),
             role_system: this.userToAdd.role_system || 'USUARIO',
-            force_password_change: Number(this.userToAdd.force_password_change ? 1 : 0)
+            force_password_change: Number(this.userToAdd.force_password_change ? 1 : 0),
           }).subscribe({
             next: () => {
               this.toastr.success('Persona creada y acceso habilitado.');
@@ -754,7 +1034,7 @@ export class UsersComponent implements OnInit, AfterViewInit{
             error: (err) => {
               this.toastr.warning(err?.error?.error || 'Persona creada, pero no se pudo dar acceso al sistema.');
               this.afterPersonOnlyChange('new');
-            }
+            },
           });
           return;
         }
@@ -764,18 +1044,14 @@ export class UsersComponent implements OnInit, AfterViewInit{
       },
       error: (err) => {
         this.toastr.error(err?.error?.error || 'Error al crear la persona.');
-      }
+      },
     });
   }
-  
+
   private trim(v: string | undefined | null): string {
     return (v ?? '').toString().trim();
   }
 
-  /**
-   * Avatar por defecto según género (URL absoluta al origen de la SPA). Solo si hay género.
-   * Acepta MASCULINO/FEMENINO (users) y M/F por compatibilidad.
-   */
   private optionalPhotoUrlByGender(gender: string | undefined | null): string | undefined {
     const g = (gender ?? '').toString().trim().toUpperCase();
     if (!g) {
@@ -786,7 +1062,6 @@ export class UsersComponent implements OnInit, AfterViewInit{
     return origin ? `${origin}${path}` : path;
   }
 
-  /** Datos civiles mínimos (sin domicilio; usado en alta de usuario sistema). */
   private validatePersonCoreRequired(u: User): string | null {
     const type = normalizeIdentityDocumentType(u.type_doc);
     if (!type) {
@@ -812,7 +1087,6 @@ export class UsersComponent implements OnInit, AfterViewInit{
     return null;
   }
 
-  /** Pestaña Usuarios: Nuevo usuario + bloque USERS (usuario y rol). */
   private validateNewUserAdminModal(): string | null {
     const core = this.validatePersonCoreRequired(this.userToAdd);
     if (core) {
@@ -837,10 +1111,6 @@ export class UsersComponent implements OnInit, AfterViewInit{
     return null;
   }
 
-  /**
-   * Pestaña Personas: domicilio opcional; si hay domicilio, categoría obligatoria.
-   * Sin "Dar acceso al sistema" no se valida bloque USERS.
-   */
   private validateNewPersonModal(): string | null {
     const u = this.userToAdd;
     const type = normalizeIdentityDocumentType(u.type_doc);
@@ -882,25 +1152,16 @@ export class UsersComponent implements OnInit, AfterViewInit{
     return null;
   }
 
-  private closeModalByDataId(modalId: string): void {
-    const btn = document.querySelector(`[data-modal-hide="${modalId}"]`) as HTMLElement | null;
-    btn?.click();
-  }
-
-  // Manejar éxito en la creación o actualización
-  private handleSuccess(closeModalId?: string) {
-    if (closeModalId) {
-      this.closeModalByDataId(closeModalId);
-    }
+  private handleSuccess(): void {
+    this.closeUserModals();
     this.clean();
-    this.usersService.getAllUsers().subscribe((res: any[]) => {
-      this.users = res;
+    this.usersService.getAllUsers().subscribe((res: unknown) => {
+      this.users.set(this.unwrapList<User>(res));
       this.toastr.success('Usuario guardado correctamente');
     });
   }
-  
 
-  saveEditUser(){
+  saveEditUser(): void {
     if (this.modalMode === 'persons') {
       this.saveEditPerson();
       return;
@@ -920,14 +1181,14 @@ export class UsersComponent implements OnInit, AfterViewInit{
     } else {
       delete userUpdatePayload.password_system;
     }
-    this.usersService.updateUser(userUpdatePayload).subscribe(resUpdateUser=>{
-      if(resUpdateUser){
-        this.handleSuccess('users-edit-user-modal');
+    this.usersService.updateUser(userUpdatePayload).subscribe((resUpdateUser) => {
+      if (resUpdateUser) {
+        this.handleSuccess();
       }
-    })
+    });
   }
 
-  private saveEditPerson() {
+  private saveEditPerson(): void {
     const personId = Number((this.userToEdit as any).id || (this.userToEdit as any).person_id || 0);
     if (!personId) {
       this.toastr.error('No se encontró el ID de la persona para editar.');
@@ -955,7 +1216,7 @@ export class UsersComponent implements OnInit, AfterViewInit{
       person_type: this.userToEdit.property_category || 'RESIDENTE',
       status_validated: this.userToEdit.status_validated || 'PERMITIDO',
       status_reason: this.userToEdit.status_reason || '',
-      status_system: this.userToEdit.status_system || 'ACTIVO'
+      status_system: this.userToEdit.status_system || 'ACTIVO',
     };
 
     this.usersService.updatePerson(personId, personPayload).subscribe({
@@ -978,7 +1239,7 @@ export class UsersComponent implements OnInit, AfterViewInit{
             error: (err) => {
               this.toastr.warning(err?.error?.error || 'Persona actualizada, pero no se pudo actualizar el acceso al sistema.');
               this.afterPersonOnlyChange('edit');
-            }
+            },
           });
           return;
         }
@@ -994,7 +1255,7 @@ export class UsersComponent implements OnInit, AfterViewInit{
             username_system: (this.userToEdit.username_system || '').trim(),
             password_system: (this.userToEdit.doc_number || '').trim(),
             role_system: this.userToEdit.role_system || 'USUARIO',
-            force_password_change: Number(this.userToEdit.force_password_change ? 1 : 0)
+            force_password_change: Number(this.userToEdit.force_password_change ? 1 : 0),
           }).subscribe({
             next: () => {
               this.toastr.success('Persona actualizada y acceso habilitado.');
@@ -1003,7 +1264,7 @@ export class UsersComponent implements OnInit, AfterViewInit{
             error: (err) => {
               this.toastr.warning(err?.error?.error || 'Persona actualizada, pero no se pudo dar acceso al sistema.');
               this.afterPersonOnlyChange('edit');
-            }
+            },
           });
           return;
         }
@@ -1013,58 +1274,61 @@ export class UsersComponent implements OnInit, AfterViewInit{
       },
       error: (err) => {
         this.toastr.error(err?.error?.error || 'Error al actualizar la persona.');
-      }
+      },
     });
   }
 
-  private afterPersonOnlyChange(which: 'new' | 'edit' = 'edit') {
-    this.closeModalByDataId(which === 'new' ? 'users-new-user-modal' : 'users-edit-user-modal');
+  private afterPersonOnlyChange(_which: 'new' | 'edit' = 'edit'): void {
+    this.closeUserModals();
     this.clean();
     this.loadPersonsWithoutUser();
-    this.usersService.getAllUsers().subscribe((res: any[]) => { this.users = res; });
-    this.activeTab = 'persons';
+    this.usersService.getAllUsers().subscribe((res: unknown) => {
+      this.users.set(this.unwrapList<User>(res));
+    });
+    this.activeTab.set('persons');
   }
 
-  private afterPersonAccessChange(which: 'new' | 'edit' = 'edit') {
-    this.closeModalByDataId(which === 'new' ? 'users-new-user-modal' : 'users-edit-user-modal');
+  private afterPersonAccessChange(_which: 'new' | 'edit' = 'edit'): void {
+    this.closeUserModals();
     this.clean();
     this.loadPersonsWithoutUser();
-    this.usersService.getAllUsers().subscribe((res: any[]) => { this.users = res; });
-    this.activeTab = 'users';
+    this.usersService.getAllUsers().subscribe((res: unknown) => {
+      this.users.set(this.unwrapList<User>(res));
+    });
+    this.activeTab.set('users');
   }
 
-  /** Listar personas que aún no tienen usuario (para convertir en usuario) */
-  loadPersonsWithoutUser() {
-    this.loadingPersonsWithoutUser = true;
+  loadPersonsWithoutUser(): void {
+    this.loadingPersonsWithoutUser.set(true);
     this.usersService.getPersons({ without_user: 1 }).subscribe({
       next: (res: any) => {
-        this.loadingPersonsWithoutUser = false;
-        this.hasLoadedPersonsWithoutUser = true;
-        const raw = (res && res.data) ? res.data : (Array.isArray(res) ? res : []);
-        this.personsWithoutUser = (raw || []).map((p: any) => ({
-          ...p,
-          property_category: (p?.property_category || p?.person_type || 'RESIDENTE').toString().toUpperCase()
-        }));
-        this.personsCurrentPage = 1;
+        this.loadingPersonsWithoutUser.set(false);
+        this.hasLoadedPersonsWithoutUser.set(true);
+        const raw = res && res.data ? res.data : Array.isArray(res) ? res : [];
+        this.personsWithoutUser.set(
+          (raw || []).map((p: any) => ({
+            ...p,
+            property_category: (p?.property_category || p?.person_type || 'RESIDENTE').toString().toUpperCase(),
+          }))
+        );
+        this.resetPersonsPage();
       },
       error: () => {
-        this.loadingPersonsWithoutUser = false;
+        this.loadingPersonsWithoutUser.set(false);
         this.toastr.error('No se pudo cargar la lista de personas sin acceso.');
-      }
+      },
     });
   }
 
-  /** Abrir modal para dar acceso a una persona */
-  openGiveAccessModal(person: any) {
+  openGiveAccessModal(person: PersonRow): void {
     this.giveAccessPerson = person;
     this.giveAccessUsername = '';
     this.giveAccessPassword = '';
     this.giveAccessRole = 'USUARIO';
-    document.getElementById('users-give-access-button')?.click();
+    this.showGiveAccessModal.set(true);
   }
 
-  /** Crear usuario desde persona (dar acceso) */
-  saveGiveAccess() {
+  saveGiveAccess(): void {
     if (!this.giveAccessPerson || !this.giveAccessUsername?.trim() || !this.giveAccessPassword?.trim()) {
       this.toastr.error('Complete usuario y contraseña.');
       return;
@@ -1078,24 +1342,49 @@ export class UsersComponent implements OnInit, AfterViewInit{
       );
       return;
     }
-    this.savingGiveAccess = true;
+    this.savingGiveAccess.set(true);
     this.usersService.createUserFromPerson({
       person_id: this.giveAccessPerson.id,
       username_system: this.giveAccessUsername.trim(),
       password_system: this.giveAccessPassword,
-      role_system: this.giveAccessRole
+      role_system: this.giveAccessRole,
     }).subscribe({
       next: () => {
-        this.savingGiveAccess = false;
+        this.savingGiveAccess.set(false);
         this.toastr.success('Usuario creado. La persona ya puede iniciar sesión.');
-        document.getElementById('users-close-give-access-modal')?.click();
+        this.closeUserModals();
         this.loadPersonsWithoutUser();
-        this.usersService.getAllUsers().subscribe((res: any[]) => { this.users = res; });
+        this.usersService.getAllUsers().subscribe((res: unknown) => {
+          this.users.set(this.unwrapList<User>(res));
+        });
       },
       error: (err) => {
-        this.savingGiveAccess = false;
+        this.savingGiveAccess.set(false);
         this.toastr.error(err?.error?.error || err?.message || 'Error al crear usuario.');
-      }
+      },
     });
+  }
+
+  private lotsForBlock(block: string): string[] {
+    const source = block
+      ? this.houses().filter((h) => String(h.block_house ?? '') === block)
+      : this.houses();
+    return [...new Set(source.map((h) => String(h.lot ?? '')))].filter(Boolean).sort(
+      (a, b) => parseInt(a, 10) - parseInt(b, 10)
+    );
+  }
+
+  private resetUsersPage(): void {
+    this.usersPagination.update((p) => ({ ...p, pageIndex: 0 }));
+  }
+
+  private resetPersonsPage(): void {
+    this.personsPagination.update((p) => ({ ...p, pageIndex: 0 }));
+  }
+
+  private unwrapList<T>(res: unknown): T[] {
+    if (Array.isArray(res)) return res as T[];
+    const data = (res as { data?: T[] } | null)?.data;
+    return Array.isArray(data) ? data : [];
   }
 }

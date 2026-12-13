@@ -1,3 +1,4 @@
+import { SpartanSharedModule } from '../ui/spartan-shared.module';
 import {
   Component,
   OnInit,
@@ -13,26 +14,18 @@ import type { IScannerControls } from '@zxing/browser';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { RouterModule } from '@angular/router';
-import { MatIconModule } from '@angular/material/icon';
-import { ToastrService } from 'ngx-toastr';
+import { ToastService as ToastrService } from '../ui/toast.service';
 import { Subject, of } from 'rxjs';
 import { catchError, switchMap, takeUntil } from 'rxjs/operators';
 import { ApiService } from '../api.service';
 import { AccessLogService } from '../access-log.service';
 import { QrAccessService, AccessQrScanResult } from './qr-access.service';
 import { ExternalVisitAssignmentOption } from '../externalVehicle';
-import { MatDialog } from '@angular/material/dialog';
 import { NavPermissionService } from '../nav-permission.service';
 import { IdentityDocumentType, inferIdentityDocumentType, normalizeIdentityDocument } from '../shared/identity-document';
 import { parsePeruvianLicensePlate } from '../shared/license-plate';
-import {
-  IncidentFormDialogComponent,
-  INCIDENT_DIALOG_PANEL_CLASS,
-} from '../incidents/incident-form-dialog.component';
-import {
-  AccessDetailsDialogComponent,
-  ACCESS_DETAILS_DIALOG_PANEL_CLASS,
-} from './access-details-dialog.component';
+import { IncidentFormDialogComponent } from '../incidents/incident-form-dialog.component';
+import { AccessDetailsDialogComponent, AccessDetailsDialogData } from './access-details-dialog.component';
 import {
   IncidentFormDialogData,
   IncidentScanContext,
@@ -101,10 +94,16 @@ import {
 } from '../shared/access-details.util';
 
 @Component({
-  selector: 'app-qr-scanner',
-  standalone: true,
-  imports: [CommonModule, FormsModule, RouterModule, MatIconModule, PhotoSourcePickerComponent],
-  template: `
+    selector: 'app-qr-scanner',
+    imports: [SpartanSharedModule, 
+        CommonModule,
+        FormsModule,
+        RouterModule,
+        PhotoSourcePickerComponent,
+        IncidentFormDialogComponent,
+        AccessDetailsDialogComponent,
+    ],
+    template: `
     <div class="w-full px-0 py-2 sm:py-3">
       <div
         class="overflow-hidden rounded-xl border-2 border-dashed border-gray-200 bg-white shadow-lg dark:border-gray-600 dark:bg-gray-800"
@@ -113,32 +112,37 @@ import {
         [class.scanner-exit-mode]="movementMode === 'EGRESO'">
         <div class="border-b border-gray-200 px-4 py-4 text-center dark:border-gray-700">
           <h2 class="m-0 flex items-center justify-center gap-2 text-lg font-semibold text-gray-900 dark:text-white">
-            <mat-icon class="!h-7 !w-7 text-teal-600 dark:text-teal-400">{{ cameraScannerEnabled ? 'qr_code_scanner' : 'badge' }}</mat-icon>
+            <ng-icon [name]="cameraScannerEnabled ? 'lucideScanLine' : 'lucideIdCard'" class="!h-7 !w-7 text-teal-600 dark:text-teal-400" />
             {{ cameraScannerEnabled ? 'Escáner / QR' : 'Lectura DNI / placa' }}
           </h2>
         </div>
         <div class="p-4">
-          <p
-            *ngIf="cameraScannerEnabled && scanEngineHint"
-            class="mb-3 rounded-lg border border-indigo-100 bg-indigo-50 p-2 text-xs text-indigo-800 dark:border-indigo-900 dark:bg-indigo-950/50 dark:text-indigo-200">
-            {{ scanEngineHint }}
-          </p>
-
+          @if (cameraScannerEnabled && scanEngineHint) {
+            <p
+              class="mb-3 rounded-lg border border-indigo-100 bg-indigo-50 p-2 text-xs text-indigo-800 dark:border-indigo-900 dark:bg-indigo-950/50 dark:text-indigo-200">
+              {{ scanEngineHint }}
+            </p>
+          }
+    
           <div
             class="scanner-controls mb-3"
             [class.scanner-controls--solo]="!accessPoints.length">
-            <div class="scanner-controls__point" *ngIf="accessPoints.length">
-              <label class="scanner-controls__label" for="scanner-access-point">Punto de acceso</label>
-              <select
-                id="scanner-access-point"
-                [(ngModel)]="selectedAccessPointId"
-                (ngModelChange)="onAccessPointChange($event)"
-                [disabled]="loadingPoints"
-                class="scanner-controls__select">
-                <option [ngValue]="null">— Seleccione —</option>
-                <option *ngFor="let p of accessPoints; trackBy: trackAccessPoint" [ngValue]="p.id">{{ p.name }}</option>
-              </select>
-            </div>
+            @if (accessPoints.length) {
+              <div class="scanner-controls__point">
+                <label class="scanner-controls__label" for="scanner-access-point">Punto de acceso</label>
+                <select
+                  id="scanner-access-point"
+                  [(ngModel)]="selectedAccessPointId"
+                  (ngModelChange)="onAccessPointChange($event)"
+                  [disabled]="loadingPoints"
+                  class="scanner-controls__select">
+                  <option [ngValue]="null">— Seleccione —</option>
+                  @for (p of accessPoints; track trackAccessPoint($index, p)) {
+                    <option [ngValue]="p.id">{{ p.name }}</option>
+                  }
+                </select>
+              </div>
+            }
             <div class="scanner-controls__movement">
               <span class="scanner-controls__label" id="scanner-movement-label">Movimiento</span>
               <div
@@ -151,7 +155,7 @@ import {
                   [class.movement-toggle__btn--active-in]="movementMode === 'INGRESO'"
                   [attr.aria-pressed]="movementMode === 'INGRESO'"
                   (click)="setMovementMode('INGRESO')">
-                  <mat-icon class="movement-toggle__icon" aria-hidden="true">login</mat-icon>
+                  <ng-icon name="lucideLogIn" class="movement-toggle__icon" aria-hidden="true" />
                   <span class="movement-toggle__text">Entrada</span>
                 </button>
                 <button
@@ -160,30 +164,34 @@ import {
                   [class.movement-toggle__btn--active-out]="movementMode === 'EGRESO'"
                   [attr.aria-pressed]="movementMode === 'EGRESO'"
                   (click)="setMovementMode('EGRESO')">
-                  <mat-icon class="movement-toggle__icon" aria-hidden="true">logout</mat-icon>
+                  <ng-icon name="lucideLogOut" class="movement-toggle__icon" aria-hidden="true" />
                   <span class="movement-toggle__text">Salida</span>
                 </button>
               </div>
             </div>
           </div>
-
-          <p
-            *ngIf="selectedAccessPointName"
-            class="mb-3 rounded-lg border border-teal-200 bg-teal-50 px-3 py-2 text-sm font-medium text-teal-900 dark:border-teal-800 dark:bg-teal-950/40 dark:text-teal-100"
-            role="status">
-            Registrando en: <strong>{{ selectedAccessPointName }}</strong>
-            · {{ movementLabel() }}
-          </p>
-          <p
-            *ngIf="accessPoints.length && !selectedAccessPointId && !loadingPoints"
-            class="mb-3 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-900 dark:border-amber-800 dark:bg-amber-950/40 dark:text-amber-100"
-            role="status">
-            Seleccione el punto de acceso antes de registrar.
-          </p>
-          <p *ngIf="!accessPoints.length && !loadingPoints" class="mb-3 text-sm text-amber-700 dark:text-amber-400">
-            No hay puntos de acceso configurados.
-          </p>
-
+    
+          @if (selectedAccessPointName) {
+            <p
+              class="mb-3 rounded-lg border border-teal-200 bg-teal-50 px-3 py-2 text-sm font-medium text-teal-900 dark:border-teal-800 dark:bg-teal-950/40 dark:text-teal-100"
+              role="status">
+              Registrando en: <strong>{{ selectedAccessPointName }}</strong>
+              · {{ movementLabel() }}
+            </p>
+          }
+          @if (accessPoints.length && !selectedAccessPointId && !loadingPoints) {
+            <p
+              class="mb-3 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-900 dark:border-amber-800 dark:bg-amber-950/40 dark:text-amber-100"
+              role="status">
+              Seleccione el punto de acceso antes de registrar.
+            </p>
+          }
+          @if (!accessPoints.length && !loadingPoints) {
+            <p class="mb-3 text-sm text-amber-700 dark:text-amber-400">
+              No hay puntos de acceso configurados.
+            </p>
+          }
+    
           <div class="manual-input mt-1" (click)="onManualInputZoneTap($event)">
             <label for="scanner-manual-code" class="mb-1 block text-xs font-medium text-gray-700 dark:text-gray-300">
               DNI, placa o doc. responsable
@@ -204,375 +212,445 @@ import {
                 [class.scan-input--pulse-ok]="inputPulseTone === 'ok'"
                 [class.scan-input--pulse-warn]="inputPulseTone === 'warn'"
                 [class.scan-input--pulse-deny]="inputPulseTone === 'deny'" />
-              <button
-                type="button"
-                (click)="submitManualCode()"
-                [disabled]="registrationInProgress || !manualCode.trim()"
-                title="Registrar"
-                class="inline-flex shrink-0 items-center justify-center rounded-lg border border-teal-800/30 !bg-teal-600 p-2.5 shadow-sm hover:!bg-teal-700 disabled:cursor-not-allowed disabled:opacity-50 dark:!bg-teal-500 dark:hover:!bg-teal-600">
-                <mat-icon *ngIf="!registrationInProgress" class="!text-white">send</mat-icon>
-                <svg
-                  *ngIf="registrationInProgress"
-                  class="h-5 w-5 animate-spin text-white"
-                  xmlns="http://www.w3.org/2000/svg"
-                  fill="none"
-                  viewBox="0 0 24 24"
-                  aria-hidden="true">
-                  <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
-                  <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z"></path>
-                </svg>
-              </button>
-            </div>
-            <p *ngIf="manualInputHint as hint" class="mt-1 text-[11px] text-gray-500 dark:text-gray-400" role="status">
-              {{ hint }}
-            </p>
-          </div>
-
-          <div
-            *ngIf="resultHeadline"
-            class="scan-result mt-3"
-            [ngClass]="'scan-result--' + resultTone"
-            role="status"
-            aria-live="polite">
-            <div class="scan-result__inner">
-              <mat-icon class="scan-result__icon" aria-hidden="true">{{ resultIcon }}</mat-icon>
-              <div class="scan-result__text min-w-0 flex-1">
-                <p class="scan-result__headline">{{ resultHeadline }}</p>
-                <p *ngIf="resultSubline" class="scan-result__subline">{{ resultSubline }}</p>
-                <p *ngFor="let line of resultDetailLines" class="scan-result__detail">{{ line }}</p>
-                <p *ngIf="resultTimestamp" class="scan-result__time">{{ resultTimestamp }}</p>
+                <button
+                  type="button"
+                  (click)="submitManualCode()"
+                  [disabled]="registrationInProgress || !manualCode.trim()"
+                  title="Registrar"
+                  class="inline-flex shrink-0 items-center justify-center rounded-lg border border-teal-800/30 !bg-teal-600 p-2.5 shadow-sm hover:!bg-teal-700 disabled:cursor-not-allowed disabled:opacity-50 dark:!bg-teal-500 dark:hover:!bg-teal-600">
+                  @if (!registrationInProgress) {
+                    <ng-icon name="lucideSend" class="!text-white" />
+                  }
+                  @if (registrationInProgress) {
+                    <svg
+                      class="h-5 w-5 animate-spin text-white"
+                      xmlns="http://www.w3.org/2000/svg"
+                      fill="none"
+                      viewBox="0 0 24 24"
+                      aria-hidden="true">
+                      <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+                      <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z"></path>
+                    </svg>
+                  }
+                </button>
               </div>
-              <img
-                *ngIf="resultThumbUrl"
-                [src]="resultThumbUrl"
-                alt=""
-                class="scan-result__thumb shrink-0 rounded-md object-cover" />
+              @if (manualInputHint; as hint) {
+                <p class="mt-1 text-[11px] text-gray-500 dark:text-gray-400" role="status">
+                  {{ hint }}
+                </p>
+              }
             </div>
-          </div>
-
-          <ng-container *ngIf="cameraScannerEnabled">
-          <div
-            class="scanner-viewport mt-4 w-full md:mx-auto md:max-w-[340px] lg:max-w-[380px]"
-            #scannerViewport
-            [class.dimmed]="registrationInProgress">
-            <video #videoElement autoplay playsinline muted></video>
-            <canvas #scanCanvas hidden></canvas>
-            <div class="scan-frame" *ngIf="isScanning && !registrationInProgress" aria-hidden="true"></div>
-            <div class="scan-overlay" *ngIf="isScanning && !registrationInProgress">
-              <div class="scan-line"></div>
-            </div>
-          </div>
-
-          <div class="mt-4 flex flex-wrap justify-center gap-2">
-            <button
-              type="button"
-              *ngIf="!isScanning"
-              (click)="startScanning()"
-              [disabled]="registrationInProgress || !selectedAccessPointId"
-              class="inline-flex items-center gap-1 rounded-lg bg-gradient-to-r from-teal-400 via-teal-500 to-teal-600 px-4 py-2.5 text-sm font-medium text-white shadow-lg shadow-teal-500/50 hover:bg-gradient-to-br focus:outline-none focus:ring-4 focus:ring-teal-300 disabled:cursor-not-allowed disabled:opacity-50 dark:shadow-teal-800/80 dark:focus:ring-teal-800">
-              <mat-icon class="!h-5 !w-5">play_arrow</mat-icon>
-              Iniciar escáner
-            </button>
-
-            <button
-              type="button"
-              *ngIf="isScanning"
-              (click)="stopScanning()"
-              class="inline-flex items-center gap-1 rounded-lg bg-red-600 px-4 py-2.5 text-sm font-medium text-white shadow hover:bg-red-700 focus:outline-none focus:ring-4 focus:ring-red-300 dark:focus:ring-red-900">
-              <mat-icon class="!h-5 !w-5">stop</mat-icon>
-              Detener
-            </button>
-
-            <button
-              type="button"
-              *ngIf="isScanning && hasFlash && !registrationInProgress"
-              (click)="toggleFlash()"
-              class="inline-flex items-center gap-1 rounded-lg border border-gray-300 bg-white px-4 py-2.5 text-sm font-medium text-gray-800 hover:bg-gray-50 dark:border-gray-600 dark:bg-gray-800 dark:text-gray-100 dark:hover:bg-gray-700">
-              <mat-icon class="!h-5 !w-5">{{ hasFlashOn ? 'flash_off' : 'flash_on' }}</mat-icon>
-              {{ hasFlashOn ? 'Apagar flash' : 'Flash' }}
-            </button>
-          </div>
-          </ng-container>
-
-          <div
-            *ngIf="lastLogRef && incidentLogReady && !pendingHouseSelection"
-            class="access-details mt-4 overflow-hidden rounded-lg border border-gray-200 bg-white dark:border-gray-700 dark:bg-gray-800"
-            [class.access-details--expanded]="detailsPanelOpen">
-            <button
-              type="button"
-              class="access-details__toggle flex w-full items-center justify-between gap-2 px-4 py-3 text-left"
-              (click)="detailsPanelOpen = !detailsPanelOpen">
-              <span class="text-sm font-semibold text-gray-900 dark:text-white">
-                Detalles del acceso
-              </span>
-              <mat-icon class="!h-5 !w-5 text-gray-500">{{ detailsPanelOpen ? 'expand_less' : 'expand_more' }}</mat-icon>
-            </button>
-            <div *ngIf="detailsPanelOpen" class="access-details__body space-y-3 border-t border-gray-200 px-4 py-3 dark:border-gray-700">
-              <div *ngIf="showOperatorDecisionSelect">
-                <label class="mb-1 block text-xs font-medium text-gray-700 dark:text-gray-300">Qué hizo el operario</label>
-                <select
-                  [(ngModel)]="detailsOperatorDecision"
-                  (ngModelChange)="onDetailsOperatorDecisionChange($event)"
-                  class="scanner-controls__select w-full">
-                  <option *ngFor="let opt of operatorDecisionOptions" [ngValue]="opt.value">{{ opt.label }}</option>
-                </select>
+    
+            @if (resultHeadline) {
+              <div
+                class="scan-result mt-3"
+                [ngClass]="'scan-result--' + resultTone"
+                role="status"
+                aria-live="polite">
+                <div class="scan-result__inner">
+                  <ng-icon [name]="resultIcon" class="scan-result__icon" aria-hidden="true" />
+                  <div class="scan-result__text min-w-0 flex-1">
+                    <p class="scan-result__headline">{{ resultHeadline }}</p>
+                    @if (resultSubline) {
+                      <p class="scan-result__subline">{{ resultSubline }}</p>
+                    }
+                    @for (line of resultDetailLines; track line) {
+                      <p class="scan-result__detail">{{ line }}</p>
+                    }
+                    @if (resultTimestamp) {
+                      <p class="scan-result__time">{{ resultTimestamp }}</p>
+                    }
+                  </div>
+                  @if (resultThumbUrl) {
+                    <img
+                      [src]="resultThumbUrl"
+                      alt=""
+                      class="scan-result__thumb shrink-0 rounded-md object-cover" />
+                  }
+                </div>
               </div>
-
-              <label
-                *ngIf="showAuthorizeEntryCheckbox"
-                class="flex cursor-pointer items-start gap-2 rounded-lg border border-teal-200 bg-teal-50/80 p-2.5 text-xs text-gray-800 dark:border-teal-900 dark:bg-teal-950/30 dark:text-gray-200">
-                <input
-                  type="checkbox"
-                  class="mt-0.5"
-                  [(ngModel)]="detailsPersonEnteredNow"
-                  [disabled]="savingDetails || compressingDetailPhotos" />
-                <span>
-                  <span class="font-semibold">Persona ingresó ahora</span>
-                  <span class="mt-0.5 block text-[11px] font-normal text-gray-500 dark:text-gray-400">
-                    Empieza a contar el tiempo dentro.
+            }
+    
+            @if (cameraScannerEnabled) {
+              <div
+                class="scanner-viewport mt-4 w-full md:mx-auto md:max-w-[340px] lg:max-w-[380px]"
+                #scannerViewport
+                [class.dimmed]="registrationInProgress">
+                <video #videoElement autoplay playsinline muted></video>
+                <canvas #scanCanvas hidden></canvas>
+                @if (isScanning && !registrationInProgress) {
+                  <div class="scan-frame" aria-hidden="true"></div>
+                }
+                @if (isScanning && !registrationInProgress) {
+                  <div class="scan-overlay">
+                    <div class="scan-line"></div>
+                  </div>
+                }
+              </div>
+              <div class="mt-4 flex flex-wrap justify-center gap-2">
+                @if (!isScanning) {
+                  <button
+                    type="button"
+                    (click)="startScanning()"
+                    [disabled]="registrationInProgress || !selectedAccessPointId"
+                    class="inline-flex items-center gap-1 rounded-lg bg-gradient-to-r from-teal-400 via-teal-500 to-teal-600 px-4 py-2.5 text-sm font-medium text-white shadow-lg shadow-teal-500/50 hover:bg-gradient-to-br focus:outline-none focus:ring-4 focus:ring-teal-300 disabled:cursor-not-allowed disabled:opacity-50 dark:shadow-teal-800/80 dark:focus:ring-teal-800">
+                    <ng-icon name="lucidePlay" class="!h-5 !w-5" />
+                    Iniciar escáner
+                  </button>
+                }
+                @if (isScanning) {
+                  <button
+                    type="button"
+                    (click)="stopScanning()"
+                    class="inline-flex items-center gap-1 rounded-lg bg-red-600 px-4 py-2.5 text-sm font-medium text-white shadow hover:bg-red-700 focus:outline-none focus:ring-4 focus:ring-red-300 dark:focus:ring-red-900">
+                    <ng-icon name="lucideSquare" class="!h-5 !w-5" />
+                    Detener
+                  </button>
+                }
+                @if (isScanning && hasFlash && !registrationInProgress) {
+                  <button
+                    type="button"
+                    (click)="toggleFlash()"
+                    class="inline-flex items-center gap-1 rounded-lg border border-gray-300 bg-white px-4 py-2.5 text-sm font-medium text-gray-800 hover:bg-gray-50 dark:border-gray-600 dark:bg-gray-800 dark:text-gray-100 dark:hover:bg-gray-700">
+                    <ng-icon [name]="hasFlashOn ? 'lucideZapOff' : 'lucideZap'" class="!h-5 !w-5" />
+                    {{ hasFlashOn ? 'Apagar flash' : 'Flash' }}
+                  </button>
+                }
+              </div>
+            }
+    
+            @if (lastLogRef && incidentLogReady && !pendingHouseSelection) {
+              <div
+                class="access-details mt-4 overflow-hidden rounded-lg border border-gray-200 bg-white dark:border-gray-700 dark:bg-gray-800"
+                [class.access-details--expanded]="detailsPanelOpen">
+                <button
+                  type="button"
+                  class="access-details__toggle flex w-full items-center justify-between gap-2 px-4 py-3 text-left"
+                  (click)="detailsPanelOpen = !detailsPanelOpen">
+                  <span class="text-sm font-semibold text-gray-900 dark:text-white">
+                    Detalles del acceso
                   </span>
-                </span>
-              </label>
-              <p
-                *ngIf="!showAuthorizeEntryCheckbox && attemptEffectiveEntryAt"
-                class="rounded-lg border border-teal-200 bg-teal-50 px-2.5 py-2 text-xs text-teal-900 dark:border-teal-900 dark:bg-teal-950/40 dark:text-teal-100">
-                Ingreso ya registrado.
-              </p>
-
-              <div class="space-y-2">
-                <p
-                  *ngIf="showDetailsHouseSummary"
-                  class="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-gray-800 dark:text-gray-200">
-                  <span>{{ detailsHouseSummary }}</span>
-                  <button
-                    type="button"
-                    class="text-xs font-medium text-teal-700 hover:underline dark:text-teal-300"
-                    (click)="detailsHouseEditing = true">
-                    Cambiar
-                  </button>
-                </p>
-                <ng-container *ngIf="!showDetailsHouseSummary">
-                  <label class="flex items-center gap-2 text-xs text-gray-700 dark:text-gray-300">
-                    <input type="checkbox" [(ngModel)]="detailsNoHouse" (ngModelChange)="onDetailsNoHouseChange($event)" />
-                    Sin domicilio / no aplica
-                  </label>
-                  <div *ngIf="showDetailsHouseSelectors" class="grid grid-cols-2 gap-2 sm:grid-cols-3">
-                    <div>
-                      <label class="mb-1 block text-xs text-gray-600 dark:text-gray-400">Manzana</label>
-                      <select [(ngModel)]="detailsBlock" class="scanner-controls__select w-full">
-                        <option value="">—</option>
-                        <option *ngFor="let b of detailBlocks" [value]="b">{{ b }}</option>
-                      </select>
-                    </div>
-                    <div>
-                      <label class="mb-1 block text-xs text-gray-600 dark:text-gray-400">Lote</label>
-                      <select [(ngModel)]="detailsLot" class="scanner-controls__select w-full">
-                        <option value="">—</option>
-                        <option *ngFor="let l of detailLots" [value]="l">{{ l }}</option>
-                      </select>
-                    </div>
-                    <div *ngIf="detailApartments.length">
-                      <label class="mb-1 block text-xs text-gray-600 dark:text-gray-400">Dpto</label>
-                      <select [(ngModel)]="detailsApartment" class="scanner-controls__select w-full">
-                        <option value="">—</option>
-                        <option *ngFor="let a of detailApartments" [value]="a">{{ a }}</option>
-                      </select>
-                    </div>
-                  </div>
-                </ng-container>
-              </div>
-
-              <div>
-                <label class="mb-1 block text-xs font-medium text-gray-700 dark:text-gray-300">Nota (opcional)</label>
-                <div *ngIf="noteSuggestionPhrases.length" class="mb-1.5 flex flex-wrap gap-1.5">
-                  <button
-                    *ngFor="let phrase of noteSuggestionPhrases"
-                    type="button"
-                    class="rounded-full border px-2.5 py-0.5 text-[11px] font-medium transition-colors"
-                    [class.border-teal-500]="operatorNotes.trim() === phrase"
-                    [class.bg-teal-50]="operatorNotes.trim() === phrase"
-                    [class.text-teal-800]="operatorNotes.trim() === phrase"
-                    [class.dark:bg-teal-950]="operatorNotes.trim() === phrase"
-                    [class.dark:text-teal-100]="operatorNotes.trim() === phrase"
-                    [class.border-gray-300]="operatorNotes.trim() !== phrase"
-                    [class.bg-white]="operatorNotes.trim() !== phrase"
-                    [class.text-gray-700]="operatorNotes.trim() !== phrase"
-                    [class.dark:border-gray-600]="operatorNotes.trim() !== phrase"
-                    [class.dark:bg-gray-800]="operatorNotes.trim() !== phrase"
-                    [class.dark:text-gray-200]="operatorNotes.trim() !== phrase"
-                    (click)="applyNoteSuggestion(phrase)">
-                    {{ phrase }}
-                  </button>
-                </div>
-                <textarea
-                  [(ngModel)]="operatorNotes"
-                  rows="2"
-                  maxlength="2000"
-                  placeholder="Observaciones…"
-                  class="vc-field w-full resize-y"></textarea>
-              </div>
-
-              <div>
-                <label class="mb-1 block text-xs font-medium text-gray-700 dark:text-gray-300">
-                  Fotos (opcional, máx. {{ maxDetailPhotos }})
-                </label>
-                <div *ngIf="detailPhotos.length" class="mt-2 grid grid-cols-2 gap-2 sm:grid-cols-3">
-                  <div
-                    *ngFor="let ph of detailPhotos; let i = index"
-                    class="relative overflow-hidden rounded-lg border border-gray-200 dark:border-gray-600">
-                    <img [src]="ph.preview" [alt]="'Foto ' + (i + 1)" class="h-28 w-full object-cover" />
-                    <button
-                      type="button"
-                      class="absolute right-1 top-1 rounded-full bg-black/60 p-1 text-white hover:bg-black/80"
-                      [disabled]="compressingDetailPhotos || savingDetails"
-                      (click)="removeDetailPhoto(i)"
-                      title="Quitar foto"
-                      aria-label="Quitar foto">
-                      <mat-icon class="!h-4 !w-4 !text-base">close</mat-icon>
-                    </button>
-                    <span class="absolute bottom-1 left-1 rounded bg-black/50 px-1.5 py-0.5 text-[10px] text-white">
-                      {{ i + 1 }}/{{ detailPhotos.length }}
-                    </span>
-                  </div>
-                </div>
-
-                <app-photo-source-picker
-                  *ngIf="canAddDetailPhoto"
-                  [compact]="true"
-                  [showGallery]="true"
-                  [zoneTitle]="detailPhotos.length ? 'Añadir otra foto' : 'Añadir foto'"
-                  [cameraLabel]="detailPhotos.length ? 'Tomar otra' : 'Tomar foto'"
-                  [galleryLabel]="detailPhotos.length ? 'Subir otra' : 'Subir foto'"
-                  [compressing]="compressingDetailPhotos"
-                  [disabled]="savingDetails"
-                  (fileSelected)="onDetailPhotoSelected($event)"
-                />
-                <p *ngIf="detailPhotos.length >= maxDetailPhotos" class="mt-1 text-xs text-gray-500 dark:text-gray-400">
-                  Límite de {{ maxDetailPhotos }} fotos alcanzado.
-                </p>
-              </div>
-
-              <div class="flex justify-center pt-1">
-                <button
-                  type="button"
-                  (click)="saveAccessDetails()"
-                  [disabled]="savingDetails || compressingDetailPhotos"
-                  class="access-details__btn-save inline-flex items-center justify-center gap-1 rounded-lg px-5 py-2.5 text-sm font-medium disabled:cursor-not-allowed disabled:opacity-50">
-                  {{ savingDetails ? 'Guardando…' : 'Guardar detalles' }}
+                  <ng-icon [name]="detailsPanelOpen ? 'lucideChevronUp' : 'lucideChevronDown'" class="!h-5 !w-5 text-gray-500" />
                 </button>
-              </div>
-
-              <div *ngIf="canAddIncident && lastIncidentContext" class="border-t border-gray-100 pt-2 dark:border-gray-700">
-                <button
-                  type="button"
-                  (click)="openIncidentDialog()"
-                  class="access-details__escalate inline-flex items-center gap-1 text-xs font-medium text-amber-800 hover:underline dark:text-amber-200">
-                  <mat-icon class="!h-4 !w-4">report_problem</mat-icon>
-                  Reportar problema
-                </button>
-              </div>
+                @if (detailsPanelOpen) {
+                  <div class="access-details__body space-y-3 border-t border-gray-200 px-4 py-3 dark:border-gray-700">
+                    @if (showOperatorDecisionSelect) {
+                      <div>
+                        <label class="mb-1 block text-xs font-medium text-gray-700 dark:text-gray-300">Qué hizo el operario</label>
+                        <select
+                          [(ngModel)]="detailsOperatorDecision"
+                          (ngModelChange)="onDetailsOperatorDecisionChange($event)"
+                          class="scanner-controls__select w-full">
+                          @for (opt of operatorDecisionOptions; track opt) {
+                            <option [ngValue]="opt.value">{{ opt.label }}</option>
+                          }
+                        </select>
+                      </div>
+                    }
+                    @if (showAuthorizeEntryCheckbox) {
+                      <label
+                        class="flex cursor-pointer items-start gap-2 rounded-lg border border-teal-200 bg-teal-50/80 p-2.5 text-xs text-gray-800 dark:border-teal-900 dark:bg-teal-950/30 dark:text-gray-200">
+                        <input
+                          type="checkbox"
+                          class="mt-0.5"
+                          [(ngModel)]="detailsPersonEnteredNow"
+                          [disabled]="savingDetails || compressingDetailPhotos" />
+                          <span>
+                            <span class="font-semibold">Persona ingresó ahora</span>
+                            <span class="mt-0.5 block text-[11px] font-normal text-gray-500 dark:text-gray-400">
+                              Empieza a contar el tiempo dentro.
+                            </span>
+                          </span>
+                        </label>
+                      }
+                      @if (!showAuthorizeEntryCheckbox && attemptEffectiveEntryAt) {
+                        <p
+                          class="rounded-lg border border-teal-200 bg-teal-50 px-2.5 py-2 text-xs text-teal-900 dark:border-teal-900 dark:bg-teal-950/40 dark:text-teal-100">
+                          Ingreso ya registrado.
+                        </p>
+                      }
+                      <div class="space-y-2">
+                        @if (showDetailsHouseSummary) {
+                          <p
+                            class="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-gray-800 dark:text-gray-200">
+                            <span>{{ detailsHouseSummary }}</span>
+                            <button
+                              type="button"
+                              class="text-xs font-medium text-teal-700 hover:underline dark:text-teal-300"
+                              (click)="detailsHouseEditing = true">
+                              Cambiar
+                            </button>
+                          </p>
+                        }
+                        @if (!showDetailsHouseSummary) {
+                          <label class="flex items-center gap-2 text-xs text-gray-700 dark:text-gray-300">
+                            <input type="checkbox" [(ngModel)]="detailsNoHouse" (ngModelChange)="onDetailsNoHouseChange($event)" />
+                            Sin domicilio / no aplica
+                          </label>
+                          @if (showDetailsHouseSelectors) {
+                            <div class="grid grid-cols-2 gap-2 sm:grid-cols-3">
+                              <div>
+                                <label class="mb-1 block text-xs text-gray-600 dark:text-gray-400">Manzana</label>
+                                <select [(ngModel)]="detailsBlock" class="scanner-controls__select w-full">
+                                  <option value="">—</option>
+                                  @for (b of detailBlocks; track b) {
+                                    <option [value]="b">{{ b }}</option>
+                                  }
+                                </select>
+                              </div>
+                              <div>
+                                <label class="mb-1 block text-xs text-gray-600 dark:text-gray-400">Lote</label>
+                                <select [(ngModel)]="detailsLot" class="scanner-controls__select w-full">
+                                  <option value="">—</option>
+                                  @for (l of detailLots; track l) {
+                                    <option [value]="l">{{ l }}</option>
+                                  }
+                                </select>
+                              </div>
+                              @if (detailApartments.length) {
+                                <div>
+                                  <label class="mb-1 block text-xs text-gray-600 dark:text-gray-400">Dpto</label>
+                                  <select [(ngModel)]="detailsApartment" class="scanner-controls__select w-full">
+                                    <option value="">—</option>
+                                    @for (a of detailApartments; track a) {
+                                      <option [value]="a">{{ a }}</option>
+                                    }
+                                  </select>
+                                </div>
+                              }
+                            </div>
+                          }
+                        }
+                      </div>
+                      <div>
+                        <label class="mb-1 block text-xs font-medium text-gray-700 dark:text-gray-300">Nota (opcional)</label>
+                        @if (noteSuggestionPhrases.length) {
+                          <div class="mb-1.5 flex flex-wrap gap-1.5">
+                            @for (phrase of noteSuggestionPhrases; track phrase) {
+                              <button
+                                type="button"
+                                class="rounded-full border px-2.5 py-0.5 text-[11px] font-medium transition-colors"
+                                [class.border-teal-500]="operatorNotes.trim() === phrase"
+                                [class.bg-teal-50]="operatorNotes.trim() === phrase"
+                                [class.text-teal-800]="operatorNotes.trim() === phrase"
+                                [class.dark:bg-teal-950]="operatorNotes.trim() === phrase"
+                                [class.dark:text-teal-100]="operatorNotes.trim() === phrase"
+                                [class.border-gray-300]="operatorNotes.trim() !== phrase"
+                                [class.bg-white]="operatorNotes.trim() !== phrase"
+                                [class.text-gray-700]="operatorNotes.trim() !== phrase"
+                                [class.dark:border-gray-600]="operatorNotes.trim() !== phrase"
+                                [class.dark:bg-gray-800]="operatorNotes.trim() !== phrase"
+                                [class.dark:text-gray-200]="operatorNotes.trim() !== phrase"
+                                (click)="applyNoteSuggestion(phrase)">
+                                {{ phrase }}
+                              </button>
+                            }
+                          </div>
+                        }
+                        <textarea
+                          [(ngModel)]="operatorNotes"
+                          rows="2"
+                          maxlength="2000"
+                          placeholder="Observaciones…"
+                        class="vc-field w-full resize-y"></textarea>
+                      </div>
+                      <div>
+                        <label class="mb-1 block text-xs font-medium text-gray-700 dark:text-gray-300">
+                          Fotos (opcional, máx. {{ maxDetailPhotos }})
+                        </label>
+                        @if (detailPhotos.length) {
+                          <div class="mt-2 grid grid-cols-2 gap-2 sm:grid-cols-3">
+                            @for (ph of detailPhotos; track ph; let i = $index) {
+                              <div
+                                class="relative overflow-hidden rounded-lg border border-gray-200 dark:border-gray-600">
+                                <img [src]="ph.preview" [alt]="'Foto ' + (i + 1)" class="h-28 w-full object-cover" />
+                                <button
+                                  type="button"
+                                  class="absolute right-1 top-1 rounded-full bg-black/60 p-1 text-white hover:bg-black/80"
+                                  [disabled]="compressingDetailPhotos || savingDetails"
+                                  (click)="removeDetailPhoto(i)"
+                                  title="Quitar foto"
+                                  aria-label="Quitar foto">
+                                  <ng-icon name="lucideX" class="!h-4 !w-4 !text-base" />
+                                </button>
+                                <span class="absolute bottom-1 left-1 rounded bg-black/50 px-1.5 py-0.5 text-[10px] text-white">
+                                  {{ i + 1 }}/{{ detailPhotos.length }}
+                                </span>
+                              </div>
+                            }
+                          </div>
+                        }
+                        @if (canAddDetailPhoto) {
+                          <app-photo-source-picker
+                            [compact]="true"
+                            [showGallery]="true"
+                            [zoneTitle]="detailPhotos.length ? 'Añadir otra foto' : 'Añadir foto'"
+                            [cameraLabel]="detailPhotos.length ? 'Tomar otra' : 'Tomar foto'"
+                            [galleryLabel]="detailPhotos.length ? 'Subir otra' : 'Subir foto'"
+                            [compressing]="compressingDetailPhotos"
+                            [disabled]="savingDetails"
+                            (fileSelected)="onDetailPhotoSelected($event)"
+                            />
+                        }
+                        @if (detailPhotos.length >= maxDetailPhotos) {
+                          <p class="mt-1 text-xs text-gray-500 dark:text-gray-400">
+                            Límite de {{ maxDetailPhotos }} fotos alcanzado.
+                          </p>
+                        }
+                      </div>
+                      <div class="flex justify-center pt-1">
+                        <button
+                          type="button"
+                          (click)="saveAccessDetails()"
+                          [disabled]="savingDetails || compressingDetailPhotos"
+                          class="access-details__btn-save inline-flex items-center justify-center gap-1 rounded-lg px-5 py-2.5 text-sm font-medium disabled:cursor-not-allowed disabled:opacity-50">
+                          {{ savingDetails ? 'Guardando…' : 'Guardar detalles' }}
+                        </button>
+                      </div>
+                      @if (canAddIncident && lastIncidentContext) {
+                        <div class="border-t border-gray-100 pt-2 dark:border-gray-700">
+                          <button
+                            type="button"
+                            (click)="openIncidentDialog()"
+                            class="access-details__escalate inline-flex items-center gap-1 text-xs font-medium text-amber-800 hover:underline dark:text-amber-200">
+                            <ng-icon name="lucideAlertTriangle" class="!h-4 !w-4" />
+                            Reportar problema
+                          </button>
+                        </div>
+                      }
+                    </div>
+                  }
+                  @if (!detailsPanelOpen && canAddIncident && lastIncidentContext && showEscalateWhenCollapsed) {
+                    <div
+                      class="border-t border-gray-100 px-4 py-2 dark:border-gray-700">
+                      <button
+                        type="button"
+                        (click)="openIncidentDialog()"
+                        class="access-details__escalate inline-flex items-center gap-1 text-xs font-medium text-amber-800 hover:underline dark:text-amber-200">
+                        <ng-icon name="lucideAlertTriangle" class="!h-4 !w-4" />
+                        Reportar problema
+                      </button>
+                    </div>
+                  }
+                </div>
+              }
+    
+              @if (pendingHouseSelection && pendingAssignments.length) {
+                <div
+                  class="mt-4 rounded-lg border border-amber-300 bg-amber-50 p-4 dark:border-amber-800 dark:bg-amber-950/40">
+                  <p class="mb-3 text-sm font-medium text-amber-900 dark:text-amber-100">
+                    Varias casas autorizadas. Seleccione destino:
+                  </p>
+                  <div class="flex flex-col gap-2">
+                    @for (a of pendingAssignments; track a) {
+                      <button
+                        type="button"
+                        (click)="confirmAssignmentSelection(a)"
+                        class="rounded-lg border border-gray-300 bg-white px-3 py-2 text-left text-sm hover:bg-teal-50 dark:border-gray-600 dark:bg-gray-800 dark:hover:bg-gray-700">
+                        <span class="font-medium">{{ a.house_label || ('Casa #' + a.house_id) }}</span>
+                        @if (a.valid_until) {
+                          <span class="block text-xs text-gray-500 dark:text-gray-400">
+                            Vigente hasta {{ a.valid_until }}
+                          </span>
+                        }
+                      </button>
+                    }
+                  </div>
+                </div>
+              }
+    
+              @if (errorMessage) {
+                <div
+                  class="mt-4 flex items-start gap-2 rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-800 dark:border-red-900 dark:bg-red-950/40 dark:text-red-200">
+                  <ng-icon name="lucideCircleAlert" class="shrink-0 text-red-600" />
+                  <span>{{ errorMessage }}</span>
+                </div>
+              }
             </div>
+          </div>
+    
+          @if (showRecentHistoryPanel) {
             <div
-              *ngIf="!detailsPanelOpen && canAddIncident && lastIncidentContext && showEscalateWhenCollapsed"
-              class="border-t border-gray-100 px-4 py-2 dark:border-gray-700">
-              <button
-                type="button"
-                (click)="openIncidentDialog()"
-                class="access-details__escalate inline-flex items-center gap-1 text-xs font-medium text-amber-800 hover:underline dark:text-amber-200">
-                <mat-icon class="!h-4 !w-4">report_problem</mat-icon>
-                Reportar problema
-                </button>
+              class="recent-history mt-4 overflow-hidden rounded-xl border-2 border-dashed border-gray-200 bg-white shadow-lg dark:border-gray-600 dark:bg-gray-800">
+              <div class="flex flex-wrap items-center justify-between gap-2 border-b border-gray-200 px-4 py-3 dark:border-gray-700">
+                <div>
+                  <h3 class="m-0 text-sm font-semibold text-gray-900 dark:text-white">Últimos accesos de hoy</h3>
+                  <p class="m-0 mt-0.5 text-xs text-gray-500 dark:text-gray-400">
+                    {{ selectedAccessPointName }} · hasta {{ recentHistoryLimit }} registros
+                  </p>
+                </div>
+                <a
+                  routerLink="/history"
+                  class="recent-history__full-link inline-flex items-center gap-1 text-xs font-medium text-teal-700 hover:underline dark:text-teal-300">
+                  Historial completo
+                  <ng-icon name="lucideExternalLink" />
+                </a>
               </div>
-          </div>
-
-          <div
-            *ngIf="pendingHouseSelection && pendingAssignments.length"
-            class="mt-4 rounded-lg border border-amber-300 bg-amber-50 p-4 dark:border-amber-800 dark:bg-amber-950/40">
-            <p class="mb-3 text-sm font-medium text-amber-900 dark:text-amber-100">
-              Varias casas autorizadas. Seleccione destino:
-            </p>
-            <div class="flex flex-col gap-2">
-              <button
-                type="button"
-                *ngFor="let a of pendingAssignments"
-                (click)="confirmAssignmentSelection(a)"
-                class="rounded-lg border border-gray-300 bg-white px-3 py-2 text-left text-sm hover:bg-teal-50 dark:border-gray-600 dark:bg-gray-800 dark:hover:bg-gray-700">
-                <span class="font-medium">{{ a.house_label || ('Casa #' + a.house_id) }}</span>
-                <span class="block text-xs text-gray-500 dark:text-gray-400" *ngIf="a.valid_until">
-                  Vigente hasta {{ a.valid_until }}
-                </span>
-              </button>
+              <div class="p-3">
+                @if (loadingRecentHistory) {
+                  <div class="py-4 text-center text-xs text-gray-500">Cargando…</div>
+                }
+                @if (!loadingRecentHistory && !recentHistoryRows.length) {
+                  <p class="py-3 text-center text-xs text-gray-500 dark:text-gray-400">
+                    Sin registros hoy en este punto.
+                  </p>
+                }
+                @if (!loadingRecentHistory && recentHistoryRows.length) {
+                  <ul class="recent-history__list m-0 list-none p-0">
+                    @for (row of recentHistoryRows; track trackRecentRow($index, row)) {
+                      <li
+                        class="recent-history__item"
+                        [class.recent-history__item--current]="isCurrentRecentRow(row)">
+                        <div class="recent-history__main">
+                          <span class="recent-history__time">{{ recentRowTime(row) }}</span>
+                          <span class="recent-history__name">{{ recentRowLabel(row) }}</span>
+                          <span class="recent-history__meta">{{ recentRowMeta(row) }}</span>
+                          @if (recentRowDecision(row); as dec) {
+                            <span class="recent-history__decision">{{ dec }}</span>
+                          }
+                        </div>
+                        <div class="recent-history__actions">
+                          @if (canViewIncidents && recentRowIncidentCount(row) > 0) {
+                            <span
+                              class="recent-history__inc-badge"
+                              [title]="recentRowIncidentCount(row) + ' incidencia(s)'">
+                              <ng-icon name="lucideAlertTriangle" />
+                              {{ recentRowIncidentCount(row) }}
+                            </span>
+                          }
+                          <button
+                            type="button"
+                            class="recent-history__detail-btn"
+                            [class.recent-history__detail-btn--saved]="hasAccessLogDetails(row)"
+                            [title]="hasAccessLogDetails(row) ? 'Editar nota, decisión o fotos de garita' : 'Agregar nota, decisión o fotos de garita'"
+                            (click)="openAccessDetailsDialogForRow(row)">
+                            <ng-icon [name]="hasAccessLogDetails(row) ? 'lucideCircleCheck' : 'lucideFilePen'" class="!h-4 !w-4" />
+                            {{ accessDetailsActionLabel(row) }}
+                          </button>
+                        </div>
+                      </li>
+                    }
+                  </ul>
+                }
+              </div>
             </div>
-          </div>
-
-          <div
-            *ngIf="errorMessage"
-            class="mt-4 flex items-start gap-2 rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-800 dark:border-red-900 dark:bg-red-950/40 dark:text-red-200">
-            <mat-icon class="shrink-0 text-red-600">error</mat-icon>
-            <span>{{ errorMessage }}</span>
-          </div>
+          }
         </div>
-      </div>
-
-      <div
-        *ngIf="showRecentHistoryPanel"
-        class="recent-history mt-4 overflow-hidden rounded-xl border-2 border-dashed border-gray-200 bg-white shadow-lg dark:border-gray-600 dark:bg-gray-800">
-        <div class="flex flex-wrap items-center justify-between gap-2 border-b border-gray-200 px-4 py-3 dark:border-gray-700">
-          <div>
-            <h3 class="m-0 text-sm font-semibold text-gray-900 dark:text-white">Últimos accesos de hoy</h3>
-            <p class="m-0 mt-0.5 text-xs text-gray-500 dark:text-gray-400">
-              {{ selectedAccessPointName }} · hasta {{ recentHistoryLimit }} registros
-            </p>
-          </div>
-          <a
-            routerLink="/history"
-            class="recent-history__full-link inline-flex items-center gap-1 text-xs font-medium text-teal-700 hover:underline dark:text-teal-300">
-            Historial completo
-            <mat-icon>open_in_new</mat-icon>
-          </a>
-        </div>
-        <div class="p-3">
-          <div *ngIf="loadingRecentHistory" class="py-4 text-center text-xs text-gray-500">Cargando…</div>
-          <p *ngIf="!loadingRecentHistory && !recentHistoryRows.length" class="py-3 text-center text-xs text-gray-500 dark:text-gray-400">
-            Sin registros hoy en este punto.
-          </p>
-          <ul *ngIf="!loadingRecentHistory && recentHistoryRows.length" class="recent-history__list m-0 list-none p-0">
-            <li
-              *ngFor="let row of recentHistoryRows; trackBy: trackRecentRow"
-              class="recent-history__item"
-              [class.recent-history__item--current]="isCurrentRecentRow(row)">
-              <div class="recent-history__main">
-                <span class="recent-history__time">{{ recentRowTime(row) }}</span>
-                <span class="recent-history__name">{{ recentRowLabel(row) }}</span>
-                <span class="recent-history__meta">{{ recentRowMeta(row) }}</span>
-                <span *ngIf="recentRowDecision(row) as dec" class="recent-history__decision">{{ dec }}</span>
-              </div>
-              <div class="recent-history__actions">
-                <span
-                  *ngIf="canViewIncidents && recentRowIncidentCount(row) > 0"
-                  class="recent-history__inc-badge"
-                  [title]="recentRowIncidentCount(row) + ' incidencia(s)'">
-                  <mat-icon>report_problem</mat-icon>
-                  {{ recentRowIncidentCount(row) }}
-                </span>
-                <button
-                  type="button"
-                  class="recent-history__detail-btn"
-                  [class.recent-history__detail-btn--saved]="hasAccessLogDetails(row)"
-                  [title]="hasAccessLogDetails(row) ? 'Editar nota, decisión o fotos de garita' : 'Agregar nota, decisión o fotos de garita'"
-                  (click)="openAccessDetailsDialogForRow(row)">
-                  <mat-icon class="!h-4 !w-4">{{ hasAccessLogDetails(row) ? 'check_circle' : 'edit_note' }}</mat-icon>
-                  {{ accessDetailsActionLabel(row) }}
-                </button>
-              </div>
-            </li>
-          </ul>
-        </div>
-      </div>
-    </div>
-  `,
-  styles: [
-    `
+      @if (incidentFormOpen && incidentFormData) {
+        <app-incident-form-dialog
+          [data]="incidentFormData"
+          (closed)="closeIncidentForm()"
+          (saved)="onIncidentFormSaved()" />
+      }
+      @if (accessDetailsOpen && accessDetailsData) {
+        <app-access-details-dialog
+          [data]="accessDetailsData"
+          (closed)="closeAccessDetailsDialog()"
+          (saved)="onAccessDetailsSaved()" />
+      }
+    `,
+    styles: [
+        `
       .scanner-viewport {
         position: relative;
         width: 100%;
@@ -853,13 +931,13 @@ import {
         color: #92400e;
         line-height: 1;
       }
-      .recent-history__inc-badge mat-icon {
+      .recent-history__inc-badge ng-icon {
         width: 0.75rem !important;
         height: 0.75rem !important;
         font-size: 0.75rem !important;
         line-height: 0.75rem !important;
       }
-      .recent-history__full-link mat-icon {
+      .recent-history__full-link ng-icon {
         width: 0.875rem !important;
         height: 0.875rem !important;
         font-size: 0.875rem !important;
@@ -1067,7 +1145,7 @@ import {
         50% { box-shadow: 0 0 0 3px rgba(239, 68, 68, 0.35); border-color: #ef4444; }
       }
     `,
-  ],
+    ]
 })
 export class QrScannerComponent implements OnInit, AfterViewInit, OnDestroy {
   readonly hasAccessLogDetails = hasAccessLogDetails;
@@ -1137,6 +1215,10 @@ export class QrScannerComponent implements OnInit, AfterViewInit, OnDestroy {
 
   incidentLogReady = false;
   lastIncidentContext: IncidentScanContext | null = null;
+  incidentFormOpen = false;
+  incidentFormData: IncidentFormDialogData | null = null;
+  accessDetailsOpen = false;
+  accessDetailsData: AccessDetailsDialogData | null = null;
   readonly cameraScannerEnabled = CAMERA_SCANNER_ENABLED;
   readonly recentHistoryLimit = RECENT_HISTORY_LIMIT;
 
@@ -1177,22 +1259,21 @@ export class QrScannerComponent implements OnInit, AfterViewInit, OnDestroy {
     private api: ApiService,
     private qrAccess: QrAccessService,
     private accessLogService: AccessLogService,
-    private navPerm: NavPermissionService,
-    private dialog: MatDialog
+    private navPerm: NavPermissionService
   ) {}
 
   get resultIcon(): string {
     switch (this.resultTone) {
       case 'ok':
-        return 'check_circle';
+        return 'lucideCircleCheck';
       case 'deny':
-        return 'block';
+        return 'lucideBan';
       case 'warn':
-        return 'warning';
+        return 'lucideTriangleAlert';
       case 'error':
-        return 'error';
+        return 'lucideCircleAlert';
       default:
-        return 'info';
+        return 'lucideInfo';
     }
   }
 
@@ -1895,54 +1976,51 @@ export class QrScannerComponent implements OnInit, AfterViewInit, OnDestroy {
       return;
     }
     const movementRaw = String(row['movement_type'] ?? 'INGRESO').toUpperCase();
-    this.dialog
-      .open(AccessDetailsDialogComponent, {
-        width: 'min(480px, 96vw)',
-        panelClass: ACCESS_DETAILS_DIALOG_PANEL_CLASS,
-        disableClose: true,
-        data: {
-          logRef,
-          scanStatus: parseAccessLogScanStatus(row),
-          accessPointId,
-          movementMode: movementRaw === 'EGRESO' ? 'EGRESO' : 'INGRESO',
-          incidentContext: buildScanContextFromHistoryRow(row),
-          canReportIncident: this.canAddIncident,
-          initialNotes: String(row['operator_notes'] ?? '').trim() || null,
-          initialDecision: (String(row['operator_decision'] ?? '').trim() as OperatorDecision) || '',
-          initialHouseId: Number(row['house_id'] ?? 0) > 0 ? Number(row['house_id']) : null,
-          effectiveEntryAt: String(row['effective_entry_at'] ?? '').trim() || null,
-          rowLabel: this.recentRowLabel(row),
-        },
-      })
-      .afterClosed()
-      .subscribe((saved) => {
-        if (saved) {
-          this.refreshRecentHistory();
-        }
-      });
+    this.accessDetailsData = {
+      logRef,
+      scanStatus: parseAccessLogScanStatus(row),
+      accessPointId,
+      movementMode: movementRaw === 'EGRESO' ? 'EGRESO' : 'INGRESO',
+      incidentContext: buildScanContextFromHistoryRow(row),
+      canReportIncident: this.canAddIncident,
+      initialNotes: String(row['operator_notes'] ?? '').trim() || null,
+      initialDecision: (String(row['operator_decision'] ?? '').trim() as OperatorDecision) || '',
+      initialHouseId: Number(row['house_id'] ?? 0) > 0 ? Number(row['house_id']) : null,
+      effectiveEntryAt: String(row['effective_entry_at'] ?? '').trim() || null,
+      rowLabel: this.recentRowLabel(row),
+    };
+    this.accessDetailsOpen = true;
+  }
+
+  closeAccessDetailsDialog(): void {
+    this.accessDetailsOpen = false;
+    this.accessDetailsData = null;
+  }
+
+  onAccessDetailsSaved(): void {
+    this.closeAccessDetailsDialog();
+    this.refreshRecentHistory();
+  }
+
+  closeIncidentForm(): void {
+    this.incidentFormOpen = false;
+    this.incidentFormData = null;
+    this.focusManualInput();
+  }
+
+  onIncidentFormSaved(): void {
+    this.closeIncidentForm();
+    this.refreshRecentHistory();
   }
 
   private openIncidentDialogForContext(scanContext: IncidentScanContext, accessPointId: number): void {
-    const data: IncidentFormDialogData = {
+    this.incidentFormData = {
       mode: 'scan',
       accessPointId,
       lockAccessPoint: true,
       scanContext,
     };
-    this.dialog
-      .open(IncidentFormDialogComponent, {
-        width: 'min(480px, 96vw)',
-        panelClass: INCIDENT_DIALOG_PANEL_CLASS,
-        disableClose: true,
-        data,
-      })
-      .afterClosed()
-      .subscribe((saved) => {
-        this.focusManualInput();
-        if (saved) {
-          this.refreshRecentHistory();
-        }
-      });
+    this.incidentFormOpen = true;
   }
 
   trackRecentRow(_index: number, row: ScannerRecentRow): number {

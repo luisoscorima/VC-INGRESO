@@ -1,468 +1,291 @@
-<div class="vc-page">
-  <div class="vc-page-inner vc-card bg-white dark:bg-gray-800/90 p-4 sm:p-6">
-    <h2 class="text-xl font-semibold text-gray-900 dark:text-white mb-1">Puntos de acceso</h2>
-    <p class="text-sm text-gray-600 dark:text-gray-400 mb-4">
-      Tipos: entrada, área común o área limitada. Marque si controla aforo, si admite reservas, el modo de reserva (día completo o franja) y si es usable en el escáner.
-      Máx. simultáneas: 0 = sin tope de solapes; 1 = exclusivo. No se eliminan registros desde esta pantalla.
-    </p>
-
-    <div class="mb-2 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
-      <button type="button" (click)="newPoint()" class="vc-btn-primary me-2 py-1.5 px-5">
-        Nuevo
-      </button>
-      <span class="text-sm font-medium text-gray-700 dark:text-gray-300">Total: {{ accessPoints.length }}</span>
-    </div>
-
-    <div class="mb-4">
-      <input
-        [(ngModel)]="searchTerm"
-        (ngModelChange)="currentPage = 1"
-        type="text"
-        placeholder="Buscar por nombre, tipo o ubicación..."
-        class="vc-input-search"
-      />
-    </div>
-
-    <div class="vc-table-wrap">
-      <table class="vc-table text-gray-600 dark:text-gray-300">
-        <thead>
-          <tr class="vc-thead-row">
-            <th scope="col" class="vc-th">Nombre</th>
-            <th scope="col" class="vc-th">Tipo</th>
-            <th scope="col" class="vc-th">Ubicación</th>
-            <th scope="col" class="vc-th">Reserva</th>
-            <th scope="col" class="vc-th">Modo</th>
-            <th scope="col" class="vc-th">Solapes</th>
-            <th scope="col" class="vc-th">Horario</th>
-            <th scope="col" class="vc-th">Escáner</th>
-            <th scope="col" class="vc-th">Estado</th>
-            <th scope="col" class="vc-th">Aforo</th>
-            <th scope="col" class="vc-th">Aforo máx.</th>
-            <th scope="col" class="vc-th">Ocupación</th>
-            <th scope="col" class="vc-th text-right">
-              Acciones
-              <span class="sr-only">Editar</span>
-            </th>
-          </tr>
-        </thead>
-        <tbody>
-          <tr *ngFor="let p of paginatedPoints" class="vc-tbody-row bg-white dark:bg-gray-900/40">
-            <th scope="row" class="vc-td font-medium">{{ p.name }}</th>
-            <td class="vc-td">{{ typeLabel(p.type) }}</td>
-            <td class="vc-td">{{ p.location || '—' }}</td>
-            <td class="vc-td">{{ siNo(p.permite_reserva) }}</td>
-            <td class="vc-td">{{ modoReservaCell(p) }}</td>
-            <td class="vc-td">{{ maxSimCell(p) }}</td>
-            <td class="vc-td">{{ horarioCell(p) }}</td>
-            <td class="vc-td">{{ siNo(p.permite_registro) }}</td>
-            <td class="vc-td">{{ isActiveLabel(p.is_active) }}</td>
-            <td class="vc-td">{{ siNo(p.controla_aforo) }}</td>
-            <td class="vc-td">{{ p.max_capacity ?? '—' }}</td>
-            <td class="vc-td">{{ p.current_capacity ?? '—' }}</td>
-            <td class="vc-td text-right">
-              <button type="button" (click)="editPoint(p)" class="vc-action-btn vc-action-btn--edit" title="Editar" aria-label="Editar">
-                <svg fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
-                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" />
-                </svg>
-              </button>
-            </td>
-          </tr>
-        </tbody>
-      </table>
-    </div>
-
-    <div class="vc-pagination">
-      <div class="vc-pagination-meta">
-        <span>Filas por pagina</span>
-        <select
-          [(ngModel)]="pageSize"
-          (ngModelChange)="onPageSizeChange()"
-          class="px-2 py-1 border border-gray-300 rounded dark:bg-gray-600 dark:border-gray-500 dark:text-white"
-        >
-          <option *ngFor="let size of pageSizeOptions" [ngValue]="size">{{ size }}</option>
-        </select>
-        <span>Mostrando {{ filteredPoints.length }} resultados</span>
-      </div>
-      <div class="vc-pagination-nav">
-        <button type="button" (click)="previousPage()" [disabled]="currentPage === 1" class="vc-btn-outline">
-          Anterior
-        </button>
-        <span>Pagina {{ currentPage }} de {{ totalPages }}</span>
-        <button type="button" (click)="nextPage()" [disabled]="currentPage >= totalPages" class="vc-btn-outline">
-          Siguiente
-        </button>
-      </div>
-    </div>
+<app-page-shell
+  title="Puntos de acceso"
+  subtitle="Tipos: entrada, área común o área limitada. Marque si controla aforo, si admite reservas, el modo de reserva (día completo o franja) y si es usable en el escáner. Máx. simultáneas: 0 = sin tope de solapes; 1 = exclusivo. No se eliminan registros desde esta pantalla."
+>
+  <div pageActions class="flex flex-wrap gap-2">
+    <button hlmBtn type="button" class="h-11" (click)="newPoint()">
+      <ng-icon name="lucidePlus" size="1.1rem" class="mr-1.5" />
+      Nuevo
+    </button>
   </div>
-</div>
 
-<button
-  id="access-points-new-button"
-  data-modal-target="access-points-new-modal"
-  data-modal-toggle="access-points-new-modal"
-  class="hidden"
-  type="button"
-  aria-hidden="true"
->
-  Toggle new
-</button>
+  <app-data-table
+    [table]="table"
+    [globalFilter]="searchTerm()"
+    (globalFilterChange)="onSearchChange($event)"
+    searchPlaceholder="Buscar por nombre, tipo o ubicación…"
+    emptyMessage="No hay puntos de acceso"
+  >
+    <ng-template tableActions>
+      <span class="text-sm text-muted-foreground tabular-nums">Total: {{ accessPoints().length }}</span>
+    </ng-template>
+  </app-data-table>
+</app-page-shell>
 
-<div
-  id="access-points-new-modal"
-  data-modal-backdrop="static"
-  tabindex="-1"
-  aria-hidden="true"
-  class="hidden overflow-y-auto overflow-x-hidden fixed top-0 right-0 left-0 z-50 justify-center items-center w-full md:inset-0 h-[calc(100%-1rem)] max-h-full"
->
-  <div class="vc-modal-panel">
-    <div class="relative min-w-0 bg-white rounded-lg shadow dark:bg-gray-700">
-      <div class="flex items-center justify-between p-4 md:p-5 border-b rounded-t dark:border-gray-600">
-        <h3 class="text-xl font-semibold text-gray-900 dark:text-white">Nuevo punto de acceso</h3>
-        <button
-          type="button"
-          class="text-gray-400 bg-transparent hover:bg-gray-200 rounded-lg text-sm w-8 h-8 inline-flex justify-center items-center dark:hover:bg-gray-600"
-          data-modal-hide="access-points-new-modal"
-        >
-          <svg class="w-3 h-3" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 14 14">
-            <path
-              stroke="currentColor"
-              stroke-linecap="round"
-              stroke-linejoin="round"
-              stroke-width="2"
-              d="m1 1 6 6m0 0 6 6M7 7l6-6M7 7l-6 6"
-            />
-          </svg>
-          <span class="sr-only">Cerrar</span>
+@if (showNewAccessPointModal()) {
+  <div
+    class="fixed inset-0 z-50 flex items-end justify-center bg-black/50 p-0 sm:items-center sm:p-4"
+    (click)="closeAccessPointModals()"
+  >
+    <div
+      hlmCard
+      class="max-h-[92dvh] w-full overflow-y-auto rounded-b-none sm:max-w-lg sm:rounded-xl"
+      (click)="$event.stopPropagation()"
+    >
+      <header hlmCardHeader class="flex flex-row items-center justify-between">
+        <h3 hlmCardTitle>Nuevo punto de acceso</h3>
+        <button type="button" hlmBtn variant="ghost" size="icon" class="h-11 w-11" (click)="closeAccessPointModals()" aria-label="Cerrar">
+          <ng-icon name="lucideX" size="1.1rem" />
         </button>
-      </div>
-      <div class="p-4 md:p-5 space-y-4">
+      </header>
+      <div hlmCardContent class="space-y-4">
         <div>
-          <label for="ap-new-name" class="block mb-2 text-sm font-medium text-gray-900 dark:text-white">Nombre *</label>
-          <input
-            id="ap-new-name"
-            [(ngModel)]="pointToAdd.name"
-            type="text"
-            class="vc-field w-full"
-            placeholder="Ej. Garita principal"
-          />
+          <label hlmLabel for="ap-new-name">Nombre *</label>
+          <input hlmInput id="ap-new-name" [(ngModel)]="pointToAdd.name" type="text" class="mt-1 h-11 w-full" placeholder="Ej. Garita principal" />
         </div>
         <div>
-          <label for="ap-new-type" class="block mb-2 text-sm font-medium text-gray-900 dark:text-white">Tipo</label>
-          <select
-            id="ap-new-type"
-            [(ngModel)]="pointToAdd.type"
-            class="vc-field w-full"
-          >
-            <option *ngFor="let t of types" [ngValue]="t">{{ t }}</option>
+          <label hlmLabel for="ap-new-type">Tipo</label>
+          <select hlmInput class="mt-1 h-11 w-full" id="ap-new-type" [(ngModel)]="pointToAdd.type">
+            @for (t of types; track t) {
+              <option [ngValue]="t">{{ typeLabel(t) }}</option>
+            }
           </select>
         </div>
         <div>
-          <label for="ap-new-loc" class="block mb-2 text-sm font-medium text-gray-900 dark:text-white">Ubicación</label>
-          <input
-            id="ap-new-loc"
-            [(ngModel)]="pointToAdd.location"
-            type="text"
-            class="bg-gray-50 border border-gray-300 text-gray-900 text-sm rounded-lg block w-full p-2.5 dark:bg-gray-600 dark:border-gray-500 dark:text-white"
-            placeholder="Opcional"
-          />
+          <label hlmLabel for="ap-new-loc">Ubicación</label>
+          <input hlmInput class="mt-1 h-11 w-full" id="ap-new-loc" [(ngModel)]="pointToAdd.location" type="text" placeholder="Opcional" />
         </div>
-        <div class="flex items-center gap-2">
+        <label class="inline-flex min-h-11 items-center gap-3">
           <input
             id="ap-new-controla"
             type="checkbox"
+            class="sr-only peer"
             name="apNewControla"
             [ngModel]="pointToAdd.controla_aforo === 1 || pointToAdd.controla_aforo === true"
             (ngModelChange)="onControlaAforoChangeAdd($event)"
-            class="rounded border-gray-300"
           />
-          <label for="ap-new-controla" class="text-sm text-gray-900 dark:text-white">Controla aforo (personas dentro)</label>
-        </div>
-        <div class="flex items-center gap-2">
+          <div class="relative h-6 w-11 rounded-full bg-muted peer-checked:bg-primary after:absolute after:start-[2px] after:top-[2px] after:h-5 after:w-5 after:rounded-full after:border after:bg-background after:transition-all peer-checked:after:translate-x-full"></div>
+          <span class="text-sm font-medium">Controla aforo (personas dentro)</span>
+        </label>
+        <label class="inline-flex min-h-11 items-center gap-3">
           <input
             id="ap-new-reserva"
             type="checkbox"
+            class="sr-only peer"
             name="apNewReserva"
             [ngModel]="pointToAdd.permite_reserva === 1 || pointToAdd.permite_reserva === true"
             (ngModelChange)="pointToAdd.permite_reserva = $event ? 1 : 0"
-            class="rounded border-gray-300"
           />
-          <label for="ap-new-reserva" class="text-sm text-gray-900 dark:text-white">Permite reservas</label>
-        </div>
-        <div *ngIf="pointToAdd.permite_reserva === 1 || pointToAdd.permite_reserva === true" class="space-y-3 pl-1 border-l-2 border-teal-500/40">
-          <div>
-            <label for="ap-new-modo" class="block mb-2 text-sm font-medium text-gray-900 dark:text-white">Modo de reserva</label>
-            <select
-              id="ap-new-modo"
-              [ngModel]="pointToAdd.modo_reserva"
-              (ngModelChange)="onModoReservaChangeAdd($event)"
-              class="vc-field w-full"
-            >
-              <option *ngFor="let m of modosReserva" [ngValue]="m.value">{{ m.label }}</option>
-            </select>
-          </div>
-          <div>
-            <label for="ap-new-maxsim" class="block mb-2 text-sm font-medium text-gray-900 dark:text-white">Máx. reservas simultáneas</label>
-            <input
-              id="ap-new-maxsim"
-              [(ngModel)]="pointToAdd.max_reservas_simultaneas"
-              type="number"
-              min="0"
-              class="bg-gray-50 border border-gray-300 text-gray-900 text-sm rounded-lg block w-full p-2.5 dark:bg-gray-600 dark:border-gray-500 dark:text-white"
-            />
-            <p class="mt-1 text-xs text-gray-500 dark:text-gray-400">0 = sin tope (p. ej. piscina). 1 = exclusivo (p. ej. grass / casa club).</p>
-          </div>
-          <div *ngIf="isFranja(pointToAdd)" class="grid grid-cols-2 gap-3">
+          <div class="relative h-6 w-11 rounded-full bg-muted peer-checked:bg-primary after:absolute after:start-[2px] after:top-[2px] after:h-5 after:w-5 after:rounded-full after:border after:bg-background after:transition-all peer-checked:after:translate-x-full"></div>
+          <span class="text-sm font-medium">Permite reservas</span>
+        </label>
+        @if (pointToAdd.permite_reserva === 1 || pointToAdd.permite_reserva === true) {
+          <div class="space-y-3 border-l-2 border-primary/40 pl-3">
             <div>
-              <label for="ap-new-apertura" class="block mb-2 text-sm font-medium text-gray-900 dark:text-white">Apertura</label>
-              <input id="ap-new-apertura" type="time" [(ngModel)]="pointToAdd.hora_apertura" class="vc-field w-full" />
+              <label hlmLabel for="ap-new-modo">Modo de reserva</label>
+              <select
+                hlmInput
+                class="mt-1 h-11 w-full"
+                id="ap-new-modo"
+                [ngModel]="pointToAdd.modo_reserva"
+                (ngModelChange)="onModoReservaChangeAdd($event)"
+              >
+                @for (m of modosReserva; track m.value) {
+                  <option [ngValue]="m.value">{{ m.label }}</option>
+                }
+              </select>
             </div>
             <div>
-              <label for="ap-new-cierre" class="block mb-2 text-sm font-medium text-gray-900 dark:text-white">Cierre</label>
-              <input id="ap-new-cierre" type="time" [(ngModel)]="pointToAdd.hora_cierre" class="vc-field w-full" />
+              <label hlmLabel for="ap-new-maxsim">Máx. reservas simultáneas</label>
+              <input hlmInput class="mt-1 h-11 w-full" id="ap-new-maxsim" [(ngModel)]="pointToAdd.max_reservas_simultaneas" type="number" min="0" />
+              <p class="mt-1 text-xs text-muted-foreground">0 = sin tope (p. ej. piscina). 1 = exclusivo (p. ej. grass / casa club).</p>
             </div>
+            @if (isFranja(pointToAdd)) {
+              <div class="grid grid-cols-2 gap-3">
+                <div>
+                  <label hlmLabel for="ap-new-apertura">Apertura</label>
+                  <input hlmInput id="ap-new-apertura" type="time" [(ngModel)]="pointToAdd.hora_apertura" class="mt-1 h-11 w-full" />
+                </div>
+                <div>
+                  <label hlmLabel for="ap-new-cierre">Cierre</label>
+                  <input hlmInput id="ap-new-cierre" type="time" [(ngModel)]="pointToAdd.hora_cierre" class="mt-1 h-11 w-full" />
+                </div>
+              </div>
+            }
           </div>
-        </div>
-        <div class="flex items-center gap-2">
+        }
+        <label class="inline-flex min-h-11 items-center gap-3">
           <input
             id="ap-new-registro"
             type="checkbox"
+            class="sr-only peer"
             name="apNewRegistro"
             [ngModel]="pointToAdd.permite_registro === 1 || pointToAdd.permite_registro === true"
             (ngModelChange)="pointToAdd.permite_registro = $event ? 1 : 0"
-            class="rounded border-gray-300"
           />
-          <label for="ap-new-registro" class="text-sm text-gray-900 dark:text-white">Usable en escáner / registro de acceso</label>
-        </div>
-        <div *ngIf="pointToAdd.controla_aforo === 1 || pointToAdd.controla_aforo === true">
-          <label for="ap-new-max" class="block mb-2 text-sm font-medium text-gray-900 dark:text-white">Aforo máximo *</label>
-          <input
-            id="ap-new-max"
-            [(ngModel)]="pointToAdd.max_capacity"
-            type="number"
-            min="1"
-            class="bg-gray-50 border border-gray-300 text-gray-900 text-sm rounded-lg block w-full p-2.5 dark:bg-gray-600 dark:border-gray-500 dark:text-white"
-            placeholder="Ej. 50"
-          />
-        </div>
-        <div class="flex items-center gap-2">
+          <div class="relative h-6 w-11 rounded-full bg-muted peer-checked:bg-primary after:absolute after:start-[2px] after:top-[2px] after:h-5 after:w-5 after:rounded-full after:border after:bg-background after:transition-all peer-checked:after:translate-x-full"></div>
+          <span class="text-sm font-medium">Usable en escáner / registro de acceso</span>
+        </label>
+        @if (pointToAdd.controla_aforo === 1 || pointToAdd.controla_aforo === true) {
+          <div>
+            <label hlmLabel for="ap-new-max">Aforo máximo *</label>
+            <input hlmInput class="mt-1 h-11 w-full" id="ap-new-max" [(ngModel)]="pointToAdd.max_capacity" type="number" min="1" placeholder="Ej. 50" />
+          </div>
+        }
+        <label class="inline-flex min-h-11 items-center gap-3">
           <input
             id="ap-new-active"
             type="checkbox"
+            class="sr-only peer"
             name="apNewActive"
             [ngModel]="pointToAdd.is_active === 1 || pointToAdd.is_active === true"
             (ngModelChange)="pointToAdd.is_active = $event ? 1 : 0"
-            class="rounded border-gray-300"
           />
-          <label for="ap-new-active" class="text-sm text-gray-900 dark:text-white">Activo</label>
-        </div>
+          <div class="relative h-6 w-11 rounded-full bg-muted peer-checked:bg-primary after:absolute after:start-[2px] after:top-[2px] after:h-5 after:w-5 after:rounded-full after:border after:bg-background after:transition-all peer-checked:after:translate-x-full"></div>
+          <span class="text-sm font-medium">Activo</span>
+        </label>
       </div>
-      <div class="vc-modal-footer">
-        <button
-          (click)="saveNewPoint()"
-          data-modal-hide="access-points-new-modal"
-          type="button"
-          class="vc-btn-primary"
-        >
-          Guardar
-        </button>
-        <button
-          data-modal-hide="access-points-new-modal"
-          type="button"
-          class="vc-btn-cancel"
-        >
-          Cancelar
-        </button>
+      <div hlmCardFooter class="gap-2 pb-[max(1rem,env(safe-area-inset-bottom))] sm:pb-4">
+        <button hlmBtn variant="outline" class="h-11 flex-1" type="button" (click)="closeAccessPointModals()">Cancelar</button>
+        <button hlmBtn class="h-11 flex-1" type="button" (click)="saveNewPoint()">Guardar</button>
       </div>
     </div>
   </div>
-</div>
+}
 
-<button
-  id="access-points-edit-button"
-  data-modal-target="access-points-edit-modal"
-  data-modal-toggle="access-points-edit-modal"
-  class="hidden"
-  type="button"
-  aria-hidden="true"
->
-  Toggle edit
-</button>
-
-<div
-  id="access-points-edit-modal"
-  data-modal-backdrop="static"
-  tabindex="-1"
-  aria-hidden="true"
-  class="hidden overflow-y-auto overflow-x-hidden fixed top-0 right-0 left-0 z-50 justify-center items-center w-full md:inset-0 h-[calc(100%-1rem)] max-h-full"
->
-  <div class="vc-modal-panel">
-    <div class="relative min-w-0 bg-white rounded-lg shadow dark:bg-gray-700">
-      <div class="flex items-center justify-between p-4 md:p-5 border-b rounded-t dark:border-gray-600">
-        <h3 class="text-xl font-semibold text-gray-900 dark:text-white">Editar punto de acceso</h3>
-        <button
-          type="button"
-          class="text-gray-400 bg-transparent hover:bg-gray-200 rounded-lg text-sm w-8 h-8 inline-flex justify-center items-center dark:hover:bg-gray-600"
-          data-modal-hide="access-points-edit-modal"
-        >
-          <svg class="w-3 h-3" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 14 14">
-            <path
-              stroke="currentColor"
-              stroke-linecap="round"
-              stroke-linejoin="round"
-              stroke-width="2"
-              d="m1 1 6 6m0 0 6 6M7 7l6-6M7 7l-6 6"
-            />
-          </svg>
-          <span class="sr-only">Cerrar</span>
+@if (showEditAccessPointModal()) {
+  <div
+    class="fixed inset-0 z-50 flex items-end justify-center bg-black/50 p-0 sm:items-center sm:p-4"
+    (click)="closeAccessPointModals()"
+  >
+    <div
+      hlmCard
+      class="max-h-[92dvh] w-full overflow-y-auto rounded-b-none sm:max-w-lg sm:rounded-xl"
+      (click)="$event.stopPropagation()"
+    >
+      <header hlmCardHeader class="flex flex-row items-center justify-between">
+        <h3 hlmCardTitle>Editar punto de acceso</h3>
+        <button type="button" hlmBtn variant="ghost" size="icon" class="h-11 w-11" (click)="closeAccessPointModals()" aria-label="Cerrar">
+          <ng-icon name="lucideX" size="1.1rem" />
         </button>
-      </div>
-      <div class="p-4 md:p-5 space-y-4">
+      </header>
+      <div hlmCardContent class="space-y-4">
         <div>
-          <span class="block text-xs text-gray-500 dark:text-gray-400 mb-1">ID</span>
-          <span class="text-sm font-mono text-gray-800 dark:text-gray-200">{{ pointToEdit.id }}</span>
+          <span class="mb-1 block text-xs text-muted-foreground">ID</span>
+          <span class="font-mono text-sm">{{ pointToEdit.id }}</span>
         </div>
         <div>
-          <label for="ap-edit-name" class="block mb-2 text-sm font-medium text-gray-900 dark:text-white">Nombre *</label>
-          <input
-            id="ap-edit-name"
-            [(ngModel)]="pointToEdit.name"
-            type="text"
-            class="bg-gray-50 border border-gray-300 text-gray-900 text-sm rounded-lg block w-full p-2.5 dark:bg-gray-600 dark:border-gray-500 dark:text-white"
-          />
+          <label hlmLabel for="ap-edit-name">Nombre *</label>
+          <input hlmInput class="mt-1 h-11 w-full" id="ap-edit-name" [(ngModel)]="pointToEdit.name" type="text" />
         </div>
         <div>
-          <label for="ap-edit-type" class="block mb-2 text-sm font-medium text-gray-900 dark:text-white">Tipo</label>
-          <select
-            id="ap-edit-type"
-            [(ngModel)]="pointToEdit.type"
-            class="vc-field w-full"
-          >
-            <option *ngFor="let t of types" [ngValue]="t">{{ t }}</option>
+          <label hlmLabel for="ap-edit-type">Tipo</label>
+          <select hlmInput class="mt-1 h-11 w-full" id="ap-edit-type" [(ngModel)]="pointToEdit.type">
+            @for (t of types; track t) {
+              <option [ngValue]="t">{{ typeLabel(t) }}</option>
+            }
           </select>
         </div>
         <div>
-          <label for="ap-edit-loc" class="block mb-2 text-sm font-medium text-gray-900 dark:text-white">Ubicación</label>
-          <input
-            id="ap-edit-loc"
-            [(ngModel)]="pointToEdit.location"
-            type="text"
-            class="bg-gray-50 border border-gray-300 text-gray-900 text-sm rounded-lg block w-full p-2.5 dark:bg-gray-600 dark:border-gray-500 dark:text-white"
-          />
+          <label hlmLabel for="ap-edit-loc">Ubicación</label>
+          <input hlmInput class="mt-1 h-11 w-full" id="ap-edit-loc" [(ngModel)]="pointToEdit.location" type="text" />
         </div>
-        <div class="flex items-center gap-2">
+        <label class="inline-flex min-h-11 items-center gap-3">
           <input
             id="ap-edit-controla"
             type="checkbox"
+            class="sr-only peer"
             name="apEditControla"
             [ngModel]="pointToEdit.controla_aforo === 1 || pointToEdit.controla_aforo === true"
             (ngModelChange)="onControlaAforoChangeEdit($event)"
-            class="rounded border-gray-300"
           />
-          <label for="ap-edit-controla" class="text-sm text-gray-900 dark:text-white">Controla aforo (personas dentro)</label>
-        </div>
-        <div class="flex items-center gap-2">
+          <div class="relative h-6 w-11 rounded-full bg-muted peer-checked:bg-primary after:absolute after:start-[2px] after:top-[2px] after:h-5 after:w-5 after:rounded-full after:border after:bg-background after:transition-all peer-checked:after:translate-x-full"></div>
+          <span class="text-sm font-medium">Controla aforo (personas dentro)</span>
+        </label>
+        <label class="inline-flex min-h-11 items-center gap-3">
           <input
             id="ap-edit-reserva"
             type="checkbox"
+            class="sr-only peer"
             name="apEditReserva"
             [ngModel]="pointToEdit.permite_reserva === 1 || pointToEdit.permite_reserva === true"
             (ngModelChange)="pointToEdit.permite_reserva = $event ? 1 : 0"
-            class="rounded border-gray-300"
           />
-          <label for="ap-edit-reserva" class="text-sm text-gray-900 dark:text-white">Permite reservas</label>
-        </div>
-        <div *ngIf="pointToEdit.permite_reserva === 1 || pointToEdit.permite_reserva === true" class="space-y-3 pl-1 border-l-2 border-teal-500/40">
-          <div>
-            <label for="ap-edit-modo" class="block mb-2 text-sm font-medium text-gray-900 dark:text-white">Modo de reserva</label>
-            <select
-              id="ap-edit-modo"
-              [ngModel]="pointToEdit.modo_reserva"
-              (ngModelChange)="onModoReservaChangeEdit($event)"
-              class="vc-field w-full"
-            >
-              <option *ngFor="let m of modosReserva" [ngValue]="m.value">{{ m.label }}</option>
-            </select>
-          </div>
-          <div>
-            <label for="ap-edit-maxsim" class="block mb-2 text-sm font-medium text-gray-900 dark:text-white">Máx. reservas simultáneas</label>
-            <input
-              id="ap-edit-maxsim"
-              [(ngModel)]="pointToEdit.max_reservas_simultaneas"
-              type="number"
-              min="0"
-              class="bg-gray-50 border border-gray-300 text-gray-900 text-sm rounded-lg block w-full p-2.5 dark:bg-gray-600 dark:border-gray-500 dark:text-white"
-            />
-            <p class="mt-1 text-xs text-gray-500 dark:text-gray-400">0 = sin tope. 1 = exclusivo.</p>
-          </div>
-          <div *ngIf="isFranja(pointToEdit)" class="grid grid-cols-2 gap-3">
+          <div class="relative h-6 w-11 rounded-full bg-muted peer-checked:bg-primary after:absolute after:start-[2px] after:top-[2px] after:h-5 after:w-5 after:rounded-full after:border after:bg-background after:transition-all peer-checked:after:translate-x-full"></div>
+          <span class="text-sm font-medium">Permite reservas</span>
+        </label>
+        @if (pointToEdit.permite_reserva === 1 || pointToEdit.permite_reserva === true) {
+          <div class="space-y-3 border-l-2 border-primary/40 pl-3">
             <div>
-              <label for="ap-edit-apertura" class="block mb-2 text-sm font-medium text-gray-900 dark:text-white">Apertura</label>
-              <input id="ap-edit-apertura" type="time" [(ngModel)]="pointToEdit.hora_apertura" class="vc-field w-full" />
+              <label hlmLabel for="ap-edit-modo">Modo de reserva</label>
+              <select
+                hlmInput
+                class="mt-1 h-11 w-full"
+                id="ap-edit-modo"
+                [ngModel]="pointToEdit.modo_reserva"
+                (ngModelChange)="onModoReservaChangeEdit($event)"
+              >
+                @for (m of modosReserva; track m.value) {
+                  <option [ngValue]="m.value">{{ m.label }}</option>
+                }
+              </select>
             </div>
             <div>
-              <label for="ap-edit-cierre" class="block mb-2 text-sm font-medium text-gray-900 dark:text-white">Cierre</label>
-              <input id="ap-edit-cierre" type="time" [(ngModel)]="pointToEdit.hora_cierre" class="vc-field w-full" />
+              <label hlmLabel for="ap-edit-maxsim">Máx. reservas simultáneas</label>
+              <input hlmInput class="mt-1 h-11 w-full" id="ap-edit-maxsim" [(ngModel)]="pointToEdit.max_reservas_simultaneas" type="number" min="0" />
+              <p class="mt-1 text-xs text-muted-foreground">0 = sin tope. 1 = exclusivo.</p>
             </div>
+            @if (isFranja(pointToEdit)) {
+              <div class="grid grid-cols-2 gap-3">
+                <div>
+                  <label hlmLabel for="ap-edit-apertura">Apertura</label>
+                  <input hlmInput id="ap-edit-apertura" type="time" [(ngModel)]="pointToEdit.hora_apertura" class="mt-1 h-11 w-full" />
+                </div>
+                <div>
+                  <label hlmLabel for="ap-edit-cierre">Cierre</label>
+                  <input hlmInput id="ap-edit-cierre" type="time" [(ngModel)]="pointToEdit.hora_cierre" class="mt-1 h-11 w-full" />
+                </div>
+              </div>
+            }
           </div>
-        </div>
-        <div class="flex items-center gap-2">
+        }
+        <label class="inline-flex min-h-11 items-center gap-3">
           <input
             id="ap-edit-registro"
             type="checkbox"
+            class="sr-only peer"
             name="apEditRegistro"
             [ngModel]="pointToEdit.permite_registro === 1 || pointToEdit.permite_registro === true"
             (ngModelChange)="pointToEdit.permite_registro = $event ? 1 : 0"
-            class="rounded border-gray-300"
           />
-          <label for="ap-edit-registro" class="text-sm text-gray-900 dark:text-white">Usable en escáner / registro de acceso</label>
-        </div>
-        <div *ngIf="pointToEdit.controla_aforo === 1 || pointToEdit.controla_aforo === true">
-          <label for="ap-edit-max" class="block mb-2 text-sm font-medium text-gray-900 dark:text-white">Aforo máximo *</label>
-          <input
-            id="ap-edit-max"
-            [(ngModel)]="pointToEdit.max_capacity"
-            type="number"
-            min="1"
-            class="bg-gray-50 border border-gray-300 text-gray-900 text-sm rounded-lg block w-full p-2.5 dark:bg-gray-600 dark:border-gray-500 dark:text-white"
-          />
-          <label for="ap-edit-cur" class="block mt-3 mb-2 text-sm font-medium text-gray-900 dark:text-white">Ocupación actual</label>
-          <input
-            id="ap-edit-cur"
-            [(ngModel)]="pointToEdit.current_capacity"
-            type="number"
-            min="0"
-            class="bg-gray-50 border border-gray-300 text-gray-900 text-sm rounded-lg block w-full p-2.5 dark:bg-gray-600 dark:border-gray-500 dark:text-white"
-          />
-        </div>
-        <div class="flex items-center gap-2">
+          <div class="relative h-6 w-11 rounded-full bg-muted peer-checked:bg-primary after:absolute after:start-[2px] after:top-[2px] after:h-5 after:w-5 after:rounded-full after:border after:bg-background after:transition-all peer-checked:after:translate-x-full"></div>
+          <span class="text-sm font-medium">Usable en escáner / registro de acceso</span>
+        </label>
+        @if (pointToEdit.controla_aforo === 1 || pointToEdit.controla_aforo === true) {
+          <div>
+            <label hlmLabel for="ap-edit-max">Aforo máximo *</label>
+            <input hlmInput class="mt-1 h-11 w-full" id="ap-edit-max" [(ngModel)]="pointToEdit.max_capacity" type="number" min="1" />
+            <label hlmLabel for="ap-edit-cur" class="mt-3">Ocupación actual</label>
+            <input hlmInput class="mt-1 h-11 w-full" id="ap-edit-cur" [(ngModel)]="pointToEdit.current_capacity" type="number" min="0" />
+          </div>
+        }
+        <label class="inline-flex min-h-11 items-center gap-3">
           <input
             id="ap-edit-active"
             type="checkbox"
+            class="sr-only peer"
             name="apEditActive"
             [ngModel]="pointToEdit.is_active === 1 || pointToEdit.is_active === true"
             (ngModelChange)="pointToEdit.is_active = $event ? 1 : 0"
-            class="rounded border-gray-300"
           />
-          <label for="ap-edit-active" class="text-sm text-gray-900 dark:text-white">Activo</label>
-        </div>
+          <div class="relative h-6 w-11 rounded-full bg-muted peer-checked:bg-primary after:absolute after:start-[2px] after:top-[2px] after:h-5 after:w-5 after:rounded-full after:border after:bg-background after:transition-all peer-checked:after:translate-x-full"></div>
+          <span class="text-sm font-medium">Activo</span>
+        </label>
       </div>
-      <div class="vc-modal-footer">
-        <button
-          (click)="saveEditPoint()"
-          data-modal-hide="access-points-edit-modal"
-          type="button"
-          class="vc-btn-primary"
-        >
-          Guardar cambios
-        </button>
-        <button
-          data-modal-hide="access-points-edit-modal"
-          type="button"
-          class="vc-btn-cancel"
-        >
-          Cancelar
-        </button>
+      <div hlmCardFooter class="gap-2 pb-[max(1rem,env(safe-area-inset-bottom))] sm:pb-4">
+        <button hlmBtn variant="outline" class="h-11 flex-1" type="button" (click)="closeAccessPointModals()">Cancelar</button>
+        <button hlmBtn class="h-11 flex-1" type="button" (click)="saveEditPoint()">Guardar cambios</button>
       </div>
     </div>
   </div>
-</div>
+}

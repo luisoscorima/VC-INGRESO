@@ -1,15 +1,24 @@
-import { Component, HostListener, OnInit } from '@angular/core';
+import { Component, HostListener, OnInit, computed, inject, signal, ChangeDetectionStrategy } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { forkJoin, of } from 'rxjs';
 import { catchError } from 'rxjs/operators';
+import { NgIcon } from '@ng-icons/core';
+import { flexRenderComponent } from '@tanstack/angular-table';
 import { ReservationsService } from '../reservations.service';
 import { HolidayEntry, Reservation } from '../reservation';
 import { AccessPoint } from '../accessPoint';
 import { House } from '../house';
 import { AuthService } from '../auth.service';
 import { EntranceService } from '../entrance.service';
-import { ToastrService } from 'ngx-toastr';
+import { ToastService as ToastrService } from '../ui/toast.service';
+import { PageShellComponent } from '../ui/page-shell.component';
+import { SpartanSharedModule } from '../ui/spartan-shared.module';
+import {
+  DataTableComponent,
+  TableFiltersDirective,
+} from '../ui/data-table.component';
+import { createAppColumnHelper, injectAppTable, injectTableCellContext } from '../ui/table/app-table';
 
 interface CalendarTag {
   short: string;
@@ -26,22 +35,108 @@ interface MonthCell {
   extraCount: number;
 }
 
+const reservationHelper = createAppColumnHelper<Reservation>();
+
+function formatReservationStamp(value: string | undefined | null): string {
+  if (!value) return '—';
+  const d = new Date(String(value).trim().replace(' ', 'T'));
+  if (Number.isNaN(d.getTime())) return value;
+  return d.toLocaleString('es-PE', { dateStyle: 'short', timeStyle: 'short' });
+}
+
 @Component({
-  selector: 'app-reservations',
+  selector: 'app-reservation-status-cell',
   standalone: true,
-  imports: [CommonModule, FormsModule],
-  templateUrl: './reservations.component.html',
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  template: `
+    <span class="inline-flex rounded-full px-2.5 py-0.5 text-xs font-medium" [ngClass]="badge()">{{ status() }}</span>
+  `,
+  imports: [CommonModule],
+})
+export class ReservationStatusCell {
+  private readonly cell = injectTableCellContext<unknown, Reservation>();
+  private readonly host = inject(ReservationsComponent);
+  readonly status = computed(() => this.cell().row.original.status);
+  readonly badge = computed(() => this.host.statusBadgeClass(this.status()));
+}
+
+@Component({
+  selector: 'app-reservation-detail-cell',
+  standalone: true,
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  template: `
+    <div class="max-w-[14rem] space-y-0.5 text-xs leading-snug sm:max-w-xs">
+      <div><span class="font-medium text-muted-foreground">Invitados:</span> {{ row().num_guests ?? '—' }}</div>
+      <div><span class="font-medium text-muted-foreground">Tel.:</span> {{ row().contact_phone?.trim() || '—' }}</div>
+      <div class="break-words"><span class="font-medium text-muted-foreground">Obs.:</span> {{ row().observation?.trim() || '—' }}</div>
+    </div>
+  `,
+})
+export class ReservationDetailCell {
+  private readonly cell = injectTableCellContext<unknown, Reservation>();
+  readonly row = computed(() => this.cell().row.original);
+}
+
+@Component({
+  selector: 'app-reservation-actions-cell',
+  standalone: true,
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  imports: [NgIcon, SpartanSharedModule],
+  template: `
+    <div class="inline-flex flex-wrap justify-end gap-1">
+      @if (host.canEdit(row())) {
+        <button type="button" hlmBtn variant="outline" size="icon" class="h-11 w-11" (click)="host.openEdit(row())" title="Editar" aria-label="Editar reservación">
+          <ng-icon name="lucidePencil" size="1rem" />
+        </button>
+      }
+      @if (host.canCancelAsNeighbor(row())) {
+        <button type="button" hlmBtn variant="destructive" size="icon" class="h-11 w-11" (click)="host.cancelReservation(row())" title="Cancelar solicitud (tu domicilio)" aria-label="Cancelar solicitud de tu domicilio">
+          <ng-icon name="lucideX" size="1rem" />
+        </button>
+      }
+      @if (host.canCancelAsAdmin(row())) {
+        <button type="button" hlmBtn variant="outline" size="icon" class="h-11 w-11" (click)="host.cancelReservation(row())" title="Cancelar (tu domicilio como administrador)" aria-label="Cancelar reservación de tu domicilio">
+          <ng-icon name="lucideX" size="1rem" />
+        </button>
+      }
+      @if (host.isAdmin && row().status === 'PENDIENTE') {
+        <button type="button" hlmBtn size="icon" class="h-11 w-11" (click)="host.setStatus(row(), 'CONFIRMADA')" title="Confirmar" aria-label="Confirmar reservación">
+          <ng-icon name="lucideCheck" size="1rem" />
+        </button>
+      }
+      @if (host.isAdmin && row().status === 'PENDIENTE') {
+        <button type="button" hlmBtn variant="destructive" size="icon" class="h-11 w-11" (click)="host.setStatus(row(), 'RECHAZADA')" title="Rechazar" aria-label="Rechazar solicitud">
+          <ng-icon name="lucideX" size="1rem" />
+        </button>
+      }
+      @if (host.isAdmin && row().status === 'CONFIRMADA') {
+        <button type="button" hlmBtn variant="outline" size="icon" class="h-11 w-11" (click)="host.setStatus(row(), 'COMPLETADA')" title="Marcar completada" aria-label="Marcar reservación como completada">
+          <ng-icon name="lucideCheck" size="1rem" />
+        </button>
+      }
+    </div>
+  `,
+})
+export class ReservationActionsCell {
+  private readonly cell = injectTableCellContext<unknown, Reservation>();
+  readonly host = inject(ReservationsComponent);
+  readonly row = computed(() => this.cell().row.original);
+}
+
+@Component({
+    selector: 'app-reservations',
+    imports: [CommonModule, FormsModule, NgIcon, PageShellComponent, SpartanSharedModule, DataTableComponent, TableFiltersDirective],
+    templateUrl: './reservations.component.html',
+    changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class ReservationsComponent implements OnInit {
   viewMonth = new Date(new Date().getFullYear(), new Date().getMonth(), 1);
-  /** Feed calendario (todas las casas; payload mínimo en ajenas). */
-  monthCalendarReservations: Reservation[] = [];
-  /** Lista del mes acotada al alcance del rol (vecino = su casa). */
-  monthTableReservations: Reservation[] = [];
-  areas: AccessPoint[] = [];
-  houses: House[] = [];
-  loading = false;
-  saving = false;
+  readonly monthCalendarReservations = signal<Reservation[]>([]);
+  readonly monthTableReservations = signal<Reservation[]>([]);
+  readonly areas = signal<AccessPoint[]>([]);
+  readonly houses = signal<House[]>([]);
+  readonly loading = signal(false);
+  readonly saving = signal(false);
 
   modalOpen = false;
   modalMode: 'create' | 'edit' = 'create';
@@ -58,16 +153,14 @@ export class ReservationsComponent implements OnInit {
   formObservation = '';
   formPhone = '';
 
-  /** Filtros tabla de solicitudes (misma lógica que Usuarios / Vehículos) */
-  tableSearch = '';
-  selectedBlock = '';
-  selectedLot = '';
+  readonly tableSearch = signal('');
+  readonly selectedBlock = signal('');
+  readonly selectedLot = signal('');
+  readonly calendarAreaFilter = signal<'ALL' | number>('ALL');
+  readonly pagination = signal({ pageIndex: 0, pageSize: 10 });
+  readonly sorting = signal<{ id: string; desc: boolean }[]>([]);
 
-  /** Vista calendario + tabla: 'ALL' o id de access_point */
-  calendarAreaFilter: 'ALL' | number = 'ALL';
-
-  /** Grilla mensual (no usar getter: evita reconstruir en cada ciclo de detección de cambios). */
-  monthCells: MonthCell[] = [];
+  readonly monthCells = signal<MonthCell[]>([]);
 
   /** Festivos del mes visible (YYYY-MM-DD → texto del ICS). */
   private holidaysByDate = new Map<string, string>();
@@ -107,69 +200,155 @@ export class ReservationsComponent implements OnInit {
   }
 
   private filterByCalendarArea(list: Reservation[]): Reservation[] {
-    if (this.calendarAreaFilter === 'ALL') {
+    if (this.calendarAreaFilter() === 'ALL') {
       return list;
     }
-    const apId = this.calendarAreaFilter as number;
+    const apId = this.calendarAreaFilter() as number;
     return list.filter((r) => Number(r.access_point_id) === apId);
   }
 
   /** Reservas del mes para la grilla (calendario comunitario). */
   get reservationsForMonthView(): Reservation[] {
-    return this.filterByCalendarArea(this.monthCalendarReservations);
+    return this.filterByCalendarArea(this.monthCalendarReservations());
   }
 
-  /** Reservas del mes para la tabla (solo “mis” casas según API). */
   get tableReservationsForMonth(): Reservation[] {
-    return this.filterByCalendarArea(this.monthTableReservations);
+    return this.filterByCalendarArea(this.monthTableReservations());
   }
 
-  get tableRows(): Reservation[] {
+  readonly tableRows = computed(() => {
+    this.houses();
     const sorted = [...this.tableReservationsForMonth].sort(
       (a, b) =>
         new Date(b.reservation_date).getTime() - new Date(a.reservation_date).getTime()
     );
     return sorted.filter((r) => this.reservationMatchesFilters(r));
+  });
+
+  readonly reservationsEmptyMessage = computed(() => {
+    if (this.monthTableReservations().length === 0) {
+      return this.isAdmin
+        ? 'No hay solicitudes en este mes.'
+        : 'No hay solicitudes de tu domicilio en este mes.';
+    }
+    if (this.tableReservationsForMonth.length === 0) {
+      return 'No hay solicitudes para el área seleccionada en este mes.';
+    }
+    return 'Ninguna solicitud coincide con la búsqueda o los filtros de domicilio (Mz / Lt).';
+  });
+
+  private buildReservationColumns() {
+    const start = reservationHelper.accessor((row) => formatReservationStamp(row.reservation_date), {
+      id: 'start',
+      header: 'Inicio',
+      enableSorting: true,
+    });
+    const end = reservationHelper.accessor((row) => formatReservationStamp(row.end_date), {
+      id: 'end',
+      header: 'Fin',
+      enableSorting: true,
+    });
+    const area = reservationHelper.accessor((row) => row.area_name || '—', {
+      id: 'area',
+      header: 'Área',
+      enableSorting: true,
+    });
+    const house = reservationHelper.accessor((row) => this.houseDisplay(row), {
+      id: 'house',
+      header: 'Domicilio',
+      enableSorting: true,
+    });
+    const status = reservationHelper.display({
+      id: 'status',
+      header: 'Estado',
+      enableSorting: false,
+      cell: () => flexRenderComponent(ReservationStatusCell),
+    });
+    const detail = reservationHelper.display({
+      id: 'detail',
+      header: 'Detalle',
+      enableSorting: false,
+      cell: () => flexRenderComponent(ReservationDetailCell),
+    });
+    const actions = reservationHelper.display({
+      id: 'actions',
+      header: 'Acciones',
+      enableSorting: false,
+      cell: () => flexRenderComponent(ReservationActionsCell),
+    });
+    return this.isAdmin
+      ? reservationHelper.columns([start, end, area, house, status, detail, actions])
+      : reservationHelper.columns([start, end, area, status, detail, actions]);
   }
+
+  readonly requestsTable = injectAppTable(() => ({
+    columns: this.buildReservationColumns(),
+    data: this.tableRows(),
+    getRowId: (row) => String(row.id ?? `${row.access_point_id}-${row.reservation_date}`),
+    state: {
+      pagination: this.pagination(),
+      sorting: this.sorting(),
+    },
+    onPaginationChange: (updater) => {
+      this.pagination.update((prev) => (typeof updater === 'function' ? updater(prev) : updater));
+    },
+    onSortingChange: (updater) => {
+      this.sorting.update((prev) => (typeof updater === 'function' ? updater(prev) : updater));
+    },
+  }));
 
   clearTableFilters(): void {
-    this.tableSearch = '';
-    this.selectedBlock = '';
-    this.selectedLot = '';
+    this.tableSearch.set('');
+    this.selectedBlock.set('');
+    this.selectedLot.set('');
+    this.pagination.update((p) => ({ ...p, pageIndex: 0 }));
   }
 
-  /** Manzanas distintas de todas las viviendas (como Users). */
   get uniqueBlocks(): string[] {
-    return [...new Set(this.houses.map((h) => h.block_house.toString()))].sort();
+    return [...new Set(this.houses().map((h) => h.block_house.toString()))].sort();
   }
 
-  /** Lotes: si hay manzana elegida, solo de esa manzana; si no, todos los lotes (como Users). */
   get uniqueLots(): string[] {
-    const filtered = this.selectedBlock
-      ? this.houses.filter((h) => h.block_house.toString() === this.selectedBlock)
-      : this.houses;
+    const block = this.selectedBlock();
+    const filtered = block
+      ? this.houses().filter((h) => h.block_house.toString() === block)
+      : this.houses();
     return [...new Set(filtered.map((h) => h.lot.toString()))].sort((a, b) => parseInt(a, 10) - parseInt(b, 10));
   }
 
-  onReservationBlockFilterChange(): void {
-    this.selectedLot = '';
+  onReservationBlockFilterChange(value: string): void {
+    this.selectedBlock.set(value);
+    this.selectedLot.set('');
+    this.pagination.update((p) => ({ ...p, pageIndex: 0 }));
+  }
+
+  onReservationLotFilterChange(value: string): void {
+    this.selectedLot.set(value);
+    this.pagination.update((p) => ({ ...p, pageIndex: 0 }));
+  }
+
+  onTableSearch(value: string): void {
+    this.tableSearch.set(value);
+    this.pagination.update((p) => ({ ...p, pageIndex: 0 }));
   }
 
   private reservationMatchesFilters(r: Reservation): boolean {
     const hid = r.house_id;
-    const house = hid != null ? this.houses.find((h) => h.house_id === hid) : undefined;
+    const house = hid != null ? this.houses().find((h) => h.house_id === hid) : undefined;
 
     const blockVal = (house?.block_house ?? '').toString();
     const lotVal = house?.lot != null ? String(house.lot) : '';
 
-    if (this.selectedBlock && blockVal !== this.selectedBlock) {
+    const block = this.selectedBlock();
+    const lot = this.selectedLot();
+    if (block && blockVal !== block) {
       return false;
     }
-    if (this.selectedLot && lotVal !== this.selectedLot) {
+    if (lot && lotVal !== lot) {
       return false;
     }
 
-    const q = this.tableSearch.trim().toLowerCase();
+    const q = this.tableSearch().trim().toLowerCase();
     if (!q) {
       return true;
     }
@@ -210,7 +389,7 @@ export class ReservationsComponent implements OnInit {
       next.setDate(next.getDate() + 1);
       cells.push(this.makeCell(next, false));
     }
-    this.monthCells = cells;
+    this.monthCells.set(cells);
   }
 
   private makeCell(date: Date, inMonth: boolean): MonthCell {
@@ -235,7 +414,9 @@ export class ReservationsComponent implements OnInit {
     };
   }
 
-  onCalendarAreaFilterChange(): void {
+  onCalendarAreaFilterChange(value: 'ALL' | number): void {
+    this.calendarAreaFilter.set(value);
+    this.pagination.update((p) => ({ ...p, pageIndex: 0 }));
     this.loadMonth();
   }
 
@@ -291,8 +472,9 @@ export class ReservationsComponent implements OnInit {
     const mo = this.viewMonth.getMonth();
     const start = this.formatYmd(new Date(y, mo, 1));
     const end = this.formatYmd(new Date(y, mo + 1, 0));
-    this.loading = true;
-    const apFilter = this.calendarAreaFilter === 'ALL' ? undefined : (this.calendarAreaFilter as number);
+    this.loading.set(true);
+    const area = this.calendarAreaFilter();
+    const apFilter = area === 'ALL' ? undefined : (area as number);
     forkJoin({
       calendar: this.reservationsService.getCalendarReservations(start, end, 500, apFilter),
       table: this.reservationsService.getReservationsInRange(start, end, 250),
@@ -301,19 +483,19 @@ export class ReservationsComponent implements OnInit {
       ),
     }).subscribe({
       next: ({ calendar, table, holidays }) => {
-        this.monthCalendarReservations = calendar;
-        this.monthTableReservations = table;
+        this.monthCalendarReservations.set(calendar);
+        this.monthTableReservations.set(table);
         this.holidaysByDate.clear();
         for (const h of holidays) {
           if (h.date && h.summary) {
             this.holidaysByDate.set(h.date, h.summary);
           }
         }
-        this.loading = false;
+        this.loading.set(false);
         this.rebuildMonthCells();
       },
       error: () => {
-        this.loading = false;
+        this.loading.set(false);
         this.holidaysByDate.clear();
         this.toastr.error('No se pudieron cargar las reservas del mes.');
         this.rebuildMonthCells();
@@ -323,7 +505,7 @@ export class ReservationsComponent implements OnInit {
 
   loadAreas(): void {
     this.reservationsService.getAreas().subscribe({
-      next: (areas) => (this.areas = areas),
+      next: (areas) => this.areas.set(areas),
       error: () => this.toastr.error('No se pudieron cargar las áreas.'),
     });
   }
@@ -332,7 +514,7 @@ export class ReservationsComponent implements OnInit {
     this.entrance.getAllHouses().subscribe({
       next: (res: unknown) => {
         const list = Array.isArray(res) ? res : ((res as { data?: House[] })?.data ?? []);
-        this.houses = list as House[];
+        this.houses.set(list as House[]);
       },
       error: () => {},
     });
@@ -358,16 +540,18 @@ export class ReservationsComponent implements OnInit {
     this.formPhone = '';
     this.formGuests = 1;
     this.formReservationDay = this.formatYmd(day);
-    if (this.calendarAreaFilter !== 'ALL') {
-      this.formAccessPointId = this.calendarAreaFilter as number;
+    if (this.calendarAreaFilter() !== 'ALL') {
+      this.formAccessPointId = this.calendarAreaFilter() as number;
     } else {
-      this.formAccessPointId = this.areas.length ? this.areaId(this.areas[0]) : null;
+      const list = this.areas();
+      this.formAccessPointId = list.length ? this.areaId(list[0]) : null;
     }
     this.applyDefaultTimesForSelectedArea();
 
     const u = this.auth.getUser();
     if (this.isAdmin) {
-      this.formHouseId = this.houses.length ? this.houses[0].house_id ?? null : null;
+      const homes = this.houses();
+      this.formHouseId = homes.length ? homes[0].house_id ?? null : null;
     } else {
       this.formHouseId = Number((u as { house_id?: number })?.house_id ?? 0) || null;
     }
@@ -394,11 +578,11 @@ export class ReservationsComponent implements OnInit {
 
   closeModal(): void {
     this.modalOpen = false;
-    this.saving = false;
+    this.saving.set(false);
   }
 
   submitModal(): void {
-    if (this.saving) {
+    if (this.saving()) {
       return;
     }
     if (this.formAccessPointId == null || !this.formReservationDay) {
@@ -446,30 +630,30 @@ export class ReservationsComponent implements OnInit {
       payload.person_id = pid;
     }
 
-    this.saving = true;
+    this.saving.set(true);
     if (this.modalMode === 'edit' && this.editingId != null) {
       this.reservationsService.updateReservation(this.editingId, payload).subscribe({
         next: () => {
-          this.saving = false;
+          this.saving.set(false);
           this.toastr.success('Reserva actualizada.');
           this.closeModal();
           this.loadMonth();
         },
         error: (err) => {
-          this.saving = false;
+          this.saving.set(false);
           this.toastr.error(err?.error?.error || 'No se pudo guardar.');
         },
       });
     } else {
       this.reservationsService.createReservation(payload).subscribe({
         next: () => {
-          this.saving = false;
+          this.saving.set(false);
           this.toastr.success('Solicitud enviada.');
           this.closeModal();
           this.loadMonth();
         },
         error: (err) => {
-          this.saving = false;
+          this.saving.set(false);
           this.toastr.error(err?.error?.error || 'No se pudo enviar la solicitud.');
         },
       });
@@ -559,7 +743,7 @@ export class ReservationsComponent implements OnInit {
   }
 
   houseDisplay(r: Reservation): string {
-    const h = this.houses.find((x) => x.house_id === r.house_id);
+    const h = this.houses().find((x) => x.house_id === r.house_id);
     if (h) {
       return this.domicilioDesdeCasa(h);
     }
@@ -583,7 +767,7 @@ export class ReservationsComponent implements OnInit {
     if (this.formAccessPointId == null) {
       return undefined;
     }
-    return this.areas.find((a) => this.areaId(a) === this.formAccessPointId);
+    return this.areas().find((a) => this.areaId(a) === this.formAccessPointId);
   }
 
   get selectedAreaIsFranja(): boolean {
@@ -654,7 +838,7 @@ export class ReservationsComponent implements OnInit {
 
   /** Opciones válidas para el select (evita ids nulos). */
   get areasSelectable(): AccessPoint[] {
-    return this.areas.filter((a) => this.areaId(a) != null);
+    return this.areas().filter((a) => this.areaId(a) != null);
   }
 
   statusBadgeClass(status: string): string {

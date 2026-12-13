@@ -1,11 +1,31 @@
-import { AfterViewInit, Component, OnInit } from '@angular/core';
+import { PhotoSourcePickerComponent } from '../shared/photo-source-picker/photo-source-picker.component';
+import { SpartanSharedModule } from '../ui/spartan-shared.module';
+import { FormsModule } from '@angular/forms';
+import { NgIcon } from '@ng-icons/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  OnInit,
+  computed,
+  inject,
+  signal,
+} from '@angular/core';
 import { ActivatedRoute } from '@angular/router';
+import { flexRenderComponent } from '@tanstack/angular-table';
 import { Vehicle } from '../vehicle';
 import { House } from '../house';
-import { initFlowbite } from 'flowbite';
 import { EntranceService } from '../entrance.service';
-import { ExternalVehicle, EXTERNAL_VISIT_DURATION_OPTIONS, EXTERNAL_VISIT_MAX_PHOTOS, EXTERNAL_VISIT_TYPE_VALUES, ExternalVisitCatalogAssignment, buildExternalVisitLookupQuery, normalizeExternalVisitPhotoUrls, syncExternalVisitPhotoFields } from '../externalVehicle';
-import { ToastrService } from 'ngx-toastr';
+import {
+  ExternalVehicle,
+  EXTERNAL_VISIT_DURATION_OPTIONS,
+  EXTERNAL_VISIT_MAX_PHOTOS,
+  EXTERNAL_VISIT_TYPE_VALUES,
+  ExternalVisitCatalogAssignment,
+  buildExternalVisitLookupQuery,
+  normalizeExternalVisitPhotoUrls,
+  syncExternalVisitPhotoFields,
+} from '../externalVehicle';
+import { ToastService as ToastrService } from '../ui/toast.service';
 import { ApiService } from '../api.service';
 import { NavPermissionService } from '../nav-permission.service';
 import { ExpandableRowId, isExpandableRowOpen, toggleExpandableRow } from '../shared/expandable-row';
@@ -13,7 +33,7 @@ import { PublicRegistrationService } from '../public-registration/public-registr
 import {
   VEHICLE_TYPE_VALUES,
   vehicleTypeRequiresLicensePlate,
-  vehicleTypeRequiresVehiclePhoto
+  vehicleTypeRequiresVehiclePhoto,
 } from '../vehicle-types';
 import {
   PERUVIAN_LICENSE_PLATE_ERROR,
@@ -36,205 +56,716 @@ import {
   isRegistroActivo as checkRegistroActivo,
   toggleRegistroValue,
 } from '../shared/entity-status';
+import {
+  DataTableComponent,
+  TableActionsDirective,
+  TableFiltersDirective,
+} from '../ui/data-table.component';
+import { PageShellComponent } from '../ui/page-shell.component';
+import { createAppColumnHelper, injectAppTable, injectTableCellContext } from '../ui/table/app-table';
 
 type VehiclesPageSection = 'residents' | 'external';
+
+const residentHelper = createAppColumnHelper<Vehicle>();
+const externalHelper = createAppColumnHelper<ExternalVehicle>();
+
+@Component({
+  selector: 'app-vehicle-photo-cell',
+  standalone: true,
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  imports: [NgIcon, SpartanSharedModule],
+  template: `
+    @if (photo()) {
+      <div class="h-10 w-10 overflow-hidden rounded-full">
+        <img [src]="photo()" alt="Foto" class="h-full w-full object-cover" />
+      </div>
+    } @else {
+      <div class="flex h-10 w-10 items-center justify-center rounded-full bg-muted text-muted-foreground">
+        <ng-icon [name]="icon()" size="1.15rem" />
+      </div>
+    }
+  `,
+})
+export class VehiclePhotoCell {
+  private readonly cell = injectTableCellContext<unknown, Vehicle>();
+  private readonly host = inject(VehiclesComponent);
+  readonly photo = computed(() => {
+    const url = this.cell().row.original.photo_url;
+    return url ? this.host.getPhotoUrl(url) : '';
+  });
+  readonly icon = computed(() => this.host.getVehicleIcon(this.cell().row.original.type_vehicle));
+}
+
+@Component({
+  selector: 'app-vehicle-status-cell',
+  standalone: true,
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  template: `
+    <label
+      class="inline-flex min-h-11 items-center gap-2"
+      [class.opacity-50]="!canManage()"
+      [class.pointer-events-none]="!canManage()"
+    >
+      <input
+        type="checkbox"
+        class="sr-only peer"
+        [checked]="active()"
+        [disabled]="!canManage()"
+        (change)="toggle()"
+      />
+      <div
+        class="relative h-6 w-11 rounded-full bg-muted peer-checked:bg-primary after:absolute after:start-[2px] after:top-[2px] after:h-5 after:w-5 after:rounded-full after:border after:bg-background after:transition-all peer-checked:after:translate-x-full"
+      ></div>
+      <span class="text-xs font-medium">{{ active() ? 'ACTIVO' : 'INACTIVO' }}</span>
+    </label>
+  `,
+})
+export class VehicleStatusCell {
+  private readonly cell = injectTableCellContext<unknown, Vehicle>();
+  private readonly host = inject(VehiclesComponent);
+  readonly active = computed(() => checkRegistroActivo(this.cell().row.original.status_system));
+  readonly canManage = computed(() => this.host.canManageVehiclesCrud());
+
+  toggle(): void {
+    this.host.toggleVehicleRegistro(this.cell().row.original);
+  }
+}
+
+@Component({
+  selector: 'app-vehicle-actions-cell',
+  standalone: true,
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  imports: [NgIcon, SpartanSharedModule],
+  template: `
+    <div class="inline-flex items-center gap-1">
+      @if (hasPhoto()) {
+        <button
+          hlmBtn
+          variant="ghost"
+          size="icon"
+          type="button"
+          class="h-11 w-11"
+          aria-label="Ver foto"
+          (click)="view()"
+        >
+          <ng-icon name="lucideEye" size="1.1rem" />
+        </button>
+      }
+      @if (canManage()) {
+        <button
+          hlmBtn
+          variant="ghost"
+          size="icon"
+          type="button"
+          class="h-11 w-11"
+          aria-label="Editar"
+          (click)="edit()"
+        >
+          <ng-icon name="lucidePencil" size="1.1rem" />
+        </button>
+      }
+    </div>
+  `,
+})
+export class VehicleActionsCell {
+  private readonly cell = injectTableCellContext<unknown, Vehicle>();
+  private readonly host = inject(VehiclesComponent);
+  readonly hasPhoto = computed(() => !!this.cell().row.original.photo_url);
+  readonly canManage = computed(() => this.host.canManageVehiclesCrud());
+
+  view(): void {
+    this.host.openViewPhoto(this.cell().row.original);
+  }
+
+  edit(): void {
+    this.host.editVehicle(this.cell().row.original);
+  }
+}
+
+@Component({
+  selector: 'app-external-photo-cell',
+  standalone: true,
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  imports: [NgIcon, SpartanSharedModule],
+  template: `
+    @if (photo()) {
+      <div class="h-10 w-10 overflow-hidden rounded-full">
+        <img [src]="photo()" alt="Foto" class="h-full w-full object-cover" />
+      </div>
+    } @else {
+      <div class="flex h-10 w-10 items-center justify-center rounded-full bg-muted text-muted-foreground">
+        <ng-icon [name]="icon()" size="1.15rem" />
+      </div>
+    }
+  `,
+})
+export class ExternalPhotoCell {
+  private readonly cell = injectTableCellContext<unknown, ExternalVehicle>();
+  private readonly host = inject(VehiclesComponent);
+  readonly photo = computed(() => {
+    const url = this.cell().row.original.photo_url;
+    return url ? this.host.getPhotoUrl(url) : '';
+  });
+  readonly icon = computed(() => this.host.getExternalVehicleIcon(this.cell().row.original.temp_visit_type));
+}
+
+@Component({
+  selector: 'app-external-status-cell',
+  standalone: true,
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  template: `
+    <label
+      class="inline-flex min-h-11 items-center gap-2"
+      [class.opacity-50]="!canEdit()"
+      [class.pointer-events-none]="!canEdit()"
+    >
+      <input
+        type="checkbox"
+        class="sr-only peer"
+        [checked]="active()"
+        [disabled]="!canEdit()"
+        (change)="toggle()"
+      />
+      <div
+        class="relative h-6 w-11 rounded-full bg-muted peer-checked:bg-primary after:absolute after:start-[2px] after:top-[2px] after:h-5 after:w-5 after:rounded-full after:border after:bg-background after:transition-all peer-checked:after:translate-x-full"
+      ></div>
+      <span class="text-xs font-medium">{{ active() ? 'ACTIVO' : 'INACTIVO' }}</span>
+    </label>
+  `,
+})
+export class ExternalStatusCell {
+  private readonly cell = injectTableCellContext<unknown, ExternalVehicle>();
+  private readonly host = inject(VehiclesComponent);
+  readonly active = computed(() => checkRegistroActivo(this.cell().row.original.status_system));
+  readonly canEdit = computed(() => this.host.canEditExternalVisits());
+
+  toggle(): void {
+    this.host.toggleExternalVehicleRegistro(this.cell().row.original);
+  }
+}
+
+@Component({
+  selector: 'app-external-actions-cell',
+  standalone: true,
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  imports: [NgIcon, SpartanSharedModule],
+  template: `
+    <div class="inline-flex items-center gap-1">
+      @if (hasPhoto()) {
+        <button
+          hlmBtn
+          variant="ghost"
+          size="icon"
+          type="button"
+          class="h-11 w-11"
+          aria-label="Ver foto"
+          (click)="view()"
+        >
+          <ng-icon name="lucideEye" size="1.1rem" />
+        </button>
+      }
+      @if (canEdit()) {
+        <button
+          hlmBtn
+          variant="ghost"
+          size="icon"
+          type="button"
+          class="h-11 w-11"
+          aria-label="Editar"
+          (click)="edit()"
+        >
+          <ng-icon name="lucidePencil" size="1.1rem" />
+        </button>
+      }
+    </div>
+  `,
+})
+export class ExternalActionsCell {
+  private readonly cell = injectTableCellContext<unknown, ExternalVehicle>();
+  private readonly host = inject(VehiclesComponent);
+  readonly hasPhoto = computed(() => !!this.cell().row.original.photo_url);
+  readonly canEdit = computed(() => this.host.canEditExternalVisits());
+
+  view(): void {
+    this.host.openExternalVisitPhoto(this.cell().row.original);
+  }
+
+  edit(): void {
+    this.host.editExternalVehicle(this.cell().row.original);
+  }
+}
+
+@Component({
+  selector: 'app-external-assignments-cell',
+  standalone: true,
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  imports: [NgIcon, SpartanSharedModule],
+  template: `
+    <button type="button" class="inline-flex min-h-11 items-center gap-2 text-left" (click)="toggle()">
+      @if (activeCount() > 0) {
+        <span class="inline-flex items-center rounded-md bg-emerald-100 px-2 py-0.5 text-xs font-medium text-emerald-800 dark:bg-emerald-900/40 dark:text-emerald-200">
+          {{ activeCount() }} activa{{ activeCount() === 1 ? '' : 's' }}
+        </span>
+      } @else if (assignments().length > 0) {
+        <span class="text-xs text-muted-foreground">
+          {{ assignments().length }} reciente{{ assignments().length === 1 ? '' : 's' }}
+        </span>
+      } @else {
+        <span class="text-xs text-muted-foreground">—</span>
+      }
+      <ng-icon [name]="open() ? 'lucideChevronUp' : 'lucideChevronDown'" size="1rem" />
+    </button>
+    @if (open()) {
+      <div class="mt-2 min-w-56 text-sm">
+        @if (assignments().length === 0) {
+          <p class="text-muted-foreground">Sin convocatorias recientes. El perfil está solo en el padrón.</p>
+        } @else {
+          <ul class="space-y-2">
+            @for (a of assignments(); track a.assignment_id) {
+              <li class="border-b border-border pb-2 last:border-0 last:pb-0">
+                <div class="font-medium">{{ a.house_label || ('Casa #' + a.house_id) }}</div>
+                <div class="text-xs text-muted-foreground">{{ a.registered_by_label || '—' }}</div>
+                <div class="text-xs text-muted-foreground">
+                  Hasta {{ until(a) }}
+                  <span
+                    class="ml-1 font-medium"
+                    [class.text-emerald-700]="!!a.is_active"
+                    [class.text-muted-foreground]="!a.is_active"
+                  >
+                    {{ remaining(a) }}
+                  </span>
+                </div>
+              </li>
+            }
+          </ul>
+        }
+      </div>
+    }
+  `,
+})
+export class ExternalAssignmentsCell {
+  private readonly cell = injectTableCellContext<unknown, ExternalVehicle>();
+  private readonly host = inject(VehiclesComponent);
+  readonly assignments = computed(() => this.host.getExternalAssignments(this.cell().row.original));
+  readonly activeCount = computed(() => this.host.countActiveExternalAssignments(this.cell().row.original));
+  readonly open = computed(() => this.host.isExternalRowOpen(this.cell().row.original));
+
+  toggle(): void {
+    this.host.toggleExternalRow(this.cell().row.original);
+  }
+
+  until(a: ExternalVisitCatalogAssignment): string {
+    return this.host.formatExternalAssignmentUntil(a);
+  }
+
+  remaining(a: ExternalVisitCatalogAssignment): string {
+    return this.host.formatExternalMinutesRemaining(a);
+  }
+}
 
 @Component({
   selector: 'app-vehicles',
   templateUrl: './vehicles.component.html',
-  styleUrls: ['./vehicles.component.css']
+  styleUrls: ['./vehicles.component.css'],
+  standalone: true,
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  imports: [
+    FormsModule,
+    NgIcon,
+    PageShellComponent,
+    DataTableComponent,
+    TableFiltersDirective,
+    TableActionsDirective,
+    SpartanSharedModule,
+    PhotoSourcePickerComponent,
+  ],
 })
-export class VehiclesComponent implements OnInit, AfterViewInit{
+export class VehiclesComponent implements OnInit {
+  private readonly entranceService = inject(EntranceService);
+  private readonly toastr = inject(ToastrService);
+  private readonly api = inject(ApiService);
+  private readonly publicReg = inject(PublicRegistrationService);
+  private readonly navPerm = inject(NavPermissionService);
+  private readonly route = inject(ActivatedRoute);
+  private readonly usersService = inject(UsersService);
 
-  vehicles: Vehicle[] = [];
+  private readonly permTick = signal(0);
+  private routeDefault: VehiclesPageSection = 'residents';
+
+  readonly vehicles = signal<Vehicle[]>([]);
+  readonly houses = signal<House[]>([]);
+  readonly externalVehicles = signal<ExternalVehicle[]>([]);
+
+  readonly searchTerm = signal('');
+  readonly externalSearchTerm = signal('');
+  readonly selectedBlock = signal('');
+  readonly selectedLot = signal('');
+  readonly residentPagination = signal({ pageIndex: 0, pageSize: 10 });
+  readonly residentSorting = signal<{ id: string; desc: boolean }[]>([]);
+  readonly externalPagination = signal({ pageIndex: 0, pageSize: 10 });
+  readonly externalSorting = signal<{ id: string; desc: boolean }[]>([]);
+  readonly expandedExternalRowId = signal<ExpandableRowId>(null);
+
+  readonly showNewVehicleModal = signal(false);
+  readonly showEditVehicleModal = signal(false);
+  readonly showNewExternalVehicleModal = signal(false);
+  readonly showEditExternalVehicleModal = signal(false);
+  readonly showViewPhotoDialog = signal(false);
+  readonly viewPhotoUrl = signal<string | null>(null);
+  readonly viewPhotoTitle = signal('');
+  readonly currentSection = signal<VehiclesPageSection>('residents');
+
+  readonly uploadingNewVehiclePhoto = signal(false);
+  readonly compressingNewVehiclePhoto = signal(false);
+  readonly uploadingNewExternalVehiclePhoto = signal(false);
+  readonly uploadingEditExternalVehiclePhoto = signal(false);
+  readonly compressingNewExternalVehiclePhoto = signal(false);
+  readonly compressingEditExternalVehiclePhoto = signal(false);
+  readonly lookingUpExternalReniec = signal(false);
+  /** Fuerza el repintado del formulario cuando un lookup async muta el modelo. */
+  readonly formTick = signal(0);
+
   vehicleToAdd: Vehicle = new Vehicle('', 'AUTOMOVIL', 0, 'PERMITIDO', '', '', 'PROPIETARIO', '', '', '');
   vehicleToEdit: Vehicle = new Vehicle('', 'AUTOMOVIL', 0, 'PERMITIDO', '', '', 'PROPIETARIO', '', '', '');
-
-  types: string[] = [...VEHICLE_TYPE_VALUES];
-  categories: string[] = ['PROPIETARIO','RESIDENTE','INVITADO','INQUILINO'];
-  status: string[] = [...STATUS_VALIDATED];
-  readonly labelStatusValidated = LABEL_STATUS_VALIDATED;
-  readonly labelStatusSystem = LABEL_STATUS_SYSTEM;
-  
-  vehicleTypeIcons: { [key: string]: string } = {
-    'MOTOCICLETA': 'two_wheeler',
-    'MOTOTAXI': 'two_wheeler',
-    'MOTO ELECTRICA': 'two_wheeler',
-    'AUTOMOVIL': 'directions_car',
-    'CAMIONETA': 'local_shipping',
-    'CAMION': 'local_shipping',
-    'MINIVAN': 'directions_bus',
-    'MINI BUS': 'directions_bus',
-    'BICICLETA': 'two_wheeler',
-    'FURGONETA': 'local_shipping'
-  };
-
-  uploadingNewVehiclePhoto = false;
-  compressingNewVehiclePhoto = false;
-  uploadingNewExternalVehiclePhoto = false;
-  uploadingEditExternalVehiclePhoto = false;
-  compressingNewExternalVehiclePhoto = false;
-  compressingEditExternalVehiclePhoto = false;
-  readonly externalVisitMaxPhotos = EXTERNAL_VISIT_MAX_PHOTOS;
-  lookingUpExternalReniec = false;
-
-  houses: House[] = [];
-  
-  externalVehicleTypeIcons: { [key: string]: string } = {
-    'TAXI': 'directions_car',
-    'COLECTIVO': 'directions_bus',
-    'MOTOTAXI': 'two_wheeler',
-    'MOTORIZADO': 'two_wheeler',
-    'DELIVERY': 'local_shipping',
-    'VISITA': 'person',
-    'PROVEEDOR': 'store',
-    'MUDANZA': 'luggage',
-  };
-
-  externalVehicles: ExternalVehicle[] = [];
-  externalVehicleToAdd: ExternalVehicle = new ExternalVehicle('','','','','','','','');
-  externalVehicleToEdit: ExternalVehicle = new ExternalVehicle('','','','','','','','');
-  temp_visit_type: string[] = [...EXTERNAL_VISIT_TYPE_VALUES];
-  readonly externalDocumentTypes = IDENTITY_DOCUMENT_TYPES;
-  readonly externalDurationOptions = EXTERNAL_VISIT_DURATION_OPTIONS;
-  /** null = no autorizar ingreso (solo padrón). */
+  externalVehicleToAdd: ExternalVehicle = new ExternalVehicle('', '', '', '', '', '', '', '');
+  externalVehicleToEdit: ExternalVehicle = new ExternalVehicle('', '', '', '', '', '', '', '');
   externalDurationMinutes: number | null = null;
   externalStaffHouseId = 0;
 
-  searchTerm: string = '';
-  externalSearchTerm: string = '';
-  selectedBlock: string = '';
-  selectedLot: string = '';
-  externalSelectedBlock: string = '';
-  externalSelectedLot: string = '';
-  residentCurrentPage: number = 1;
-  residentPageSize: number = 10;
-  externalCurrentPage: number = 1;
-  externalPageSize: number = 10;
-  pageSizeOptions: number[] = [10, 25, 50, 100];
+  readonly types: string[] = [...VEHICLE_TYPE_VALUES];
+  readonly categories: string[] = ['PROPIETARIO', 'RESIDENTE', 'INVITADO', 'INQUILINO'];
+  readonly status: string[] = [...STATUS_VALIDATED];
+  readonly labelStatusValidated = LABEL_STATUS_VALIDATED;
+  readonly labelStatusSystem = LABEL_STATUS_SYSTEM;
+  readonly externalVisitMaxPhotos = EXTERNAL_VISIT_MAX_PHOTOS;
+  readonly externalDocumentTypes = IDENTITY_DOCUMENT_TYPES;
+  readonly externalDurationOptions = EXTERNAL_VISIT_DURATION_OPTIONS;
+  readonly temp_visit_type: string[] = [...EXTERNAL_VISIT_TYPE_VALUES];
 
-  expandedResidentRowId: ExpandableRowId = null;
-  expandedExternalRowId: ExpandableRowId = null;
-  readonly residentTableColspan = 7;
-  readonly externalTableColspan = 11;
+  private readonly vehicleTypeIcons: { [key: string]: string } = {
+    MOTOCICLETA: 'lucideBike',
+    MOTOTAXI: 'lucideBike',
+    'MOTO ELECTRICA': 'lucideBike',
+    AUTOMOVIL: 'lucideCar',
+    CAMIONETA: 'lucideTruck',
+    CAMION: 'lucideTruck',
+    MINIVAN: 'lucideBus',
+    'MINI BUS': 'lucideBus',
+    BICICLETA: 'lucideBike',
+    FURGONETA: 'lucideTruck',
+  };
 
-  showViewPhotoDialog = false;
-  viewPhotoUrl: string | null = null;
-  viewPhotoTitle = '';
-  currentSection: VehiclesPageSection = 'residents';
+  private readonly externalVehicleTypeIcons: { [key: string]: string } = {
+    TAXI: 'lucideCar',
+    COLECTIVO: 'lucideBus',
+    MOTOTAXI: 'lucideBike',
+    MOTORIZADO: 'lucideBike',
+    DELIVERY: 'lucideTruck',
+    VISITA: 'lucideUser',
+    PROVEEDOR: 'lucideStore',
+    MUDANZA: 'lucideLuggage',
+  };
 
-  constructor(
-    private entranceService: EntranceService,
-    private toastr: ToastrService,
-    private api: ApiService,
-    private publicReg: PublicRegistrationService,
-    private navPerm: NavPermissionService,
-    private route: ActivatedRoute,
-    private usersService: UsersService,
-  ){}
-
-  get showResidentVehiclesTab(): boolean {
+  readonly showResidentVehiclesTab = computed(() => {
+    this.permTick();
     return this.navPerm.canView('vehicles');
-  }
+  });
 
-  get showStaffExternalVehiclesTab(): boolean {
+  readonly showStaffExternalVehiclesTab = computed(() => {
+    this.permTick();
     return this.navPerm.canView('external_visits');
-  }
+  });
 
-  get canEditExternalVisits(): boolean {
+  readonly canEditExternalVisits = computed(() => {
+    this.permTick();
     return this.navPerm.canManage('external_visits');
-  }
+  });
 
-  get canManageVehiclesCrud(): boolean {
+  readonly canManageVehiclesCrud = computed(() => {
+    this.permTick();
     return this.navPerm.canManage('vehicles');
-  }
+  });
 
-  get pageTitle(): string {
-    if (this.currentSection === 'external') {
-      return 'Visitas externas';
+  readonly pageTitle = computed(() =>
+    this.currentSection() === 'external' ? 'Visitas externas' : 'Vehiculos'
+  );
+
+  readonly pageDescription = computed(() =>
+    this.currentSection() === 'external'
+      ? 'Padrón global de visitas externas (vecinos y staff), con sus convocatorias a casas.'
+      : 'Gestiona los vehículos residentes registrados en el condominio.'
+  );
+
+  readonly showResidentVehiclesView = computed(
+    () => this.currentSection() === 'residents' && this.showResidentVehiclesTab()
+  );
+
+  readonly showExternalVehiclesView = computed(
+    () => this.currentSection() === 'external' && this.showStaffExternalVehiclesTab()
+  );
+
+  readonly uniqueBlocks = computed(() =>
+    [...new Set(this.houses().map((h) => h.block_house.toString()))].sort()
+  );
+
+  readonly uniqueLots = computed(() => {
+    const block = this.selectedBlock();
+    const source = block
+      ? this.houses().filter((h) => h.block_house.toString() === block)
+      : this.houses();
+    return [...new Set(source.map((h) => h.lot.toString()))].sort(
+      (a, b) => parseInt(a, 10) - parseInt(b, 10)
+    );
+  });
+
+  readonly filteredVehicles = computed(() => {
+    const search = this.searchTerm().trim().toLowerCase();
+    const block = this.selectedBlock();
+    const lot = this.selectedLot();
+    const houses = this.houses();
+    if (!search && !block && !lot) {
+      return this.vehicles();
     }
-    return 'Vehiculos';
-  }
+    return this.vehicles().filter((v) => {
+      const matchesSearch =
+        !search ||
+        v.type_vehicle.toLowerCase().includes(search) ||
+        (v.license_plate ?? '').toString().toLowerCase().includes(search);
+      const house = houses.find((h) => h.house_id === v.house_id);
+      const blockVal = (house?.block_house ?? '').toString();
+      const lotVal = (house?.lot ?? '').toString();
+      const matchesBlock = !block || blockVal === block;
+      const matchesLot = !lot || lotVal === lot;
+      return matchesSearch && matchesBlock && matchesLot;
+    });
+  });
 
-  get pageDescription(): string {
-    if (this.currentSection === 'external') {
-      return 'Padrón global de visitas externas (vecinos y staff), con sus convocatorias a casas.';
+  readonly filteredExternalVehicles = computed(() => {
+    const search = this.externalSearchTerm().trim().toLowerCase();
+    if (!search) {
+      return this.externalVehicles();
     }
-    return 'Gestiona los vehículos residentes registrados en el condominio.';
-  }
+    return this.externalVehicles().filter(
+      (ev) =>
+        (ev.temp_visit_type || '').toLowerCase().includes(search) ||
+        (ev.temp_visit_plate || '').toLowerCase().includes(search) ||
+        (ev.temp_visit_name && ev.temp_visit_name.toLowerCase().includes(search)) ||
+        (ev.temp_visit_company && ev.temp_visit_company.toLowerCase().includes(search)) ||
+        (ev.temp_visit_doc && ev.temp_visit_doc.toLowerCase().includes(search))
+    );
+  });
 
-  get showResidentVehiclesView(): boolean {
-    return this.currentSection === 'residents' && this.showResidentVehiclesTab;
-  }
+  private readonly residentColumns = residentHelper.columns([
+    residentHelper.display({
+      id: 'photo',
+      header: 'Foto',
+      cell: () => flexRenderComponent(VehiclePhotoCell),
+      enableSorting: false,
+    }),
+    residentHelper.accessor((row) => (row.type_vehicle || '').toUpperCase(), {
+      id: 'type_vehicle',
+      header: 'Tipo',
+      enableSorting: true,
+    }),
+    residentHelper.accessor((row) => {
+      const plate = (row.license_plate ?? '').toString().trim();
+      return plate ? plate.toUpperCase() : '—';
+    }, {
+      id: 'license_plate',
+      header: 'Placa',
+      enableSorting: true,
+    }),
+    residentHelper.accessor((row) => this.getHouseLocation(row), {
+      id: 'house',
+      header: 'Domicilio',
+      enableSorting: true,
+    }),
+    residentHelper.accessor((row) => (row.status_validated || 'PERMITIDO').toUpperCase(), {
+      id: 'status_validated',
+      header: LABEL_STATUS_VALIDATED,
+      enableSorting: true,
+    }),
+    residentHelper.display({
+      id: 'status',
+      header: LABEL_STATUS_SYSTEM,
+      cell: () => flexRenderComponent(VehicleStatusCell),
+      enableSorting: false,
+    }),
+    residentHelper.display({
+      id: 'actions',
+      header: 'Acciones',
+      cell: () => flexRenderComponent(VehicleActionsCell),
+      enableSorting: false,
+    }),
+  ]);
 
-  get showExternalVehiclesView(): boolean {
-    return this.currentSection === 'external' && this.showStaffExternalVehiclesTab;
-  }
+  private readonly externalColumns = externalHelper.columns([
+    externalHelper.display({
+      id: 'photo',
+      header: 'Foto',
+      cell: () => flexRenderComponent(ExternalPhotoCell),
+      enableSorting: false,
+    }),
+    externalHelper.accessor((row) => (row.temp_visit_type || '').toUpperCase(), {
+      id: 'temp_visit_type',
+      header: 'Categoría',
+      enableSorting: true,
+    }),
+    externalHelper.accessor((row) => (row.temp_visit_doc || '—').toUpperCase(), {
+      id: 'temp_visit_doc',
+      header: 'DNI conductor',
+      enableSorting: true,
+    }),
+    externalHelper.accessor((row) => (row.temp_visit_name || '—').toUpperCase(), {
+      id: 'temp_visit_name',
+      header: 'Nombre conductor',
+      enableSorting: true,
+    }),
+    externalHelper.accessor((row) => (row.temp_visit_plate || '—').toUpperCase(), {
+      id: 'temp_visit_plate',
+      header: 'Placa',
+      enableSorting: true,
+    }),
+    externalHelper.accessor((row) => (row.temp_visit_company || '—').toUpperCase(), {
+      id: 'temp_visit_company',
+      header: 'Empresa/Negocio',
+      enableSorting: true,
+    }),
+    externalHelper.display({
+      id: 'assignments',
+      header: 'Convocatorias',
+      cell: () => flexRenderComponent(ExternalAssignmentsCell),
+      enableSorting: false,
+    }),
+    externalHelper.accessor((row) => (row.status_validated || 'PERMITIDO').toUpperCase(), {
+      id: 'status_validated',
+      header: LABEL_STATUS_VALIDATED,
+      enableSorting: true,
+    }),
+    externalHelper.display({
+      id: 'status',
+      header: LABEL_STATUS_SYSTEM,
+      cell: () => flexRenderComponent(ExternalStatusCell),
+      enableSorting: false,
+    }),
+    externalHelper.display({
+      id: 'actions',
+      header: 'Acciones',
+      cell: () => flexRenderComponent(ExternalActionsCell),
+      enableSorting: false,
+    }),
+  ]);
+
+  readonly residentTable = injectAppTable(() => ({
+    columns: this.residentColumns,
+    data: this.filteredVehicles(),
+    getRowId: (row) =>
+      String(row.vehicle_id ?? `${row.type_vehicle}-${row.license_plate}-${row.house_id}`),
+    state: {
+      pagination: this.residentPagination(),
+      sorting: this.residentSorting(),
+    },
+    onPaginationChange: (updater) => {
+      this.residentPagination.update((prev) =>
+        typeof updater === 'function' ? updater(prev) : updater
+      );
+    },
+    onSortingChange: (updater) => {
+      this.residentSorting.update((prev) =>
+        typeof updater === 'function' ? updater(prev) : updater
+      );
+    },
+  }));
+
+  readonly externalTable = injectAppTable(() => ({
+    columns: this.externalColumns,
+    data: this.filteredExternalVehicles(),
+    getRowId: (row) =>
+      String(row.id ?? row.temp_visit_id ?? `${row.temp_visit_plate}-${row.temp_visit_name}-${row.temp_visit_doc}`),
+    state: {
+      pagination: this.externalPagination(),
+      sorting: this.externalSorting(),
+    },
+    onPaginationChange: (updater) => {
+      const prev = this.externalPagination();
+      const next = typeof updater === 'function' ? updater(prev) : updater;
+      if (next.pageIndex !== prev.pageIndex || next.pageSize !== prev.pageSize) {
+        this.expandedExternalRowId.set(null);
+      }
+      this.externalPagination.set(next);
+    },
+    onSortingChange: (updater) => {
+      this.externalSorting.update((prev) =>
+        typeof updater === 'function' ? updater(prev) : updater
+      );
+    },
+  }));
 
   ngOnInit(): void {
     this.route.data.subscribe((data) => {
-      this.resolveCurrentSection((data['defaultTab'] as VehiclesPageSection | undefined) ?? 'residents');
+      this.routeDefault = (data['defaultTab'] as VehiclesPageSection | undefined) ?? 'residents';
+      this.resolveCurrentSection(this.routeDefault);
     });
-    if (this.showResidentVehiclesTab) {
-      this.entranceService.getAllVehicles().subscribe({
-        next: (res: any) => {
-          this.vehicles = Array.isArray(res) ? res : (res?.data ?? []);
-        },
-        error: (err) => { console.error('Error obteniendo vehículos:', err); }
-      });
-    }
+    this.navPerm.load().subscribe(() => {
+      this.permTick.update((n) => n + 1);
+      this.resolveCurrentSection(this.routeDefault);
+      this.loadResidentVehicles();
+      this.reloadExternalVehicles();
+    });
     this.entranceService.getAllHouses().subscribe({
       next: (res: any) => {
-        this.houses = Array.isArray(res) ? res : (res?.data ?? []);
+        this.houses.set(Array.isArray(res) ? res : (res?.data ?? []));
       },
-      error: (err) => { console.error('Error obteniendo casas:', err); }
+      error: (err) => {
+        console.error('Error obteniendo casas:', err);
+      },
     });
-    this.reloadExternalVehicles();
   }
 
   private resolveCurrentSection(routeDefault: VehiclesPageSection = 'residents'): void {
-    if (routeDefault === 'external' && this.showStaffExternalVehiclesTab) {
-      this.currentSection = 'external';
+    if (routeDefault === 'external' && this.showStaffExternalVehiclesTab()) {
+      this.currentSection.set('external');
       return;
     }
-    if (routeDefault === 'residents' && this.showResidentVehiclesTab) {
-      this.currentSection = 'residents';
+    if (routeDefault === 'residents' && this.showResidentVehiclesTab()) {
+      this.currentSection.set('residents');
       return;
     }
-    if (this.showStaffExternalVehiclesTab) {
-      this.currentSection = 'external';
+    if (this.showStaffExternalVehiclesTab()) {
+      this.currentSection.set('external');
       return;
     }
-    this.currentSection = 'residents';
+    this.currentSection.set('residents');
+  }
+
+  private loadResidentVehicles(): void {
+    if (!this.showResidentVehiclesTab()) {
+      return;
+    }
+    this.entranceService.getAllVehicles().subscribe({
+      next: (res: any) => {
+        this.vehicles.set(Array.isArray(res) ? res : (res?.data ?? []));
+      },
+      error: (err) => {
+        console.error('Error obteniendo vehículos:', err);
+      },
+    });
   }
 
   private reloadExternalVehicles(): void {
-    if (!this.showStaffExternalVehiclesTab) {
-      this.externalVehicles = [];
+    if (!this.showStaffExternalVehiclesTab()) {
+      this.externalVehicles.set([]);
       return;
     }
     this.entranceService.getAllExternalVehicles().subscribe({
       next: (res: any) => {
-        this.externalVehicles = Array.isArray(res) ? res : (res?.data ?? []);
+        this.externalVehicles.set(Array.isArray(res) ? res : (res?.data ?? []));
       },
-      error: (err) => { console.error('Error obteniendo vehículos externos:', err); }
+      error: (err) => {
+        console.error('Error obteniendo vehículos externos:', err);
+      },
     });
   }
-
-  private isFlowbiteInitialized = false;
-
-  ngAfterViewInit(): void {
-    if (this.isFlowbiteInitialized) return;
-    // Flowbite vincula eventos en base al DOM disponible. Como los permisos
-    // se resuelven async, inicializamos después de cargar permisos y con un tick extra.
-    this.navPerm.load().subscribe(() => {
-      setTimeout(() => {
-        initFlowbite();
-        this.isFlowbiteInitialized = true;
-      }, 0);
-    });
-  }
-//VEHÍCULOS DE RESIDENTES
 
   requiresVehiclePlateType(type: string | undefined): boolean {
     return vehicleTypeRequiresLicensePlate(type);
@@ -258,6 +789,27 @@ export class VehiclesComponent implements OnInit, AfterViewInit{
     this.vehicleToEdit.license_plate = '';
   }
 
+  onSearchChange(value: string): void {
+    this.searchTerm.set(value);
+    this.residentPagination.update((p) => ({ ...p, pageIndex: 0 }));
+  }
+
+  onExternalSearchChange(value: string): void {
+    this.externalSearchTerm.set(value);
+    this.externalPagination.update((p) => ({ ...p, pageIndex: 0 }));
+    this.expandedExternalRowId.set(null);
+  }
+
+  onBlockChange(value: string): void {
+    this.selectedBlock.set(value);
+    this.residentPagination.update((p) => ({ ...p, pageIndex: 0 }));
+  }
+
+  onLotChange(value: string): void {
+    this.selectedLot.set(value);
+    this.residentPagination.update((p) => ({ ...p, pageIndex: 0 }));
+  }
+
   onNewVehiclePhotoPick(file: File): void {
     void this.uploadNewVehiclePhoto(file);
   }
@@ -267,18 +819,18 @@ export class VehiclesComponent implements OnInit, AfterViewInit{
       this.toastr.warning('Seleccione una imagen (JPG, PNG o GIF).');
       return;
     }
-    this.compressingNewVehiclePhoto = true;
+    this.compressingNewVehiclePhoto.set(true);
     let ready = file;
     try {
       ready = await compressImageFile(file, MOBILE_PHOTO_COMPRESS);
     } catch {
       this.toastr.warning('No se pudo optimizar la foto; se usará el original.');
     }
-    this.compressingNewVehiclePhoto = false;
-    this.uploadingNewVehiclePhoto = true;
+    this.compressingNewVehiclePhoto.set(false);
+    this.uploadingNewVehiclePhoto.set(true);
     this.publicReg.uploadVehiclePhoto(ready, { skipCompress: true }).subscribe({
       next: (res) => {
-        this.uploadingNewVehiclePhoto = false;
+        this.uploadingNewVehiclePhoto.set(false);
         if (res.success && res.photo_url) {
           this.vehicleToAdd.photo_url = res.photo_url;
           this.toastr.success('Foto del vehículo cargada.');
@@ -287,9 +839,9 @@ export class VehiclesComponent implements OnInit, AfterViewInit{
         }
       },
       error: (err) => {
-        this.uploadingNewVehiclePhoto = false;
+        this.uploadingNewVehiclePhoto.set(false);
         this.toastr.error(err?.error?.error || err?.message || 'Error al subir la foto.');
-      }
+      },
     });
   }
 
@@ -313,9 +865,9 @@ export class VehiclesComponent implements OnInit, AfterViewInit{
       return;
     }
     if (mode === 'add') {
-      this.compressingNewExternalVehiclePhoto = true;
+      this.compressingNewExternalVehiclePhoto.set(true);
     } else {
-      this.compressingEditExternalVehiclePhoto = true;
+      this.compressingEditExternalVehiclePhoto.set(true);
     }
 
     let ready = file;
@@ -326,19 +878,19 @@ export class VehiclesComponent implements OnInit, AfterViewInit{
     }
 
     if (mode === 'add') {
-      this.compressingNewExternalVehiclePhoto = false;
-      this.uploadingNewExternalVehiclePhoto = true;
+      this.compressingNewExternalVehiclePhoto.set(false);
+      this.uploadingNewExternalVehiclePhoto.set(true);
     } else {
-      this.compressingEditExternalVehiclePhoto = false;
-      this.uploadingEditExternalVehiclePhoto = true;
+      this.compressingEditExternalVehiclePhoto.set(false);
+      this.uploadingEditExternalVehiclePhoto.set(true);
     }
 
     this.publicReg.uploadVehiclePhoto(ready, { skipCompress: true }).subscribe({
       next: (res) => {
         if (mode === 'add') {
-          this.uploadingNewExternalVehiclePhoto = false;
+          this.uploadingNewExternalVehiclePhoto.set(false);
         } else {
-          this.uploadingEditExternalVehiclePhoto = false;
+          this.uploadingEditExternalVehiclePhoto.set(false);
         }
         if (res.success && res.photo_url) {
           const urls = normalizeExternalVisitPhotoUrls(target);
@@ -352,9 +904,9 @@ export class VehiclesComponent implements OnInit, AfterViewInit{
       },
       error: (err) => {
         if (mode === 'add') {
-          this.uploadingNewExternalVehiclePhoto = false;
+          this.uploadingNewExternalVehiclePhoto.set(false);
         } else {
-          this.uploadingEditExternalVehiclePhoto = false;
+          this.uploadingEditExternalVehiclePhoto.set(false);
         }
         this.toastr.error(err?.error?.error || err?.message || 'Error al subir la foto.');
       },
@@ -384,149 +936,21 @@ export class VehiclesComponent implements OnInit, AfterViewInit{
     target.photo_urls = [];
   }
 
-  newVehicle(){
-    document.getElementById('vehicles-new-vehicle-button')?.click();
+  newVehicle(): void {
+    this.vehicleToAdd = new Vehicle('', 'AUTOMOVIL', 0, 'PERMITIDO', '', '', 'PROPIETARIO', '', '', '');
+    this.showNewVehicleModal.set(true);
   }
 
-  editVehicle(vehicle:Vehicle){
+  editVehicle(vehicle: Vehicle): void {
     this.vehicleToEdit = vehicle;
-    document.getElementById('vehicles-edit-vehicle-button')?.click();
+    this.showEditVehicleModal.set(true);
   }
 
-  get filteredVehicles(): Vehicle[] {
-    if (!this.searchTerm.trim() && !this.selectedBlock && !this.selectedLot) {
-      return this.vehicles;
-    }
-    const search = this.searchTerm.toLowerCase();
-    return this.vehicles.filter(v => {
-      const matchesSearch = !this.searchTerm.trim() ||
-        v.type_vehicle.toLowerCase().includes(search) ||
-        (v.license_plate ?? '').toString().toLowerCase().includes(search);
-      
-      const house = this.houses.find(h => h.house_id === v.house_id);
-      const blockVal = (house?.block_house ?? '').toString();
-      const lotVal = (house?.lot ?? '').toString();
-      
-      const matchesBlock = !this.selectedBlock || blockVal === this.selectedBlock;
-      const matchesLot = !this.selectedLot || lotVal === this.selectedLot;
-      
-      return matchesSearch && matchesBlock && matchesLot;
-    });
-  }
-
-  get filteredExternalVehicles(): ExternalVehicle[] {
-    if (!this.externalSearchTerm.trim() && !this.externalSelectedBlock && !this.externalSelectedLot) {
-      return this.externalVehicles;
-    }
-    const search = this.externalSearchTerm.toLowerCase();
-    return this.externalVehicles.filter(ev => {
-      const matchesSearch = !this.externalSearchTerm.trim() ||
-        (ev.temp_visit_type || '').toLowerCase().includes(search) ||
-        (ev.temp_visit_plate || '').toLowerCase().includes(search) ||
-        (ev.temp_visit_name && ev.temp_visit_name.toLowerCase().includes(search)) ||
-        (ev.temp_visit_company && ev.temp_visit_company.toLowerCase().includes(search)) ||
-        (ev.temp_visit_doc && ev.temp_visit_doc.toLowerCase().includes(search));
-      // Visitas temporales no van ligadas a un lote; filtros Mz/Lt no aplican salvo que añadas otro modelo.
-      return matchesSearch;
-    });
-  }
-
-  get uniqueBlocks(): string[] {
-    return [...new Set(this.houses.map(h => h.block_house.toString()))].sort();
-  }
-
-  get uniqueLots(): string[] {
-    const filtered = this.selectedBlock 
-      ? this.houses.filter(h => h.block_house.toString() === this.selectedBlock)
-      : this.houses;
-    return [...new Set(filtered.map(h => h.lot.toString()))].sort((a, b) => parseInt(a) - parseInt(b));
-  }
-
-  get uniqueExternalBlocks(): string[] {
-    return [...new Set(this.houses.map(h => h.block_house.toString()))].sort();
-  }
-
-  get uniqueExternalLots(): string[] {
-    const filtered = this.externalSelectedBlock 
-      ? this.houses.filter(h => h.block_house.toString() === this.externalSelectedBlock)
-      : this.houses;
-    return [...new Set(filtered.map(h => h.lot.toString()))].sort((a, b) => parseInt(a) - parseInt(b));
-  }
-
-  get vehiclesTotalPages(): number {
-    return Math.max(1, Math.ceil(this.filteredVehicles.length / this.residentPageSize));
-  }
-
-  get paginatedVehicles(): Vehicle[] {
-    const safePage = Math.min(this.residentCurrentPage, this.vehiclesTotalPages);
-    if (safePage !== this.residentCurrentPage) {
-      this.residentCurrentPage = safePage;
-    }
-    const start = (safePage - 1) * this.residentPageSize;
-    return this.filteredVehicles.slice(start, start + this.residentPageSize);
-  }
-
-  get externalVehiclesTotalPages(): number {
-    return Math.max(1, Math.ceil(this.filteredExternalVehicles.length / this.externalPageSize));
-  }
-
-  get paginatedExternalVehicles(): ExternalVehicle[] {
-    const safePage = Math.min(this.externalCurrentPage, this.externalVehiclesTotalPages);
-    if (safePage !== this.externalCurrentPage) {
-      this.externalCurrentPage = safePage;
-    }
-    const start = (safePage - 1) * this.externalPageSize;
-    return this.filteredExternalVehicles.slice(start, start + this.externalPageSize);
-  }
-
-  onResidentPageSizeChange(): void {
-    this.residentCurrentPage = 1;
-    this.expandedResidentRowId = null;
-  }
-
-  previousResidentPage(): void {
-    if (this.residentCurrentPage > 1) {
-      this.residentCurrentPage -= 1;
-      this.expandedResidentRowId = null;
-    }
-  }
-
-  nextResidentPage(): void {
-    if (this.residentCurrentPage < this.vehiclesTotalPages) {
-      this.residentCurrentPage += 1;
-      this.expandedResidentRowId = null;
-    }
-  }
-
-  onExternalPageSizeChange(): void {
-    this.externalCurrentPage = 1;
-    this.expandedExternalRowId = null;
-  }
-
-  previousExternalPage(): void {
-    if (this.externalCurrentPage > 1) {
-      this.externalCurrentPage -= 1;
-      this.expandedExternalRowId = null;
-    }
-  }
-
-  nextExternalPage(): void {
-    if (this.externalCurrentPage < this.externalVehiclesTotalPages) {
-      this.externalCurrentPage += 1;
-      this.expandedExternalRowId = null;
-    }
-  }
-
-  getResidentRowId(v: Vehicle): string | number {
-    return v.vehicle_id ?? `${v.type_vehicle}-${v.license_plate}`;
-  }
-
-  isResidentRowOpen(v: Vehicle): boolean {
-    return isExpandableRowOpen(this.expandedResidentRowId, this.getResidentRowId(v));
-  }
-
-  toggleResidentRow(v: Vehicle): void {
-    this.expandedResidentRowId = toggleExpandableRow(this.expandedResidentRowId, this.getResidentRowId(v));
+  closeVehicleModals(): void {
+    this.showNewVehicleModal.set(false);
+    this.showEditVehicleModal.set(false);
+    this.showNewExternalVehicleModal.set(false);
+    this.showEditExternalVehicleModal.set(false);
   }
 
   getExternalRowId(ev: ExternalVehicle): string | number {
@@ -534,36 +958,38 @@ export class VehiclesComponent implements OnInit, AfterViewInit{
   }
 
   isExternalRowOpen(ev: ExternalVehicle): boolean {
-    return isExpandableRowOpen(this.expandedExternalRowId, this.getExternalRowId(ev));
+    return isExpandableRowOpen(this.expandedExternalRowId(), this.getExternalRowId(ev));
   }
 
   toggleExternalRow(ev: ExternalVehicle): void {
-    this.expandedExternalRowId = toggleExpandableRow(this.expandedExternalRowId, this.getExternalRowId(ev));
+    this.expandedExternalRowId.set(
+      toggleExpandableRow(this.expandedExternalRowId(), this.getExternalRowId(ev))
+    );
   }
 
   openViewPhoto(vehicle: Vehicle): void {
-    this.viewPhotoUrl = this.api.getPhotoUrl(vehicle.photo_url!);
+    this.viewPhotoUrl.set(this.api.getPhotoUrl(vehicle.photo_url!));
     const pl = (vehicle.license_plate ?? '').toString().trim();
-    this.viewPhotoTitle = pl ? `Vehículo ${pl}` : `Vehículo (${vehicle.type_vehicle || '—'})`;
-    this.showViewPhotoDialog = true;
+    this.viewPhotoTitle.set(pl ? `Vehículo ${pl}` : `Vehículo (${vehicle.type_vehicle || '—'})`);
+    this.showViewPhotoDialog.set(true);
   }
 
   openExternalVisitPhoto(ev: ExternalVehicle): void {
     if (!ev.photo_url) {
       return;
     }
-    this.viewPhotoUrl = this.api.getPhotoUrl(ev.photo_url);
+    this.viewPhotoUrl.set(this.api.getPhotoUrl(ev.photo_url));
     const plate = (ev.temp_visit_plate || '').trim();
     const name = (ev.temp_visit_name || '').trim();
-    this.viewPhotoTitle = plate
-      ? `Visita externa ${plate}`
-      : (name ? `Visita externa — ${name}` : 'Visita externa');
-    this.showViewPhotoDialog = true;
+    this.viewPhotoTitle.set(
+      plate ? `Visita externa ${plate}` : name ? `Visita externa — ${name}` : 'Visita externa'
+    );
+    this.showViewPhotoDialog.set(true);
   }
 
   closeViewPhoto(): void {
-    this.showViewPhotoDialog = false;
-    this.viewPhotoUrl = null;
+    this.showViewPhotoDialog.set(false);
+    this.viewPhotoUrl.set(null);
   }
 
   getPhotoUrl(photoUrl?: string | null): string {
@@ -571,15 +997,15 @@ export class VehiclesComponent implements OnInit, AfterViewInit{
   }
 
   getVehicleIcon(vehicleType: string): string {
-    return this.vehicleTypeIcons[vehicleType] || '🚗';
+    return this.vehicleTypeIcons[vehicleType] || 'lucideCar';
   }
 
   getExternalVehicleIcon(vehicleType: string): string {
-    return this.externalVehicleTypeIcons[vehicleType] || '🚚';
+    return this.externalVehicleTypeIcons[vehicleType] || 'lucideTruck';
   }
 
   getHouseLocation(v: Vehicle): string {
-    const house = this.houses.find(h => h.house_id === v.house_id);
+    const house = this.houses().find((h) => h.house_id === v.house_id);
     const block = (house?.block_house ?? v.block_house ?? '-').toString().toUpperCase();
     const lot = (house?.lot ?? v.lot ?? '-').toString().toUpperCase();
     const apt = (house?.apartment ?? v.apartment ?? '').toString().trim();
@@ -590,7 +1016,7 @@ export class VehiclesComponent implements OnInit, AfterViewInit{
     return result;
   }
 
-  saveEditVehicle(){
+  saveEditVehicle(): void {
     if (!this.vehicleToEdit.house_id || !this.vehicleToEdit.type_vehicle) {
       this.toastr.error('Los campos obligatorios no pueden estar vacíos');
       this.clean();
@@ -613,21 +1039,20 @@ export class VehiclesComponent implements OnInit, AfterViewInit{
       (payloadEdit as any).license_plate = null;
     }
     this.entranceService.updateVehicle(payloadEdit).subscribe({
-      next:(resUpdate:any)=>{
-        if(resUpdate.success){
+      next: (resUpdate: any) => {
+        if (resUpdate.success) {
           this.toastr.success(resUpdate.message);
           this.handleSuccess();
-        }
-        else{
+        } else {
           console.log(resUpdate.message);
           this.toastr.error('Error al actualizar el vehículo');
         }
       },
-      error:(err)=>{
+      error: (err) => {
         console.log(err);
-        this.toastr.error('Error al actualizar el vehículo')
+        this.toastr.error('Error al actualizar el vehículo');
       },
-    })
+    });
   }
 
   saveNewVehicle(): void {
@@ -646,9 +1071,9 @@ export class VehiclesComponent implements OnInit, AfterViewInit{
       this.toastr.error('Para bicicleta y moto eléctrica debe subir una foto del vehículo.');
       return;
     }
-    this.vehicleToAdd.status_system='ACTIVO'
-    if (!this.vehicleToAdd.status_validated){
-      this.vehicleToAdd.status_validated='PERMITIDO'
+    this.vehicleToAdd.status_system = 'ACTIVO';
+    if (!this.vehicleToAdd.status_validated) {
+      this.vehicleToAdd.status_validated = 'PERMITIDO';
     }
     const payloadNew = { ...this.vehicleToAdd } as Vehicle;
     if (vehicleTypeRequiresLicensePlate(tv)) {
@@ -657,8 +1082,8 @@ export class VehiclesComponent implements OnInit, AfterViewInit{
       (payloadNew as any).license_plate = null;
     }
     this.entranceService.addVehicle(payloadNew).subscribe({
-      next:(res:any)=>{
-        if(res.success){
+      next: (res: any) => {
+        if (res.success) {
           this.toastr.success(res.message);
           this.handleSuccess();
         } else {
@@ -666,19 +1091,18 @@ export class VehiclesComponent implements OnInit, AfterViewInit{
           this.toastr.error('Error al guardar el vehículo');
         }
       },
-      error:(err)=>{
+      error: (err) => {
         console.error(err);
-        this.toastr.error('Error al guardar el vehículo')
-      }
+        this.toastr.error('Error al guardar el vehículo');
+      },
     });
   }
-  
-  //VEHÍCULOS EXTERNOS
-  newExternalVehicle(){
+
+  newExternalVehicle(): void {
     this.externalDurationMinutes = null;
     this.externalStaffHouseId = 0;
-    this.externalVehicleToAdd = new ExternalVehicle('','','','','DELIVERY','PERMITIDO','','ACTIVO');
-    document.getElementById('vehicles-new-external-vehicle-button')?.click();
+    this.externalVehicleToAdd = new ExternalVehicle('', '', '', '', 'DELIVERY', 'PERMITIDO', '', 'ACTIVO');
+    this.showNewExternalVehicleModal.set(true);
   }
 
   lookupExternalVisitOnIdentifierBlur(forEdit = false): void {
@@ -708,6 +1132,7 @@ export class VehiclesComponent implements OnInit, AfterViewInit{
           syncExternalVisitPhotoFields(target);
         }
         if (forEdit && p.operator_notes) target.operator_notes = p.operator_notes;
+        this.formTick.update((n) => n + 1);
         this.toastr.info('Datos reutilizados del registro global');
       },
       error: () => {
@@ -725,13 +1150,13 @@ export class VehiclesComponent implements OnInit, AfterViewInit{
       this.toastr.warning('RENIEC solo aplica a DNI de 8 dígitos.');
       return;
     }
-    if (this.lookingUpExternalReniec) {
+    if (this.lookingUpExternalReniec()) {
       return;
     }
-    this.lookingUpExternalReniec = true;
+    this.lookingUpExternalReniec.set(true);
     this.usersService.getUserFromReniec(doc).subscribe({
       next: (res: any) => {
-        this.lookingUpExternalReniec = false;
+        this.lookingUpExternalReniec.set(false);
         if (res?.success && res?.data) {
           const d = res.data;
           const fullName = [d.nombres, d.apellido_paterno, d.apellido_materno]
@@ -747,30 +1172,29 @@ export class VehiclesComponent implements OnInit, AfterViewInit{
         this.toastr.warning(res?.error || 'No se encontró el DNI en RENIEC.');
       },
       error: (err) => {
-        this.lookingUpExternalReniec = false;
+        this.lookingUpExternalReniec.set(false);
         this.toastr.error(err?.error?.error || err?.message || 'Error consultando RENIEC.');
       },
     });
   }
 
-  editExternalVehicle(externalVehicle: ExternalVehicle) {
+  editExternalVehicle(externalVehicle: ExternalVehicle): void {
     this.externalVehicleToEdit = { ...externalVehicle } as ExternalVehicle;
     syncExternalVisitPhotoFields(this.externalVehicleToEdit);
     const tid = (externalVehicle as any).temp_visit_id ?? (externalVehicle as any).id;
     if (tid) {
       (this.externalVehicleToEdit as any).id = tid;
     }
-    document.getElementById('vehicles-edit-external-vehicle-button')?.click();
+    this.showEditExternalVehicleModal.set(true);
   }
 
-  saveEditExternalVehicle(){
-    // Validar campos obligatorios
+  saveEditExternalVehicle(): void {
     if (!this.externalVehicleToEdit.temp_visit_name?.trim() || !this.normalizeExternalIdentity(this.externalVehicleToEdit)) {
       this.toastr.error('Los campos obligatorios no pueden estar vacíos');
       this.clean();
       return;
     }
-  
+
     this.entranceService.updateExternalVehicle(this.externalVehicleToEdit).subscribe({
       next: (resUpdateExternalVehicle: any) => {
         if (resUpdateExternalVehicle.success) {
@@ -787,15 +1211,14 @@ export class VehiclesComponent implements OnInit, AfterViewInit{
       },
     });
   }
-  
+
   saveNewExternalVehicle(): void {
-    // Validar campos obligatorios
     if (!this.externalVehicleToAdd.temp_visit_name?.trim() || !this.normalizeExternalIdentity(this.externalVehicleToAdd)) {
       this.toastr.error('Los campos obligatorios no pueden estar vacíos');
       this.clean();
       return;
     }
-  
+
     this.externalVehicleToAdd.status_system = 'ACTIVO';
 
     if (!this.externalVehicleToAdd.status_validated) {
@@ -901,25 +1324,24 @@ export class VehiclesComponent implements OnInit, AfterViewInit{
     }
     return true;
   }
-  
 
-  private handleSuccess() {
+  private handleSuccess(): void {
     this.clean();
-    this.entranceService.getAllVehicles().subscribe((res: any) => {
-      this.vehicles = Array.isArray(res) ? res : (res?.data ?? []);
-    });
+    this.closeVehicleModals();
+    this.loadResidentVehicles();
     this.reloadExternalVehicles();
   }
-  
-  public clean(){
+
+  public clean(): void {
     this.vehicleToAdd = new Vehicle('', 'AUTOMOVIL', 0, 'PERMITIDO', '', '', 'PROPIETARIO', '', '', '');
     this.vehicleToEdit = new Vehicle('', 'AUTOMOVIL', 0, 'PERMITIDO', '', '', 'PROPIETARIO', '', '', '');
-    this.externalVehicleToAdd = new ExternalVehicle('','','','','','','','',);
-    this.externalVehicleToEdit = new ExternalVehicle('','','','','','','','',);
+    this.externalVehicleToAdd = new ExternalVehicle('', '', '', '', '', '', '', '');
+    this.externalVehicleToEdit = new ExternalVehicle('', '', '', '', '', '', '', '');
     this.externalStaffHouseId = 0;
     this.externalDurationMinutes = null;
+    this.closeVehicleModals();
   }
- 
+
   isRegistroActivo(value: string | null | undefined): boolean {
     return checkRegistroActivo(value);
   }
@@ -929,47 +1351,50 @@ export class VehiclesComponent implements OnInit, AfterViewInit{
   }
 
   toggleVehicleRegistro(vehicle: Vehicle): void {
-    if (!this.canManageVehiclesCrud) return;
+    if (!this.canManageVehiclesCrud()) return;
     const prev = vehicle.status_system || 'ACTIVO';
     const next = toggleRegistroValue(prev);
     vehicle.status_system = next;
+    this.vehicles.update((list) => [...list]);
     this.entranceService.updateVehicle(vehicle).subscribe({
       next: (res: any) => {
         if (res?.success !== false) {
           this.toastr.success(`${LABEL_STATUS_SYSTEM}: ${next}`);
         } else {
           vehicle.status_system = prev;
+          this.vehicles.update((list) => [...list]);
           this.toastr.error('Error al actualizar el estado del registro');
         }
       },
       error: () => {
         vehicle.status_system = prev;
+        this.vehicles.update((list) => [...list]);
         this.toastr.error('Error al actualizar el estado del registro');
-      }
+      },
     });
   }
 
   toggleExternalVehicleRegistro(ev: ExternalVehicle): void {
-    if (!this.canEditExternalVisits) return;
+    if (!this.canEditExternalVisits()) return;
     const prev = ev.status_system || 'ACTIVO';
     const next = toggleRegistroValue(prev);
     ev.status_system = next;
+    this.externalVehicles.update((list) => [...list]);
     this.entranceService.updateExternalVehicle(ev).subscribe({
       next: (res: any) => {
         if (res?.success !== false) {
           this.toastr.success(`${LABEL_STATUS_SYSTEM}: ${next}`);
         } else {
           ev.status_system = prev;
+          this.externalVehicles.update((list) => [...list]);
           this.toastr.error('Error al actualizar el estado del registro');
         }
       },
       error: () => {
         ev.status_system = prev;
+        this.externalVehicles.update((list) => [...list]);
         this.toastr.error('Error al actualizar el estado del registro');
-      }
+      },
     });
   }
-
 }
-
-

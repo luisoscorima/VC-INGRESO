@@ -99,7 +99,7 @@
     0 0 0 2px rgba(251, 191, 36, 0.5);
 }
 
-.login-btn mat-icon {
+.login-btn ng-icon {
   color: #fff !important;
 }
 
@@ -111,7 +111,7 @@
     0 0 0 2px rgba(252, 211, 77, 0.65);
 }
 
-.login-btn:hover:not(:disabled) mat-icon {
+.login-btn:hover:not(:disabled) ng-icon {
   color: #fff !important;
 }
 
@@ -162,11 +162,8 @@
     0 0 0 2px rgba(251, 191, 36, 0.45);
 }
 
-.landing-info-circle mat-icon {
+.landing-info-circle ng-icon {
   color: #fff !important;
-  font-size: 26px;
-  width: 26px;
-  height: 26px;
 }
 
 .landing-info-circle:hover,
@@ -179,8 +176,8 @@
   outline: none;
 }
 
-.landing-info-circle:hover mat-icon,
-.landing-info-circle:focus-visible mat-icon {
+.landing-info-circle:hover ng-icon,
+.landing-info-circle:focus-visible ng-icon {
   color: #fff !important;
 }
 

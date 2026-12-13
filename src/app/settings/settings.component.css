@@ -21,13 +21,13 @@
 }
 
 :host ::ng-deep .mat-mdc-tab-group {
-  --mat-tab-header-active-label-text-color: rgb(217 119 6);
-  --mat-tab-header-active-ripple-color: rgb(217 119 6);
-  --mat-tab-header-inactive-label-text-color: rgb(107 114 128);
-  --mat-tab-header-inactive-hover-label-text-color: rgb(55 65 81);
-  --mat-tab-header-active-focus-label-text-color: rgb(217 119 6);
-  --mat-tab-header-active-hover-label-text-color: rgb(217 119 6);
-  --mdc-tab-indicator-active-indicator-color: rgb(217 119 6);
+  --mat-tab-active-label-text-color: rgb(217 119 6);
+  --mat-tab-active-ripple-color: rgb(217 119 6);
+  --mat-tab-inactive-label-text-color: rgb(107 114 128);
+  --mat-tab-inactive-hover-label-text-color: rgb(55 65 81);
+  --mat-tab-active-focus-label-text-color: rgb(217 119 6);
+  --mat-tab-active-hover-label-text-color: rgb(217 119 6);
+  --mat-tab-active-indicator-color: rgb(217 119 6);
   min-width: 0;
   max-width: 100%;
 }
@@ -42,8 +42,8 @@
 }
 
 .dark :host ::ng-deep .mat-mdc-tab-group {
-  --mat-tab-header-inactive-label-text-color: rgb(156 163 175);
-  --mat-tab-header-inactive-hover-label-text-color: rgb(229 231 235);
+  --mat-tab-inactive-label-text-color: rgb(156 163 175);
+  --mat-tab-inactive-hover-label-text-color: rgb(229 231 235);
 }
 
 :host ::ng-deep .mat-mdc-tab .mdc-tab__text-label {

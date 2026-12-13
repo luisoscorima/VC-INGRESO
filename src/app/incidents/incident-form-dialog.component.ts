@@ -1,17 +1,22 @@
-import { Component, Inject, OnDestroy, OnInit } from '@angular/core';
-import { MAT_DIALOG_DATA, MatDialogModule, MatDialogRef } from '@angular/material/dialog';
-import { CommonModule } from '@angular/common';
+import { SpartanSharedModule } from '../ui/spartan-shared.module';
+import { Component, EventEmitter, Input, OnDestroy, OnInit, Output } from '@angular/core';
+
 import { FormsModule } from '@angular/forms';
-import { MatIconModule } from '@angular/material/icon';
-import { MatButtonModule } from '@angular/material/button';
-import { ToastrService } from 'ngx-toastr';
+import { NgIcon, provideIcons } from '@ng-icons/core';
+import { lucideX } from '@ng-icons/lucide';
+import { HlmButtonImports } from '@spartan-ng/helm/button';
+import { HlmCardImports } from '@spartan-ng/helm/card';
+import { HlmInputImports } from '@spartan-ng/helm/input';
+import { HlmLabelImports } from '@spartan-ng/helm/label';
+import { HlmTextareaImports } from '@spartan-ng/helm/textarea';
+import { ToastService as ToastrService } from '../ui/toast.service';
 import { AccessIncidentService, IncidentFormDialogData } from './access-incident.service';
 import { ApiService } from '../api.service';
 import { compressImageFile, MOBILE_PHOTO_COMPRESS } from '../shared/compress-image';
 import { PhotoSourcePickerComponent } from '../shared/photo-source-picker/photo-source-picker.component';
 
-/** panelClass para MatDialog (estilos en styles.css → .vc-incident-dialog) */
-export const INCIDENT_DIALOG_PANEL_CLASS = 'vc-incident-dialog';
+/** Antes era panelClass de MatDialog. Se conserva para no romper imports. */
+export const INCIDENT_DIALOG_PANEL_CLASS = '';
 
 interface AccessPointOption {
   id: number;
@@ -32,122 +37,172 @@ interface PendingPhoto {
 }
 
 @Component({
-  selector: 'app-incident-form-dialog',
-  standalone: true,
-  imports: [CommonModule, FormsModule, MatDialogModule, MatIconModule, MatButtonModule, PhotoSourcePickerComponent],
-  template: `
-    <h2 mat-dialog-title class="vc-incident-dialog__title">
-      Incidencia del acceso
-    </h2>
-    <mat-dialog-content class="!pt-2">
-      <div class="space-y-4">
-        <div>
-          <label class="vc-incident-dialog__label mb-1 block text-xs font-medium text-gray-700">Punto de acceso</label>
-          <select
-            [(ngModel)]="accessPointId"
-            [disabled]="!!data.lockAccessPoint || loadingPoints"
-            class="vc-select-sm w-full">
-            <option [ngValue]="null">— Seleccione —</option>
-            <option *ngFor="let p of accessPoints" [ngValue]="p.id">{{ p.name }}</option>
-          </select>
-        </div>
-
-        <div class="grid grid-cols-2 gap-3">
+    selector: 'app-incident-form-dialog',
+    imports: [SpartanSharedModule, 
+        FormsModule,
+        NgIcon,
+        ...HlmButtonImports,
+        ...HlmCardImports,
+        ...HlmInputImports,
+        ...HlmLabelImports,
+        ...HlmTextareaImports,
+        PhotoSourcePickerComponent,
+    ],
+    providers: [provideIcons({ lucideX })],
+    host: {
+        class: 'fixed inset-0 z-[80] flex items-center justify-center bg-black/50 p-4',
+    },
+    template: `
+    <div
+      hlmCard
+      class="flex max-h-[90vh] w-full max-w-lg flex-col"
+      (click)="$event.stopPropagation()"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="incident-form-title">
+      <header hlmCardHeader class="flex flex-row items-center justify-between gap-3">
+        <h2 id="incident-form-title" hlmCardTitle>Incidencia del acceso</h2>
+        <button type="button" hlmBtn variant="ghost" size="icon" (click)="close()" [disabled]="saving" aria-label="Cerrar">
+          <ng-icon name="lucideX" size="1.1rem" />
+        </button>
+      </header>
+      <div hlmCardContent class="overflow-y-auto">
+        <div class="space-y-4">
           <div>
-            <label class="vc-incident-dialog__label mb-1 block text-xs font-medium text-gray-700">Mz (opcional)</label>
+            <label hlmLabel class="mb-1 block">Punto de acceso</label>
             <select
-              [(ngModel)]="selectedBlock"
-              (ngModelChange)="onBlockChange()"
-              [disabled]="loadingHouses"
-              class="vc-select-sm w-full">
-              <option value="">— Ninguna —</option>
-              <option *ngFor="let b of uniqueBlocks" [value]="b">Mz: {{ b }}</option>
+              [(ngModel)]="accessPointId"
+              [disabled]="!!data.lockAccessPoint || loadingPoints"
+              hlmInput
+              class="w-full">
+              <option [ngValue]="null">— Seleccione —</option>
+              @for (p of accessPoints; track p.id) {
+                <option [ngValue]="p.id">{{ p.name }}</option>
+              }
             </select>
           </div>
-          <div>
-            <label class="vc-incident-dialog__label mb-1 block text-xs font-medium text-gray-700">Lote (opcional)</label>
-            <select
-              [(ngModel)]="selectedLot"
-              (ngModelChange)="onLotChange()"
-              [disabled]="loadingHouses || !selectedBlock"
-              class="vc-select-sm w-full">
-              <option value="">— Seleccione —</option>
-              <option *ngFor="let lot of uniqueLots" [value]="lot">Lt: {{ lot }}</option>
-            </select>
-          </div>
-        </div>
-        <p *ngIf="data.mode === 'scan'" class="text-xs text-gray-500 dark:text-gray-400">
-          Queda ligada a este acceso (escáner o historial). En denegados o visitas sin casa puede indicar Mz/Lote.
-        </p>
 
-        <div *ngIf="apartmentOptions.length > 1">
-          <label class="vc-incident-dialog__label mb-1 block text-xs font-medium text-gray-700">Dpto (opcional)</label>
-          <select [(ngModel)]="selectedApartment" class="vc-select-sm w-full">
-            <option value="">— Sin dpto / primero —</option>
-            <option *ngFor="let apt of apartmentOptions" [value]="apt">{{ apt }}</option>
-          </select>
-        </div>
-
-        <div>
-          <label class="vc-incident-dialog__label mb-1 block text-xs font-medium text-gray-700">Descripción</label>
-          <textarea
-            [(ngModel)]="description"
-            rows="4"
-            maxlength="2000"
-            placeholder="Describa la incidencia…"
-            class="vc-field w-full resize-y"></textarea>
-        </div>
-
-        <div>
-          <label class="vc-incident-dialog__label mb-1 block text-xs font-medium text-gray-700">
-            Fotos (opcional, máx. {{ maxPhotos }})
-          </label>
-          <div *ngIf="photos.length" class="mt-2 grid grid-cols-2 gap-2 sm:grid-cols-3">
-            <div *ngFor="let ph of photos; let i = index" class="relative overflow-hidden rounded-lg border border-gray-200 dark:border-gray-600">
-              <img [src]="ph.preview" [alt]="'Foto ' + (i + 1)" class="h-28 w-full object-cover" />
-              <button
-                type="button"
-                class="absolute right-1 top-1 rounded-full bg-black/60 p-1 text-white hover:bg-black/80"
-                [disabled]="compressingPhoto || saving"
-                (click)="removePhoto(i)"
-                title="Quitar foto"
-                aria-label="Quitar foto">
-                <mat-icon class="!h-4 !w-4 !text-base">close</mat-icon>
-              </button>
-              <span class="absolute bottom-1 left-1 rounded bg-black/50 px-1.5 py-0.5 text-[10px] text-white">
-                {{ i + 1 }}/{{ photos.length }}
-              </span>
+          <div class="grid grid-cols-2 gap-3">
+            <div>
+              <label hlmLabel class="mb-1 block">Mz (opcional)</label>
+              <select
+                [(ngModel)]="selectedBlock"
+                (ngModelChange)="onBlockChange()"
+                [disabled]="loadingHouses"
+                hlmInput
+                class="w-full">
+                <option value="">— Ninguna —</option>
+                @for (b of uniqueBlocks; track b) {
+                  <option [value]="b">Mz: {{ b }}</option>
+                }
+              </select>
+            </div>
+            <div>
+              <label hlmLabel class="mb-1 block">Lote (opcional)</label>
+              <select
+                [(ngModel)]="selectedLot"
+                (ngModelChange)="onLotChange()"
+                [disabled]="loadingHouses || !selectedBlock"
+                hlmInput
+                class="w-full">
+                <option value="">— Seleccione —</option>
+                @for (lot of uniqueLots; track lot) {
+                  <option [value]="lot">Lt: {{ lot }}</option>
+                }
+              </select>
             </div>
           </div>
+          @if (data.mode === 'scan') {
+            <p class="text-xs text-gray-500 dark:text-gray-400">
+              Queda ligada a este acceso (escáner o historial). En denegados o visitas sin casa puede indicar Mz/Lote.
+            </p>
+          }
 
-          <app-photo-source-picker
-            *ngIf="canAddPhoto"
-            [zoneTitle]="photos.length ? 'Añadir otra foto' : 'Añadir imagen'"
-            [cameraLabel]="photos.length ? 'Tomar otra' : 'Tomar foto'"
-            [compressing]="compressingPhoto"
-            [disabled]="saving"
-            (fileSelected)="onPhotoFileSelected($event)"
-          />
-          <p *ngIf="photos.length >= maxPhotos" class="mt-1 text-xs text-gray-500">
-            Límite de {{ maxPhotos }} fotos alcanzado.
-          </p>
+          @if (apartmentOptions.length > 1) {
+            <div>
+              <label hlmLabel class="mb-1 block">Dpto (opcional)</label>
+              <select [(ngModel)]="selectedApartment" hlmInput class="w-full">
+                <option value="">— Sin dpto / primero —</option>
+                @for (apt of apartmentOptions; track apt) {
+                  <option [value]="apt">{{ apt }}</option>
+                }
+              </select>
+            </div>
+          }
+
+          <div>
+            <label hlmLabel class="mb-1 block">Descripción</label>
+            <textarea
+              [(ngModel)]="description"
+              rows="4"
+              maxlength="2000"
+              placeholder="Describa la incidencia…"
+              hlmTextarea
+              class="w-full resize-y"></textarea>
+          </div>
+
+          <div>
+            <label hlmLabel class="mb-1 block">
+              Fotos (opcional, máx. {{ maxPhotos }})
+            </label>
+            @if (photos.length) {
+              <div class="mt-2 grid grid-cols-2 gap-2 sm:grid-cols-3">
+                @for (ph of photos; track ph.id; let i = $index) {
+                  <div class="relative overflow-hidden rounded-lg border border-gray-200 dark:border-gray-600">
+                    <img [src]="ph.preview" [alt]="'Foto ' + (i + 1)" class="h-28 w-full object-cover" />
+                    <button
+                      type="button"
+                      class="absolute right-1 top-1 rounded-full bg-black/60 p-1 text-white hover:bg-black/80"
+                      [disabled]="compressingPhoto || saving"
+                      (click)="removePhoto(i)"
+                      title="Quitar foto"
+                      aria-label="Quitar foto">
+                      <ng-icon name="lucideX" size="0.9rem" />
+                    </button>
+                    <span class="absolute bottom-1 left-1 rounded bg-black/50 px-1.5 py-0.5 text-[10px] text-white">
+                      {{ i + 1 }}/{{ photos.length }}
+                    </span>
+                  </div>
+                }
+              </div>
+            }
+
+            @if (canAddPhoto) {
+              <app-photo-source-picker
+                [zoneTitle]="photos.length ? 'Añadir otra foto' : 'Añadir imagen'"
+                [cameraLabel]="photos.length ? 'Tomar otra' : 'Tomar foto'"
+                [compressing]="compressingPhoto"
+                [disabled]="saving"
+                (fileSelected)="onPhotoFileSelected($event)"
+                />
+            }
+            @if (photos.length >= maxPhotos) {
+              <p class="mt-1 text-xs text-gray-500">
+                Límite de {{ maxPhotos }} fotos alcanzado.
+              </p>
+            }
+          </div>
         </div>
       </div>
-    </mat-dialog-content>
-    <mat-dialog-actions align="end" class="!gap-2 !px-6 !pb-4">
-      <button type="button" class="vc-btn-cancel" (click)="close()" [disabled]="saving">Cancelar</button>
-      <button
-        type="button"
-        class="vc-btn-primary !px-5 !py-2.5"
-        (click)="submit()"
-        [disabled]="saving || compressingPhoto || !canSubmit">
-        {{ saving ? 'Guardando…' : 'Registrar' }}
-      </button>
-    </mat-dialog-actions>
-  `,
+      <div hlmCardFooter class="justify-end gap-2">
+        <button type="button" hlmBtn variant="outline" (click)="close()" [disabled]="saving">Cancelar</button>
+        <button
+          type="button"
+          hlmBtn
+          (click)="submit()"
+          [disabled]="saving || compressingPhoto || !canSubmit">
+          {{ saving ? 'Guardando…' : 'Registrar' }}
+        </button>
+      </div>
+    </div>
+    `
 })
 export class IncidentFormDialogComponent implements OnInit, OnDestroy {
   readonly maxPhotos = 5;
+
+  @Input({ required: true }) data!: IncidentFormDialogData;
+  @Output() closed = new EventEmitter<void>();
+  @Output() saved = new EventEmitter<void>();
 
   accessPoints: AccessPointOption[] = [];
   accessPointId: number | null = null;
@@ -166,15 +221,10 @@ export class IncidentFormDialogComponent implements OnInit, OnDestroy {
   selectedApartment = '';
 
   constructor(
-    private readonly dialogRef: MatDialogRef<IncidentFormDialogComponent, boolean>,
-    @Inject(MAT_DIALOG_DATA) public readonly data: IncidentFormDialogData,
     private readonly incidentService: AccessIncidentService,
     private readonly api: ApiService,
     private readonly toastr: ToastrService
-  ) {
-    // Evita que un toque fuera (p. ej. bajar el teclado en móvil) cierre el modal y pierda fotos.
-    this.dialogRef.disableClose = true;
-  }
+  ) {}
 
   ngOnInit(): void {
     this.accessPointId = this.data.accessPointId ?? null;
@@ -394,7 +444,6 @@ export class IncidentFormDialogComponent implements OnInit, OnDestroy {
       if (ctx.status_validated) form.append('status_validated', ctx.status_validated);
     }
 
-    // Casa elegida por el operario (manual o escaneo denegado / sin casa)
     const houseId = this.resolveHouseId() ?? (this.data.mode === 'scan' ? this.data.scanContext?.house_id ?? null : null);
     if (houseId) {
       form.append('house_id', String(houseId));
@@ -409,7 +458,7 @@ export class IncidentFormDialogComponent implements OnInit, OnDestroy {
       next: () => {
         this.saving = false;
         this.toastr.success('Incidencia registrada');
-        this.dialogRef.close(true);
+        this.saved.emit();
       },
       error: (e: Error) => {
         this.saving = false;
@@ -419,6 +468,6 @@ export class IncidentFormDialogComponent implements OnInit, OnDestroy {
   }
 
   close(): void {
-    this.dialogRef.close(false);
+    this.closed.emit();
   }
 }

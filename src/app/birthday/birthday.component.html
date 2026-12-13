@@ -1,112 +1,110 @@
-<div class="vc-page min-h-screen">
-  <div class="vc-page-inner vc-card">
-      <div class="vc-card-header">
-        <div>
-          <h1 class="vc-card-title">Cumpleaños</h1>
-          <p class="mt-0.5 text-sm text-gray-600 dark:text-gray-400">Personas que cumplen años el día seleccionado</p>
+<app-page-shell title="Cumpleaños" subtitle="Personas que cumplen años el día seleccionado" [fullHeight]="true">
+  <div class="space-y-4">
+    <div class="vc-filter-row">
+      <div class="flex flex-col gap-1 min-w-[160px]">
+        <label hlmLabel for="birthday-date">Fecha</label>
+        <input
+          id="birthday-date"
+          type="date"
+          name="birthdayDate"
+          [ngModel]="fechaInputYmd"
+          (ngModelChange)="onDateInput($event)"
+          hlmInput
+        />
+      </div>
+      <div class="flex flex-col gap-1 flex-1 min-w-[200px]">
+        <label hlmLabel for="birthday-search">Búsqueda</label>
+        <input
+          id="birthday-search"
+          type="search"
+          name="birthdaySearch"
+          [(ngModel)]="searchTerm"
+          (ngModelChange)="onBirthdaySearchChange()"
+          placeholder="Nombre, documento, domicilio…"
+          hlmInput
+          autocomplete="off"
+        />
+      </div>
+    </div>
+
+    <div hlmTableContainer>
+      <table hlmTable class="w-full text-left">
+        <thead hlmTHead>
+          <tr hlmTr>
+            @if (showDocColumn) {
+              <th hlmTh>N° documento</th>
+            }
+            <th hlmTh>Nombre</th>
+            <th hlmTh>Fecha nac.</th>
+            <th hlmTh>Domicilio</th>
+            <th hlmTh class="text-right">Acciones</th>
+          </tr>
+        </thead>
+        <tbody hlmTBody>
+          @for (a of paginatedNeighbors; track a) {
+            <tr hlmTr>
+              @if (showDocColumn) {
+                <td hlmTd class="whitespace-nowrap">{{ a.doc_number }}</td>
+              }
+              <td hlmTd class="whitespace-nowrap">
+                {{ a.first_name }} {{ a.paternal_surname }}
+                @if ((a.maternal_surname || '').trim()) {
+                  <span> {{ a.maternal_surname }}</span>
+                }
+              </td>
+              <td hlmTd>{{ a.birth_date | date : "d 'de' MMMM" }}</td>
+              <td hlmTd>{{ getHouseDisplay(a) }}</td>
+              <td hlmTd class="text-right whitespace-nowrap">
+                <button
+                  type="button"
+                  (click)="felicitar(a)"
+                  hlmBtn
+                  variant="outline"
+                  size="icon"
+                  title="Felicitar"
+                  aria-label="Felicitar"
+                >
+                  <ng-icon name="lucideCake" size="1.1rem" />
+                </button>
+              </td>
+            </tr>
+          }
+          @if (!paginatedNeighbors.length) {
+            <tr hlmTr>
+              <td hlmTd [attr.colspan]="showDocColumn ? 5 : 4" class="py-8 text-center text-muted-foreground">
+                @if (searchTerm.trim()) {
+                  No hay resultados para «{{ searchTerm }}» en este día.
+                } @else {
+                  No hay cumpleaños el día seleccionado.
+                }
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+
+    @if (filteredNeighbors.length > 0) {
+      <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 text-sm text-muted-foreground">
+        <div class="flex items-center gap-2">
+          <span>Filas por página</span>
+          <select
+            [(ngModel)]="pageSize"
+            (ngModelChange)="onPageSizeChange()"
+            class="rounded-lg border border-input bg-background py-1 pl-2 pr-8 text-sm"
+          >
+            @for (n of pageSizeOptions; track n) {
+              <option [ngValue]="n">{{ n }}</option>
+            }
+          </select>
+          <span>Mostrando {{ filteredNeighbors.length }} resultado(s)</span>
+        </div>
+        <div class="flex items-center gap-2">
+          <button type="button" (click)="previousPage()" [disabled]="currentPage === 1" hlmBtn variant="outline" size="sm">Anterior</button>
+          <span>Página {{ currentPage }} de {{ totalPages }}</span>
+          <button type="button" (click)="nextPage()" [disabled]="currentPage >= totalPages" hlmBtn variant="outline" size="sm">Siguiente</button>
         </div>
       </div>
-
-      <div class="p-5 space-y-4">
-        <div class="vc-filter-row">
-            <div class="flex flex-col gap-1 min-w-[160px]">
-              <label for="birthday-date" class="text-xs font-medium text-gray-700 dark:text-gray-300">Fecha</label>
-              <input
-                id="birthday-date"
-                type="date"
-                name="birthdayDate"
-                [ngModel]="fechaInputYmd"
-                (ngModelChange)="onDateInput($event)"
-                class="vc-field"
-              />
-            </div>
-            <div class="flex flex-col gap-1 flex-1 min-w-[200px]">
-              <label for="birthday-search" class="text-xs font-medium text-gray-700 dark:text-gray-300">Búsqueda</label>
-              <input
-                id="birthday-search"
-                type="search"
-                name="birthdaySearch"
-                [(ngModel)]="searchTerm"
-                (ngModelChange)="onBirthdaySearchChange()"
-                placeholder="Nombre, documento, domicilio…"
-                class="vc-input-search"
-                autocomplete="off"
-              />
-            </div>
-          </div>
-
-        <div class="vc-table-wrap bg-white dark:bg-gray-950/50">
-          <table class="vc-table w-full text-left">
-            <thead>
-              <tr class="vc-thead-row">
-                <th *ngIf="showDocColumn" class="vc-th">N° documento</th>
-                <th class="vc-th">Nombre</th>
-                <th class="vc-th">Fecha nac.</th>
-                <th class="vc-th">Domicilio</th>
-                <th class="vc-th text-right">Acciones</th>
-              </tr>
-            </thead>
-            <tbody>
-              <tr *ngFor="let a of paginatedNeighbors" class="vc-tbody-row bg-white dark:bg-gray-900/40">
-                <td *ngIf="showDocColumn" class="vc-td whitespace-nowrap">{{ a.doc_number }}</td>
-                <td class="vc-td whitespace-nowrap">
-                  {{ a.first_name }} {{ a.paternal_surname
-                  }}<span *ngIf="(a.maternal_surname || '').trim()"> {{ a.maternal_surname }}</span>
-                </td>
-                <td class="vc-td">{{ a.birth_date | date : "d 'de' MMMM" }}</td>
-                <td class="vc-td">{{ getHouseDisplay(a) }}</td>
-                <td class="vc-td text-right whitespace-nowrap">
-                  <button
-                    type="button"
-                    (click)="felicitar(a)"
-                    class="vc-action-btn vc-action-btn--celebrate"
-                    title="Felicitar"
-                    aria-label="Felicitar"
-                  >
-                    <svg fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
-                      <path
-                        stroke-linecap="round"
-                        stroke-linejoin="round"
-                        stroke-width="2"
-                        d="M12 8v13m0-13V6a2 2 0 112 2h-2zm0 0V5.5A2.5 2.5 0 109.5 8H12zm-7 4h14M5 12a2 2 0 110-4h9a2 2 0 110 4M5 12v7a2 2 0 002 2h10a2 2 0 002-2v-7"
-                      />
-                    </svg>
-                  </button>
-                </td>
-              </tr>
-              <tr *ngIf="!paginatedNeighbors.length">
-                <td [attr.colspan]="showDocColumn ? 5 : 4" class="px-3 py-8 text-center text-gray-500 dark:text-gray-400">
-                  <ng-container *ngIf="searchTerm.trim(); else noBirthdays">
-                    No hay resultados para «{{ searchTerm }}» en este día.
-                  </ng-container>
-                  <ng-template #noBirthdays>No hay cumpleaños el día seleccionado.</ng-template>
-                </td>
-              </tr>
-            </tbody>
-          </table>
-        </div>
-
-        <div
-          class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 text-sm text-gray-700 dark:text-gray-300"
-          *ngIf="filteredNeighbors.length > 0"
-        >
-          <div class="flex items-center gap-2">
-            <span>Filas por página</span>
-            <select
-              [(ngModel)]="pageSize"
-              (ngModelChange)="onPageSizeChange()"
-              class="rounded-lg border border-gray-300 bg-white py-1 pl-2 pr-8 text-sm dark:border-gray-600 dark:bg-gray-800 dark:text-gray-100"
-            >
-              <option *ngFor="let n of pageSizeOptions" [ngValue]="n">{{ n }}</option>
-            </select>
-            <span>Mostrando {{ filteredNeighbors.length }} resultado(s)</span>
-          </div>
-          <div class="flex items-center gap-2">
-            <button type="button" (click)="previousPage()" [disabled]="currentPage === 1" class="vc-btn-outline">Anterior</button>
-            <span>Página {{ currentPage }} de {{ totalPages }}</span>
-            <button type="button" (click)="nextPage()" [disabled]="currentPage >= totalPages" class="vc-btn-outline">Siguiente</button>
-          </div>
-        </div>
-      </div>
+    }
   </div>
-</div>
+</app-page-shell>

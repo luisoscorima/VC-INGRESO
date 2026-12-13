@@ -1,682 +1,308 @@
-<div class="vc-page">
-    <div class="relative vc-page-inner vc-card bg-white dark:bg-gray-900/50 p-4 sm:p-6">
-    <div
-      *ngIf="loading"
-      class="absolute inset-0 z-10 flex items-center justify-center rounded-lg bg-white/80 dark:bg-gray-900/80">
-      <svg
-        class="h-10 w-10 animate-spin text-teal-600 dark:text-teal-400"
-        xmlns="http://www.w3.org/2000/svg"
-        fill="none"
-        viewBox="0 0 24 24"
-        aria-hidden="true">
-        <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
-        <path
-          class="opacity-75"
-          fill="currentColor"
-          d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
-      </svg>
-    </div>
-
-    <h2 class="mb-1 text-xl font-semibold text-gray-900 dark:text-white">Historial de accesos</h2>
-    <p class="mb-4 text-sm text-gray-600 dark:text-gray-400">
-      Por defecto se muestran <strong>todos</strong> los registros (accesos normales y temporales) en <strong>todos</strong> los puntos.
-    </p>
-
-    <div class="mb-4 vc-filter-row lg:flex-wrap lg:items-end">
-      <div class="min-w-[200px] flex-1">
-        <label class="mb-1 block text-xs font-medium text-gray-700 dark:text-gray-300">Filtrar por punto (opcional)</label>
-        <select
-          [(ngModel)]="access_point"
-          (ngModelChange)="onAccessPointChange()"
-          class="vc-select-sm w-full">
-          <option [ngValue]="null">Todos los puntos</option>
-          <option *ngFor="let p of accessPointOptions" [ngValue]="p.id">{{ p.label | uppercase }}</option>
-        </select>
-      </div>
-
-      <div class="flex min-w-[260px] flex-1 flex-wrap gap-3">
-        <div class="min-w-[140px] flex-1">
-          <label class="mb-1 block text-xs font-medium text-gray-700 dark:text-gray-300">Desde</label>
-          <input
-            type="date"
-            [ngModel]="fechaInicialInput"
-            (ngModelChange)="onFechaInicialInput($event)"
-            class="vc-field w-full" />
-        </div>
-        <div class="min-w-[140px] flex-1">
-          <label class="mb-1 block text-xs font-medium text-gray-700 dark:text-gray-300">Hasta</label>
-          <input
-            type="date"
-            [ngModel]="fechaFinalInput"
-            (ngModelChange)="onFechaFinalInput($event)"
-            class="vc-field w-full" />
-        </div>
-      </div>
-    </div>
-
-    <div class="mb-4 vc-filter-row sm:items-end">
-      <div class="w-full flex-1 sm:min-w-[240px]">
-        <label class="mb-1 block text-xs font-medium text-gray-700 dark:text-gray-300">Buscar en tabla</label>
-        <input
-          type="search"
-          [ngModel]="filterQuery"
-          (ngModelChange)="onFilterInput($event)"
-          placeholder="Documento, nombre, domicilio, DNI/placa/nombre (también de foto)…"
-          class="vc-input-search w-full" />
-      </div>
-      <div class="w-full sm:w-48">
-        <label class="mb-1 block text-xs font-medium text-gray-700 dark:text-gray-300">Origen</label>
-        <select [(ngModel)]="sourceFilter" (ngModelChange)="onSourceFilterChange()" class="vc-select-sm w-full">
-          <option value="">Todos</option>
-          <option value="manual">Manual</option>
-          <option value="qr">QR</option>
-          <option value="camera">Cámara</option>
-        </select>
-      </div>
+<app-page-shell
+  title="Historial de accesos"
+  subtitle="Por defecto se muestran todos los registros (accesos normales y temporales) en todos los puntos."
+>
+  <div pageActions class="flex flex-wrap gap-2">
+    <button
+      hlmBtn
+      type="button"
+      class="h-11"
+      [disabled]="loading() || !filteredRows().length"
+      (click)="exportExcel()"
+    >
+      <ng-icon name="lucideDownload" size="1.1rem" class="mr-1.5" />
+      Excel
+    </button>
+    <div class="relative">
       <button
+        hlmBtn
+        variant="outline"
         type="button"
-        [disabled]="loading || !filteredRows.length"
-        (click)="exportExcel()"
-        class="vc-btn-primary shrink-0 px-5 py-2.5">
-        Exportar Excel
-      </button>
-      <button
-        type="button"
-        class="vc-btn-outline shrink-0 px-4 py-2.5 inline-flex items-center gap-1"
-        [matMenuTriggerFor]="historyColsMenu"
-        matTooltip="Elegir columnas visibles en la tabla (el Excel sigue exportando todo)"
-        matTooltipClass="history-cell-tooltip"
-        matTooltipTouchGestures="off"
-        matTooltipPosition="above">
-        <mat-icon class="!h-4 !w-4 !text-base !leading-none">view_column</mat-icon>
+        class="h-11"
+        (click)="colsMenuOpen.set(!colsMenuOpen())"
+        title="Elegir columnas visibles en la tabla (el Excel sigue exportando todo)"
+      >
+        <ng-icon name="lucideColumns3" size="1.1rem" class="mr-1.5" />
         Columnas
       </button>
-      <mat-menu #historyColsMenu="matMenu" xPosition="before">
+      @if (colsMenuOpen()) {
         <div
-          class="min-w-[14rem] max-h-[min(70vh,28rem)] overflow-auto px-3 py-2"
-          (click)="$event.stopPropagation()">
-          <p class="mb-2 mt-0 text-[0.7rem] font-bold uppercase tracking-wide text-slate-500 dark:text-slate-400">
+          class="absolute right-0 z-30 mt-1 max-h-[min(70vh,28rem)] w-64 overflow-auto rounded-lg border border-border bg-popover p-3 shadow-lg"
+          (click)="$event.stopPropagation()"
+        >
+          <p class="mb-2 mt-0 text-[0.7rem] font-bold uppercase tracking-wide text-muted-foreground">
             Columnas visibles
           </p>
-          <label *ngFor="let col of selectableHistoryColumns" class="mb-0.5 block cursor-pointer">
-            <mat-checkbox
-              [checked]="isColChecked(col.id)"
-              [disabled]="!!col.locked"
-              (change)="toggleHistoryColumn(col.id, $event.checked)"
-              (click)="$event.stopPropagation()">
+          @for (col of selectableHistoryColumns; track col.id) {
+            <label class="flex min-h-11 cursor-pointer items-center gap-2 text-sm">
+              <input
+                type="checkbox"
+                class="h-4 w-4"
+                [checked]="isColChecked(col.id)"
+                [disabled]="!!col.locked"
+                (change)="toggleHistoryColumn(col.id, $any($event.target).checked)"
+                (click)="$event.stopPropagation()"
+              />
               {{ col.label }}
-            </mat-checkbox>
-          </label>
-          <button
-            type="button"
-            class="mt-2 w-full rounded border border-slate-300 bg-slate-50 px-2 py-1.5 text-xs font-semibold text-teal-700 hover:bg-teal-50 dark:border-slate-600 dark:bg-slate-900 dark:text-teal-300"
-            (click)="showAllHistoryColumns()">
+            </label>
+          }
+          <button type="button" hlmBtn variant="outline" class="mt-2 h-11 w-full" (click)="showAllHistoryColumns()">
             Mostrar todas
           </button>
-          <p class="mb-0 mt-2 text-[0.65rem] leading-snug text-slate-500 dark:text-slate-400">
+          <p class="mb-0 mt-2 text-[0.65rem] leading-snug text-muted-foreground">
             El Excel exporta todas las columnas, sin importar esta selección.
           </p>
         </div>
-      </mat-menu>
+      }
+    </div>
+    @if (canEditAccessDetails()) {
       <button
-        *ngIf="canEditAccessDetails"
+        hlmBtn
+        variant="outline"
         type="button"
-        [disabled]="loading || ocrBackfillRunning || !ocrBackfillPendingCount"
+        class="h-11"
+        [disabled]="loading() || ocrBackfillRunning() || !ocrBackfillPendingCount"
         (click)="startPhotoOcrBackfill()"
-        class="vc-btn-outline shrink-0 px-4 py-2.5"
-        [matTooltip]="ocrBackfillRunning
-          ? ('Procesando ' + ocrBackfillCurrent + ' / ' + ocrBackfillTotal)
+        [title]="ocrBackfillRunning()
+          ? ('Procesando ' + ocrBackfillCurrent() + ' / ' + ocrBackfillTotal())
           : (ocrBackfillPendingCount
               ? ('Procesar OCR en ' + ocrBackfillPendingCount + ' registro(s) con foto sin OCR (filtro actual)')
               : 'No hay pendientes de OCR con foto en el filtro actual')"
-        matTooltipClass="history-cell-tooltip"
-        matTooltipTouchGestures="off"
-        matTooltipPosition="above">
-        <span *ngIf="!ocrBackfillRunning">OCR pendientes{{ ocrBackfillPendingCount ? ' (' + ocrBackfillPendingCount + ')' : '' }}</span>
-        <span *ngIf="ocrBackfillRunning">OCR {{ ocrBackfillCurrent }}/{{ ocrBackfillTotal }}…</span>
+      >
+        <ng-icon name="lucideScanLine" size="1.1rem" class="mr-1.5" />
+        @if (!ocrBackfillRunning()) {
+          <span>OCR{{ ocrBackfillPendingCount ? ' (' + ocrBackfillPendingCount + ')' : '' }}</span>
+        } @else {
+          <span>OCR {{ ocrBackfillCurrent() }}/{{ ocrBackfillTotal() }}…</span>
+        }
       </button>
-    </div>
+    }
+  </div>
 
-    <div class="vc-table-wrap history-table-scroll" tabindex="0" role="region" aria-label="Historial de accesos. Desliza horizontalmente para ver más columnas.">
-      <table class="vc-table history-table text-left text-gray-600 dark:text-gray-300">
-        <thead>
-          <tr class="vc-thead-row">
-            <th
-              *ngIf="isColVisible('ocr')"
-              scope="col"
-              class="vc-th history-col-ocr"
-              title="OCR de foto (pruebas)">
-              <span class="sr-only">OCR</span>
-              <mat-icon class="history-ocr-col-header-icon" aria-hidden="true">visibility</mat-icon>
-            </th>
-            <th
-              *ngIf="isColVisible('type')"
-              scope="col"
-              class="vc-th cursor-pointer select-none hover:bg-gray-100 dark:hover:bg-gray-600"
-              (click)="toggleSort('type')">
-              Tipo {{ sortIndicator('type') }}
-            </th>
-            <th
-              *ngIf="isColVisible('doc')"
-              scope="col"
-              class="vc-th cursor-pointer select-none hover:bg-gray-100 dark:hover:bg-gray-600"
-              (click)="toggleSort('doc_number')">
-              Documento {{ sortIndicator('doc_number') }}
-            </th>
-            <th
-              *ngIf="isColVisible('name')"
-              scope="col"
-              class="vc-th cursor-pointer select-none hover:bg-gray-100 dark:hover:bg-gray-600 history-col-datos"
-              (click)="toggleSort('name')">
-              Datos {{ sortIndicator('name') }}
-            </th>
-            <th
-              *ngIf="isColVisible('plate')"
-              scope="col"
-              class="vc-th cursor-pointer select-none hover:bg-gray-100 dark:hover:bg-gray-600"
-              (click)="toggleSort('display_plate')">
-              Placa {{ sortIndicator('display_plate') }}
-            </th>
-            <th
-              *ngIf="isColVisible('house')"
-              scope="col"
-              class="vc-th cursor-pointer select-none hover:bg-gray-100 dark:hover:bg-gray-600"
-              (click)="toggleSort('house_address')">
-              Domicilio {{ sortIndicator('house_address') }}
-            </th>
-            <th
-              *ngIf="isColVisible('accessPoint')"
-              scope="col"
-              class="vc-th cursor-pointer select-none hover:bg-gray-100 dark:hover:bg-gray-600"
-              (click)="toggleSort('access_point_name')">
-              Punto de acceso {{ sortIndicator('access_point_name') }}
-            </th>
-            <th
-              *ngIf="isColVisible('source')"
-              scope="col"
-              class="vc-th cursor-pointer select-none hover:bg-gray-100 dark:hover:bg-gray-600"
-              (click)="toggleSort('entry_source')">
-              Origen {{ sortIndicator('entry_source') }}
-            </th>
-            <th
-              *ngIf="isColVisible('movement')"
-              scope="col"
-              class="vc-th cursor-pointer select-none hover:bg-gray-100 dark:hover:bg-gray-600 history-col-movement"
-              (click)="toggleSort('date_entry')">
-              Movimiento {{ sortIndicator('date_entry') }}
-            </th>
-            <th
-              *ngIf="isColVisible('permanence')"
-              scope="col"
-              class="vc-th cursor-pointer select-none hover:bg-gray-100 dark:hover:bg-gray-600"
-              (click)="toggleSort('permanence_minutes')">
-              Permanencia {{ sortIndicator('permanence_minutes') }}
-            </th>
-            <th
-              *ngIf="isColVisible('result')"
-              scope="col"
-              class="vc-th cursor-pointer select-none hover:bg-gray-100 dark:hover:bg-gray-600"
-              (click)="toggleSort('result_status')">
-              Resultado {{ sortIndicator('result_status') }}
-            </th>
-            <th
-              *ngIf="isColVisible('decision')"
-              scope="col"
-              class="vc-th"
-              title="Decisión humana del operario; no modifica el resultado del scan">
-              Decisión
-            </th>
-            <th
-              *ngIf="isColVisible('operator')"
-              scope="col"
-              class="vc-th cursor-pointer select-none hover:bg-gray-100 dark:hover:bg-gray-600"
-              (click)="toggleSort('operator')">
-              Operario {{ sortIndicator('operator') }}
-            </th>
-            <th
-              *ngIf="isColVisible('detail')"
-              scope="col"
-              class="vc-th history-col-detail"
-              title="Nota, fotos y detalle de garita">
-              Detalle
-            </th>
-            <th
-              *ngIf="isColVisible('incident')"
-              scope="col"
-              class="vc-th history-col-incident"
-              title="Reportes de incidencia ligados al registro">
-              Incid.
-            </th>
-            <th *ngIf="isColVisible('day')" scope="col" class="vc-th history-col-day">Día</th>
-          </tr>
-        </thead>
-        <tbody>
-          <tr *ngFor="let a of pagedRows" class="vc-tbody-row border-b bg-white dark:bg-gray-900/40">
-            <td *ngIf="isColVisible('ocr')" class="vc-td history-col-ocr">
-              <button
-                type="button"
-                class="history-ocr-eye-btn"
-                [class.history-ocr-eye-btn--has-data]="hasPhotoOcrData(a)"
-                [matTooltip]="tooltipPhotoOcr(a)"
-                matTooltipClass="history-cell-tooltip"
-                matTooltipTouchGestures="off"
-                matTooltipPosition="above"
-                aria-label="Ver texto OCR de la foto"
-                (click)="viewPhotoOcr(a, $event)">
-                <mat-icon>visibility</mat-icon>
-              </button>
-            </td>
-            <td
-              *ngIf="isColVisible('type')"
-              class="vc-td"
-              [matTooltip]="tooltipType(a)"
-              matTooltipClass="history-cell-tooltip"
-              matTooltipTouchGestures="off"
-              matTooltipPosition="above">
-              <mat-icon *ngIf="isVehicleRow(a)" class="text-slate-600 dark:text-slate-300">directions_car</mat-icon>
-              <mat-icon *ngIf="!isVehicleRow(a)" class="text-slate-600 dark:text-slate-300">person</mat-icon>
-            </td>
-            <th
-              *ngIf="isColVisible('doc')"
-              scope="row"
-              class="vc-td whitespace-nowrap font-medium"
-              [matTooltip]="tooltipDocument(a)"
-              matTooltipClass="history-cell-tooltip"
-              matTooltipTouchGestures="off"
-              matTooltipPosition="above">
-              {{ a.doc_number }}
-            </th>
-            <td
-              *ngIf="isColVisible('name')"
-              class="vc-td history-col-datos"
-              [matTooltip]="tooltipDatos(a)"
-              matTooltipClass="history-cell-tooltip"
-              matTooltipTouchGestures="off"
-              matTooltipPosition="above">
-              <span class="history-datos-text">{{ a.name }}</span>
-            </td>
-            <td
-              *ngIf="isColVisible('plate')"
-              class="vc-td whitespace-nowrap font-semibold tracking-wide"
-              [matTooltip]="tooltipPlate(a)"
-              matTooltipClass="history-cell-tooltip"
-              matTooltipTouchGestures="off"
-              matTooltipPosition="above">
-              {{ displayPlate(a) }}
-            </td>
-            <td
-              *ngIf="isColVisible('house')"
-              class="vc-td"
-              [matTooltip]="tooltipHouse(a)"
-              matTooltipClass="history-cell-tooltip"
-              matTooltipTouchGestures="off"
-              matTooltipPosition="above">
-              {{ a.house_address }}
-            </td>
-            <td
-              *ngIf="isColVisible('accessPoint')"
-              class="vc-td max-w-[200px] truncate"
-              [matTooltip]="tooltipAccessPoint(a)"
-              matTooltipClass="history-cell-tooltip"
-              matTooltipTouchGestures="off"
-              matTooltipPosition="above">
-              {{ a.access_point_name || '—' }}
-            </td>
-            <td
-              *ngIf="isColVisible('source')"
-              class="vc-td"
-              [matTooltip]="tooltipSource(a)"
-              matTooltipClass="history-cell-tooltip"
-              matTooltipTouchGestures="off"
-              matTooltipPosition="above">
-              <span class="history-source-badge" [class.history-source-badge--camera]="isCameraRow(a)">
-                {{ entrySourceLabel(a) }}
-              </span>
-            </td>
-            <td
-              *ngIf="isColVisible('movement')"
-              class="vc-td history-col-movement"
-              [matTooltip]="tooltipMovement(a)"
-              matTooltipClass="history-cell-tooltip"
-              matTooltipTouchGestures="off"
-              matTooltipPosition="above">
-              <div class="history-movement-stack">
-                <div *ngIf="!isEgressOnlyRow(a)" class="history-movement-line history-movement-line--entry">
-                  <mat-icon class="history-movement-icon" aria-hidden="true">south</mat-icon>
-                  <span class="whitespace-nowrap">{{ a.date_entry | date : 'dd/MM/yyyy HH:mm' }}</span>
-                </div>
-                <div class="history-movement-line history-movement-line--exit">
-                  <mat-icon class="history-movement-icon" aria-hidden="true">north</mat-icon>
-                  <ng-container *ngIf="isEgressOnlyRow(a)">
-                    <span class="whitespace-nowrap">{{ a.date_entry | date : 'dd/MM/yyyy HH:mm' }}</span>
-                  </ng-container>
-                  <ng-container *ngIf="!isEgressOnlyRow(a)">
-                    <ng-container *ngIf="hasRecordedExit(a); else noExitMovement">
-                      <span class="whitespace-nowrap">{{ a.date_exit | date : 'dd/MM/yyyy HH:mm' }}</span>
-                    </ng-container>
-                    <ng-template #noExitMovement>
-                      <span class="history-movement-pending" *ngIf="isSessionOpen(a); else dashExit">Aún dentro</span>
-                      <ng-template #dashExit>—</ng-template>
-                    </ng-template>
-                  </ng-container>
-                </div>
-              </div>
-            </td>
-            <td
-              *ngIf="isColVisible('permanence')"
-              class="vc-td whitespace-nowrap text-sm"
-              [matTooltip]="tooltipPermanence(a)"
-              matTooltipClass="history-cell-tooltip"
-              matTooltipTouchGestures="off"
-              matTooltipPosition="above">
-              <span *ngIf="isExternalRow(a)" [class.text-amber-700]="a.stay_exceeded == 1" [class.dark:text-amber-400]="a.stay_exceeded == 1">
-                {{ formatPermanence(a) }}
-              </span>
-              <span *ngIf="!isExternalRow(a)">—</span>
-            </td>
-            <td
-              *ngIf="isColVisible('result')"
-              class="vc-td"
-              [matTooltip]="tooltipResult(a)"
-              matTooltipClass="history-cell-tooltip"
-              matTooltipTouchGestures="off"
-              matTooltipPosition="above">
-              <ng-container *ngIf="resultStatus(a) as status">
-                <span class="history-status-badge" [ngClass]="statusBadgeClass(status)">
-                  <mat-icon>{{ statusIcon(status) }}</mat-icon>
-                  {{ status }}
-                </span>
-              </ng-container>
-              <div *ngIf="resultNotes(a) as notes" class="history-result-notes">
-                <span *ngFor="let note of notes" class="history-note-chip">{{ note }}</span>
-              </div>
-            </td>
-            <td
-              *ngIf="isColVisible('decision')"
-              class="vc-td history-col-decision"
-              [matTooltip]="tooltipDecision(a)"
-              matTooltipClass="history-cell-tooltip"
-              matTooltipTouchGestures="off"
-              matTooltipPosition="above">
-              <span *ngIf="operatorDecisionText(a) as dec; else noDecision" class="history-decision-chip">{{ dec }}</span>
-              <ng-template #noDecision><span class="text-gray-400">—</span></ng-template>
-            </td>
-            <td
-              *ngIf="isColVisible('operator')"
-              class="vc-td"
-              [matTooltip]="tooltipOperator(a)"
-              matTooltipClass="history-cell-tooltip"
-              matTooltipTouchGestures="off"
-              matTooltipPosition="above">
-              {{ a.operator }}
-            </td>
-            <td *ngIf="isColVisible('detail')" class="vc-td history-col-detail">
-              <div class="history-detail-cell">
-                <span
-                  *ngIf="detailPreviewText(a) as detailText"
-                  class="history-detail-note"
-                  [matTooltip]="detailText"
-                  matTooltipClass="history-cell-tooltip"
-                  matTooltipTouchGestures="off"
-                  matTooltipPosition="above">
-                  {{ detailText }}
-                </span>
-                <div *ngIf="capturePhotoUrls(a).length" class="history-detail-media">
-                  <button
-                    type="button"
-                    class="history-thumb-btn"
-                    [matTooltip]="tooltipDetail(a)"
-                    matTooltipClass="history-cell-tooltip"
-                    matTooltipTouchGestures="off"
-                    matTooltipPosition="above"
-                    aria-label="Ver foto del detalle"
-                    (click)="showHistoryPhoto(a, $event)">
-                    <img
-                      [src]="capturePhotoUrls(a)[0]"
-                      alt=""
-                      loading="lazy"
-                      decoding="async"
-                      class="history-thumb" />
-                    <span *ngIf="capturePhotoUrls(a).length > 1" class="history-detail-more">
-                      +{{ capturePhotoUrls(a).length - 1 }}
-                    </span>
-                  </button>
-                </div>
-                <button
-                  *ngIf="canEditAccessDetails"
-                  type="button"
-                  class="history-detail-btn"
-                  [class.history-detail-btn--saved]="hasAccessLogDetails(a)"
-                  [matTooltip]="hasAccessLogDetails(a) ? 'Editar nota, decisión o fotos de garita' : 'Agregar nota, decisión o fotos de garita'"
-                  matTooltipClass="history-cell-tooltip"
-                  matTooltipTouchGestures="off"
-                  matTooltipPosition="above"
-                  (click)="openAccessDetailsDialog(a, $event)">
-                  <mat-icon>{{ hasAccessLogDetails(a) ? 'check_circle' : 'edit_note' }}</mat-icon>
-                  {{ accessDetailsActionLabel(a) }}
-                </button>
-                <span
-                  *ngIf="!canEditAccessDetails && !detailPreviewText(a) && !capturePhotoUrls(a).length"
-                  class="text-gray-400"
-                  [matTooltip]="tooltipDetail(a)"
-                  matTooltipClass="history-cell-tooltip"
-                  matTooltipTouchGestures="off"
-                  matTooltipPosition="above">—</span>
-              </div>
-            </td>
-            <td class="vc-td history-col-incident" *ngIf="isColVisible('incident')">
-              <div class="flex flex-col items-start gap-1">
-                <button
-                  *ngIf="rowIncidentCount(a) > 0"
-                  type="button"
-                  class="history-incident-preview"
-                  [matTooltip]="tooltipIncident(a)"
-                  matTooltipClass="history-cell-tooltip"
-                  matTooltipTouchGestures="off"
-                  matTooltipPosition="above"
-                  (click)="viewIncidents(a)">
-                  <span *ngIf="incidentPreviewDescription(a) as incDesc" class="history-incident-desc">
-                    {{ incDesc }}
-                  </span>
-                  <span class="history-incident-media">
-                    <img
-                      *ngIf="incidentPreviewPhotoUrl(a) as incPhoto"
-                      [src]="incPhoto"
-                      alt=""
-                      loading="lazy"
-                      decoding="async"
-                      class="history-thumb history-thumb--incident"
-                      (click)="showPhotoUrl(incPhoto, $event)" />
-                    <span *ngIf="rowIncidentCount(a) > 1" class="history-incident-more">+{{ rowIncidentCount(a) - 1 }}</span>
-                    <mat-icon *ngIf="!incidentPreviewPhotoUrl(a)" class="history-incident-icon">report_problem</mat-icon>
-                  </span>
-                </button>
-                <button
-                  *ngIf="canCreateIncident"
-                  type="button"
-                  class="inline-flex items-center gap-1 rounded px-1.5 py-0.5 text-xs font-medium text-amber-800 hover:bg-amber-50 dark:text-amber-200 dark:hover:bg-amber-950/40"
-                  [matTooltip]="rowIncidentCount(a) > 0 ? 'Añadir otra incidencia' : 'Reportar incidencia sobre este acceso'"
-                  matTooltipClass="history-cell-tooltip"
-                  matTooltipTouchGestures="off"
-                  matTooltipPosition="above"
-                  (click)="reportIncident(a, $event)">
-                  <mat-icon class="history-incident-report-icon">add_alert</mat-icon>
-                  Reportar
-                </button>
-                <span
-                  *ngIf="!canCreateIncident && rowIncidentCount(a) <= 0"
-                  class="text-gray-400"
-                  [matTooltip]="tooltipIncident(a)"
-                  matTooltipClass="history-cell-tooltip"
-                  matTooltipTouchGestures="off"
-                  matTooltipPosition="above">—</span>
-              </div>
-            </td>
-            <td class="vc-td text-right history-col-day" *ngIf="isColVisible('day')">
-              <button
-                *ngIf="canOpenDayDetail(a)"
-                type="button"
-                [matTooltip]="tooltipDay(a)"
-                matTooltipClass="history-cell-tooltip"
-                matTooltipTouchGestures="off"
-                matTooltipPosition="above"
-                (click)="viewDetail(a)"
-                class="history-day-btn"
-                aria-label="Ver movimientos del día">
-                <svg fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
-                  <path
-                    stroke-linecap="round"
-                    stroke-linejoin="round"
-                    stroke-width="2"
-                    d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"
-                  />
-                </svg>
-                <span class="history-day-badge">{{ sameDayCount(a) }}×</span>
-              </button>
-            </td>
-          </tr>
-          <tr *ngIf="!pagedRows.length">
-            <td [attr.colspan]="historyTableColspan" class="px-6 py-8 text-center text-gray-500 dark:text-gray-400">
-              <ng-container *ngIf="filterQuery.trim(); else emptyState">
-                No hay filas que coincidan con «{{ filterQuery }}».
-              </ng-container>
-              <ng-template #emptyState>No hay registros en el rango seleccionado.</ng-template>
-            </td>
-          </tr>
-        </tbody>
-      </table>
-    </div>
+  <div class="relative">
+    @if (loading()) {
+      <div class="absolute inset-0 z-10 flex items-center justify-center rounded-lg bg-background/80">
+        <svg class="h-10 w-10 animate-spin text-primary" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" aria-hidden="true">
+          <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+          <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z"></path>
+        </svg>
+      </div>
+    }
 
-    <div
-      class="mt-4 flex flex-col items-center justify-between gap-3 border-t border-gray-200 pt-4 text-sm dark:border-gray-700 sm:flex-row">
-      <div class="flex flex-wrap items-center gap-2 text-gray-600 dark:text-gray-400">
-        <span>Mostrando {{ totalFiltered ? pageIndex * pageSize + 1 : 0 }}–{{ displayRangeEnd }} de {{ totalFiltered }}</span>
-        <label class="ms-2 flex items-center gap-2">
-          <span class="text-xs">Filas</span>
+    <app-data-table
+      [table]="table"
+      [globalFilter]="filterQuery()"
+      (globalFilterChange)="onFilterInput($event)"
+      [pageSizeOptions]="pageSizeOptions"
+      [emptyMessage]="emptyMessage()"
+      searchPlaceholder="Documento, nombre, domicilio, DNI o placa…"
+    >
+      <ng-template tableFilters>
+        <label class="flex w-full min-w-[12rem] flex-col gap-1 sm:w-auto">
+          <span class="text-xs font-medium text-muted-foreground">Punto</span>
           <select
-            [(ngModel)]="pageSize"
-            (ngModelChange)="onPageSizeChange()"
-            class="rounded-lg border border-gray-300 bg-white py-1 pl-2 pr-8 text-sm dark:border-gray-600 dark:bg-gray-800 dark:text-white">
-            <option *ngFor="let n of pageSizeOptions" [ngValue]="n">{{ n }}</option>
+            class="h-11 w-full rounded-md border border-input bg-background px-3 text-sm"
+            [value]="accessPointId() ?? ''"
+            (change)="onAccessPointChange($any($event.target).value)"
+            aria-label="Filtrar por punto"
+          >
+            <option value="">Todos los puntos</option>
+            @for (p of accessPointOptions(); track p.id) {
+              <option [value]="p.id">{{ p.label | uppercase }}</option>
+            }
           </select>
         </label>
+        <label class="flex w-full min-w-[9rem] flex-col gap-1 sm:w-auto">
+          <span class="text-xs font-medium text-muted-foreground">Desde</span>
+          <input
+            type="date"
+            class="h-11 w-full rounded-md border border-input bg-background px-3 text-sm"
+            [value]="fechaInicialInput()"
+            (change)="onFechaInicialInput($any($event.target).value)"
+            aria-label="Desde"
+          />
+        </label>
+        <label class="flex w-full min-w-[9rem] flex-col gap-1 sm:w-auto">
+          <span class="text-xs font-medium text-muted-foreground">Hasta</span>
+          <input
+            type="date"
+            class="h-11 w-full rounded-md border border-input bg-background px-3 text-sm"
+            [value]="fechaFinalInput()"
+            (change)="onFechaFinalInput($any($event.target).value)"
+            aria-label="Hasta"
+          />
+        </label>
+        <label class="flex w-full min-w-[10rem] flex-col gap-1 sm:w-auto">
+          <span class="text-xs font-medium text-muted-foreground">Origen</span>
+          <select
+            class="h-11 w-full rounded-md border border-input bg-background px-3 text-sm"
+            [value]="sourceFilter()"
+            (change)="onSourceFilterChange($any($event.target).value)"
+            aria-label="Origen"
+          >
+            <option value="">Todos</option>
+            <option value="manual">Manual</option>
+            <option value="qr">QR</option>
+            <option value="camera">Cámara</option>
+          </select>
+        </label>
+      </ng-template>
+    </app-data-table>
+  </div>
+</app-page-shell>
+
+@if (accessMediaOpen && accessMediaRow) {
+  <div class="history-photo-overlay" (click)="closeAccessMedia()">
+    <div class="history-photo-modal history-photo-modal--detail" (click)="$event.stopPropagation()">
+      <div class="history-photo-header">
+        <h3 class="m-0 text-base font-semibold text-gray-900 dark:text-white">Detalle de garita</h3>
+        <button type="button" class="history-photo-close" (click)="closeAccessMedia()" aria-label="Cerrar">
+          <ng-icon name="lucideX" />
+        </button>
       </div>
-      <div class="flex items-center gap-2">
-        <button type="button" (click)="goPrevPage()" [disabled]="pageIndex <= 0" class="vc-btn-outline">
-          Anterior
-        </button>
-        <span class="text-gray-600 dark:text-gray-400">Página {{ pageIndex + 1 }} / {{ totalPages }}</span>
-        <button type="button" (click)="goNextPage()" [disabled]="pageIndex >= totalPages - 1" class="vc-btn-outline">
-          Siguiente
-        </button>
+      @if (accessMediaRow['name']) {
+        <p class="mt-1 mb-0 text-sm font-medium text-gray-800 dark:text-gray-100">
+          {{ accessMediaRow['name'] }}
+        </p>
+      }
+      @if (operatorDecisionText(accessMediaRow); as dec) {
+        <p class="mt-2 mb-0">
+          <span class="history-decision-chip">{{ dec }}</span>
+        </p>
+      }
+      @if (operatorNotesText(accessMediaRow); as note) {
+        <p
+          class="mt-3 mb-0 whitespace-pre-wrap text-sm text-gray-800 dark:text-gray-100">
+          {{ note }}
+        </p>
+      }
+      @if (!operatorNotesText(accessMediaRow)) {
+        <p class="mt-3 mb-0 text-sm text-gray-500">Sin nota del operario.</p>
+      }
+      @if (accessMediaUrls().length) {
+        <div class="mt-4">
+          <div class="history-media-carousel">
+            @if (accessMediaUrls().length > 1) {
+              <button
+                type="button"
+                class="history-media-nav"
+                (click)="accessMediaPrev()"
+                aria-label="Foto anterior">
+                <ng-icon name="lucideChevronLeft" />
+              </button>
+            }
+            <button
+              type="button"
+              class="history-media-frame"
+              title="Ampliar foto"
+              (click)="openPhotoZoomFromAccessMedia()">
+              @if (accessMediaCurrentUrl(); as url) {
+                <img [src]="url" [alt]="'Foto ' + (accessMediaIndex + 1)" />
+              }
+            </button>
+            @if (accessMediaUrls().length > 1) {
+              <button
+                type="button"
+                class="history-media-nav"
+                (click)="accessMediaNext()"
+                aria-label="Foto siguiente">
+                <ng-icon name="lucideChevronRight" />
+              </button>
+            }
+          </div>
+          @if (accessMediaUrls().length > 1) {
+            <p class="mt-2 mb-0 text-center text-xs text-gray-500 dark:text-gray-400">
+              {{ accessMediaIndex + 1 }} / {{ accessMediaUrls().length }} · clic en la foto para ampliar y hacer zoom
+            </p>
+          }
+          @if (accessMediaUrls().length === 1) {
+            <p class="mt-2 mb-0 text-center text-xs text-gray-500 dark:text-gray-400">
+              Clic en la foto para ampliar y hacer zoom
+            </p>
+          }
+        </div>
+      }
+    </div>
+  </div>
+}
+
+@if (photoZoomOpen) {
+  <div class="history-photo-overlay history-photo-overlay--top" (click)="closePhotoZoom()">
+    <div class="history-photo-modal history-photo-modal--zoom" (click)="$event.stopPropagation()">
+      <div class="history-photo-header">
+        <h3 class="m-0 text-base font-semibold text-gray-900 dark:text-white">{{ photoZoomTitle }}</h3>
+        <div class="history-zoom-toolbar">
+          @if (photoZoomUrls.length > 1) {
+            <button
+              type="button"
+              class="history-zoom-btn"
+              (click)="photoZoomPrev()"
+              aria-label="Foto anterior">
+              <ng-icon name="lucideChevronLeft" />
+            </button>
+          }
+          <button type="button" class="history-zoom-btn" (click)="zoomOut()" aria-label="Alejar">
+            <ng-icon name="lucideZoomOut" />
+          </button>
+          <span class="history-zoom-label">{{ photoZoom | number : '1.0-2' }}×</span>
+          <button type="button" class="history-zoom-btn" (click)="zoomIn()" aria-label="Acercar">
+            <ng-icon name="lucideZoomIn" />
+          </button>
+          <button type="button" class="history-zoom-btn" (click)="resetZoom()" aria-label="Restablecer zoom">
+            <ng-icon name="lucideRotateCcw" />
+          </button>
+          @if (photoZoomUrls.length > 1) {
+            <button
+              type="button"
+              class="history-zoom-btn"
+              (click)="photoZoomNext()"
+              aria-label="Foto siguiente">
+              <ng-icon name="lucideChevronRight" />
+            </button>
+          }
+          <button type="button" class="history-photo-close" (click)="closePhotoZoom()" aria-label="Cerrar">
+            <ng-icon name="lucideX" />
+          </button>
+        </div>
+      </div>
+      <div class="history-zoom-viewport">
+        @if (photoZoomCurrentUrl(); as zUrl) {
+          <img
+            [src]="zUrl"
+            [alt]="photoZoomTitle"
+            class="history-zoom-img"
+            [style.transform]="'scale(' + photoZoom + ')'" />
+        }
       </div>
     </div>
   </div>
-</div>
+}
 
-<div *ngIf="accessMediaOpen && accessMediaRow" class="history-photo-overlay" (click)="closeAccessMedia()">
-  <div class="history-photo-modal history-photo-modal--detail" (click)="$event.stopPropagation()">
-    <div class="history-photo-header">
-      <h3 class="m-0 text-base font-semibold text-gray-900 dark:text-white">Detalle de garita</h3>
-      <button type="button" class="history-photo-close" (click)="closeAccessMedia()" aria-label="Cerrar">
-        <mat-icon>close</mat-icon>
-      </button>
-    </div>
+@if (photoOcrOpen && photoOcrData) {
+  <dialog-history-photo-ocr [data]="photoOcrData" (closed)="onPhotoOcrClosed($event)" />
+}
 
-    <p *ngIf="accessMediaRow['name']" class="mt-1 mb-0 text-sm font-medium text-gray-800 dark:text-gray-100">
-      {{ accessMediaRow['name'] }}
-    </p>
+@if (detailOpen && detailData) {
+  <dialog-history-detail [data]="detailData" (closed)="closeDetailDialog()" />
+}
 
-    <p *ngIf="operatorDecisionText(accessMediaRow) as dec" class="mt-2 mb-0">
-      <span class="history-decision-chip">{{ dec }}</span>
-    </p>
+@if (incidentsOpen && incidentsData) {
+  <dialog-history-incidents
+    [data]="incidentsData"
+    (closed)="closeIncidentsDialog()"
+    (report)="openIncidentForm($event)" />
+}
 
-    <p
-      *ngIf="operatorNotesText(accessMediaRow) as note"
-      class="mt-3 mb-0 whitespace-pre-wrap text-sm text-gray-800 dark:text-gray-100">
-      {{ note }}
-    </p>
-    <p *ngIf="!operatorNotesText(accessMediaRow)" class="mt-3 mb-0 text-sm text-gray-500">Sin nota del operario.</p>
+@if (incidentFormOpen && incidentFormData) {
+  <app-incident-form-dialog
+    [data]="incidentFormData"
+    (closed)="closeIncidentForm()"
+    (saved)="onIncidentSaved()" />
+}
 
-    <div *ngIf="accessMediaUrls().length" class="mt-4">
-      <div class="history-media-carousel">
-        <button
-          *ngIf="accessMediaUrls().length > 1"
-          type="button"
-          class="history-media-nav"
-          (click)="accessMediaPrev()"
-          aria-label="Foto anterior">
-          <mat-icon>chevron_left</mat-icon>
-        </button>
-        <button
-          type="button"
-          class="history-media-frame"
-          title="Ampliar foto"
-          (click)="openPhotoZoomFromAccessMedia()">
-          <img *ngIf="accessMediaCurrentUrl() as url" [src]="url" [alt]="'Foto ' + (accessMediaIndex + 1)" />
-        </button>
-        <button
-          *ngIf="accessMediaUrls().length > 1"
-          type="button"
-          class="history-media-nav"
-          (click)="accessMediaNext()"
-          aria-label="Foto siguiente">
-          <mat-icon>chevron_right</mat-icon>
-        </button>
-      </div>
-      <p *ngIf="accessMediaUrls().length > 1" class="mt-2 mb-0 text-center text-xs text-gray-500 dark:text-gray-400">
-        {{ accessMediaIndex + 1 }} / {{ accessMediaUrls().length }} · clic en la foto para ampliar y hacer zoom
-      </p>
-      <p *ngIf="accessMediaUrls().length === 1" class="mt-2 mb-0 text-center text-xs text-gray-500 dark:text-gray-400">
-        Clic en la foto para ampliar y hacer zoom
-      </p>
-    </div>
-  </div>
-</div>
-
-<div *ngIf="photoZoomOpen" class="history-photo-overlay history-photo-overlay--top" (click)="closePhotoZoom()">
-  <div class="history-photo-modal history-photo-modal--zoom" (click)="$event.stopPropagation()">
-    <div class="history-photo-header">
-      <h3 class="m-0 text-base font-semibold text-gray-900 dark:text-white">{{ photoZoomTitle }}</h3>
-      <div class="history-zoom-toolbar">
-        <button
-          *ngIf="photoZoomUrls.length > 1"
-          type="button"
-          class="history-zoom-btn"
-          (click)="photoZoomPrev()"
-          aria-label="Foto anterior">
-          <mat-icon>chevron_left</mat-icon>
-        </button>
-        <button type="button" class="history-zoom-btn" (click)="zoomOut()" aria-label="Alejar">
-          <mat-icon>zoom_out</mat-icon>
-        </button>
-        <span class="history-zoom-label">{{ photoZoom | number : '1.0-2' }}×</span>
-        <button type="button" class="history-zoom-btn" (click)="zoomIn()" aria-label="Acercar">
-          <mat-icon>zoom_in</mat-icon>
-        </button>
-        <button type="button" class="history-zoom-btn" (click)="resetZoom()" aria-label="Restablecer zoom">
-          <mat-icon>restart_alt</mat-icon>
-        </button>
-        <button
-          *ngIf="photoZoomUrls.length > 1"
-          type="button"
-          class="history-zoom-btn"
-          (click)="photoZoomNext()"
-          aria-label="Foto siguiente">
-          <mat-icon>chevron_right</mat-icon>
-        </button>
-        <button type="button" class="history-photo-close" (click)="closePhotoZoom()" aria-label="Cerrar">
-          <mat-icon>close</mat-icon>
-        </button>
-      </div>
-    </div>
-    <div class="history-zoom-viewport">
-      <img
-        *ngIf="photoZoomCurrentUrl() as zUrl"
-        [src]="zUrl"
-        [alt]="photoZoomTitle"
-        class="history-zoom-img"
-        [style.transform]="'scale(' + photoZoom + ')'" />
-    </div>
-  </div>
-</div>
+@if (accessDetailsOpen && accessDetailsData) {
+  <app-access-details-dialog
+    [data]="accessDetailsData"
+    (closed)="closeAccessDetailsDialog()"
+    (saved)="onAccessDetailsSaved()" />
+}

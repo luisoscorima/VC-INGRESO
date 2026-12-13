@@ -1,26 +1,30 @@
 <div class="webcam-container">
-  <div *ngIf="errorMessage" class="error-message">
-    <mat-icon>error</mat-icon>
-    <span>{{ errorMessage }}</span>
-  </div>
+  @if (errorMessage) {
+    <div class="error-message">
+      <ng-icon name="lucideCircleAlert" />
+      <span>{{ errorMessage }}</span>
+    </div>
+  }
 
   <div class="video-wrapper">
     <video #videoElement autoplay playsinline [hidden]="!isStreaming"></video>
     <canvas #canvasElement style="display: none;"></canvas>
-    
-    <div *ngIf="!isStreaming && !errorMessage" class="loading-overlay">
-      <mat-spinner diameter="40"></mat-spinner>
-      <span>Inicializando cámara...</span>
-    </div>
+
+    @if (!isStreaming && !errorMessage) {
+      <div class="loading-overlay">
+        <ng-icon name="lucideLoader" class="animate-spin" size="2.5rem" />
+        <span>Inicializando cámara...</span>
+      </div>
+    }
   </div>
 
   <div class="controls">
-    <button mat-fab color="primary" (click)="switchCamera()" [disabled]="!isStreaming">
-      <mat-icon>cameraswitch</mat-icon>
+    <button type="button" class="inline-flex h-14 w-14 items-center justify-center rounded-full bg-amber-600 text-white disabled:opacity-50" (click)="switchCamera()" [disabled]="!isStreaming" title="Cambiar cámara">
+      <ng-icon name="lucideSwitchCamera" />
     </button>
-    
-    <button mat-fab color="accent" (click)="capturePhoto()" [disabled]="!isStreaming">
-      <mat-icon>photo_camera</mat-icon>
+
+    <button type="button" class="inline-flex h-14 w-14 items-center justify-center rounded-full bg-teal-600 text-white disabled:opacity-50" (click)="capturePhoto()" [disabled]="!isStreaming" title="Tomar foto">
+      <ng-icon name="lucideCamera" />
     </button>
   </div>
 </div>

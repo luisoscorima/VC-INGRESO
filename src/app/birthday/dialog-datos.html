@@ -1,76 +1,43 @@
-<div class="formRevisar">
-  <h1 mat-dialog-title>NUEVO</h1>
-
-  <div mat-dialog-content>
-    <p>
-      <mat-form-field >
-        <input matInput placeholder="Id" disabled="false" [(ngModel)]="data.id">
-      </mat-form-field>
-      <mat-form-field >
-        <input matInput placeholder="Marca" disabled="false" [(ngModel)]="data.marca">
-      </mat-form-field>
-    </p>
-    <mat-form-field >
-      <input matInput placeholder="Modelo" disabled="false" [(ngModel)]="data.modelo">
-    </mat-form-field>
-    <mat-form-field >
-      <input matInput placeholder="Ubicación" disabled="false" [(ngModel)]="data.ubicacion">
-    </mat-form-field>
-    <p>
-      <mat-form-field >
-        <input matInput placeholder="Propietario" disabled="false" [(ngModel)]="data.propietario">
-      </mat-form-field>
-      <mat-form-field >
-        <input matInput placeholder="Fabricante" disabled="false" [(ngModel)]="data.fabricante">
-      </mat-form-field>
-    </p>
-    <p>
-      <mat-form-field >
-        <input matInput placeholder="Cantidad" disabled="false" [(ngModel)]="data.cantidad">
-      </mat-form-field>
-      <mat-form-field >
-        <input matInput placeholder="Observación" disabled="false" [(ngModel)]="data.observacion">
-      </mat-form-field>
-    </p>
-    <p>
-      <mat-form-field >
-        <input matInput placeholder="Id" disabled="false" [(ngModel)]="data.id">
-      </mat-form-field>
-      <mat-form-field >
-        <input matInput placeholder="Registro" disabled="false" [(ngModel)]="data.registro">
-      </mat-form-field>
-    </p>
-<!--     <p>
-      <mat-form-field >
-        <input matInput placeholder="Monto del premio" disabled="true" [(ngModel)]="data.sala">
-      </mat-form-field>
-    </p>
-    <p>
-      <mat-form-field >
-        <input matInput placeholder="Fecha del sorteo" disabled="true" [(ngModel)]="data.sala">
-      </mat-form-field>
-      <mat-form-field >
-        <input matInput placeholder="Hora del sorteo" disabled="true" [(ngModel)]="data.sala">
-      </mat-form-field>
-    </p>
-
-    <p>
-      <mat-form-field class="obs">
-        <input matInput placeholder="Observaciones (Opcional)" disabled="false" [(ngModel)]="data.sala" >
-      </mat-form-field>
-
-      <mat-form-field class="seguridad">
-        <input matInput placeholder="Nombres y apellidos del personal de seguridad" disabled="false" [(ngModel)]="data.sala" (keyup)="onKeyUpEvent($event)">
-      </mat-form-field>
-    </p> -->
-
+<div class="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4" (click)="onNoClick()">
+  <div hlmCard class="max-h-[90vh] w-full max-w-lg overflow-y-auto" (click)="$event.stopPropagation()" role="dialog" aria-modal="true">
+    <header hlmCardHeader class="flex flex-row items-center justify-between gap-3">
+      <h2 hlmCardTitle>Nuevo</h2>
+      <button type="button" hlmBtn variant="ghost" size="icon" (click)="onNoClick()" aria-label="Cerrar">
+        <ng-icon name="lucideX" size="1.1rem" />
+      </button>
+    </header>
+    <div hlmCardContent class="grid gap-3 sm:grid-cols-2">
+      <label class="block text-sm">Id
+        <input hlmInput class="mt-1 w-full" [(ngModel)]="data.id" />
+      </label>
+      <label class="block text-sm">Marca
+        <input hlmInput class="mt-1 w-full" [(ngModel)]="data.marca" />
+      </label>
+      <label class="block text-sm">Modelo
+        <input hlmInput class="mt-1 w-full" [(ngModel)]="data.modelo" />
+      </label>
+      <label class="block text-sm">Ubicación
+        <input hlmInput class="mt-1 w-full" [(ngModel)]="data.ubicacion" />
+      </label>
+      <label class="block text-sm">Propietario
+        <input hlmInput class="mt-1 w-full" [(ngModel)]="data.propietario" />
+      </label>
+      <label class="block text-sm">Fabricante
+        <input hlmInput class="mt-1 w-full" [(ngModel)]="data.fabricante" />
+      </label>
+      <label class="block text-sm">Cantidad
+        <input hlmInput class="mt-1 w-full" type="number" [(ngModel)]="data.cantidad" />
+      </label>
+      <label class="block text-sm">Observación
+        <input hlmInput class="mt-1 w-full" [(ngModel)]="data.observacion" />
+      </label>
+      <label class="block text-sm">Registro
+        <input hlmInput class="mt-1 w-full" [(ngModel)]="data.registro" />
+      </label>
+    </div>
+    <div hlmCardFooter class="justify-end gap-2">
+      <button type="button" hlmBtn variant="outline" (click)="onNoClick()">Cancelar</button>
+      <button type="button" hlmBtn (click)="btnSave()">OK</button>
+    </div>
   </div>
-
-  <div mat-dialog-actions>
-
-    <button mat-raised-button [disabled]="false" class="btnValidar" (click)="btnSave()" >OK</button>
-    <button mat-button (click)="onNoClick()">Cancelar</button>
-
-  </div>
-
 </div>

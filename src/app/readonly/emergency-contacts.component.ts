@@ -1,5 +1,8 @@
+import { SpartanSharedModule } from '../ui/spartan-shared.module';
+import { FormsModule } from '@angular/forms';
+import { CommonModule } from '@angular/common';
 import { Component, OnInit } from '@angular/core';
-import { ToastrService } from 'ngx-toastr';
+import { ToastService as ToastrService } from '../ui/toast.service';
 import { ApiService } from '../api.service';
 import { AuthService } from '../auth.service';
 
@@ -10,9 +13,11 @@ interface EmergencyContact {
 }
 
 @Component({
-  selector: 'app-emergency-contacts',
-  templateUrl: './emergency-contacts.component.html',
-  styleUrls: ['./emergency-contacts.component.css']
+    selector: 'app-emergency-contacts',
+    templateUrl: './emergency-contacts.component.html',
+    styleUrls: ['./emergency-contacts.component.css'],
+    standalone: true,
+    imports: [CommonModule, FormsModule, SpartanSharedModule]
 })
 export class EmergencyContactsComponent implements OnInit {
   contacts: EmergencyContact[] = [];

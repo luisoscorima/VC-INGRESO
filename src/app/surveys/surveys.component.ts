@@ -1,5 +1,8 @@
+import { SpartanSharedModule } from '../ui/spartan-shared.module';
+import { FormsModule } from '@angular/forms';
+import { CommonModule } from '@angular/common';
 import { Component, OnInit } from '@angular/core';
-import { ToastrService } from 'ngx-toastr';
+import { ToastService as ToastrService } from '../ui/toast.service';
 import { ApiService } from '../api.service';
 import { AuthService } from '../auth.service';
 import { NavPermissionService } from '../nav-permission.service';
@@ -18,9 +21,11 @@ interface SurveyItem {
 }
 
 @Component({
-  selector: 'app-surveys',
-  templateUrl: './surveys.component.html',
-  styleUrls: ['./surveys.component.css']
+    selector: 'app-surveys',
+    templateUrl: './surveys.component.html',
+    styleUrls: ['./surveys.component.css'],
+    standalone: true,
+    imports: [CommonModule, FormsModule, SpartanSharedModule]
 })
 export class SurveysComponent implements OnInit {
   loading = false;

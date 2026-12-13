@@ -4,20 +4,213 @@
     "baseUrl": "./",
     "outDir": "./dist/out-tsc",
     "sourceMap": true,
+    "esModuleInterop": true,
     "declaration": false,
-    "downlevelIteration": true,
     "experimentalDecorators": true,
     "module": "es2020",
-    "moduleResolution": "node",
+    "moduleResolution": "bundler",
     "importHelpers": true,
     "target": "ES2022",
     "typeRoots": [
       "node_modules/@types"
     ],
-    "lib": [
-      "es2018",
-      "dom"
-    ]
+    "paths": {
+      "@spartan-ng/helm/accordion": [
+        "./src/app/spartan/ui/accordion/src/index.ts"
+      ],
+      "@spartan-ng/helm/alert": [
+        "./src/app/spartan/ui/alert/src/index.ts"
+      ],
+      "@spartan-ng/helm/alert-dialog": [
+        "./src/app/spartan/ui/alert-dialog/src/index.ts"
+      ],
+      "@spartan-ng/helm/aspect-ratio": [
+        "./src/app/spartan/ui/aspect-ratio/src/index.ts"
+      ],
+      "@spartan-ng/helm/attachment": [
+        "./src/app/spartan/ui/attachment/src/index.ts"
+      ],
+      "@spartan-ng/helm/autocomplete": [
+        "./src/app/spartan/ui/autocomplete/src/index.ts"
+      ],
+      "@spartan-ng/helm/avatar": [
+        "./src/app/spartan/ui/avatar/src/index.ts"
+      ],
+      "@spartan-ng/helm/badge": [
+        "./src/app/spartan/ui/badge/src/index.ts"
+      ],
+      "@spartan-ng/helm/breadcrumb": [
+        "./src/app/spartan/ui/breadcrumb/src/index.ts"
+      ],
+      "@spartan-ng/helm/bubble": [
+        "./src/app/spartan/ui/bubble/src/index.ts"
+      ],
+      "@spartan-ng/helm/button": [
+        "./src/app/spartan/ui/button/src/index.ts"
+      ],
+      "@spartan-ng/helm/button-group": [
+        "./src/app/spartan/ui/button-group/src/index.ts"
+      ],
+      "@spartan-ng/helm/calendar": [
+        "./src/app/spartan/ui/calendar/src/index.ts"
+      ],
+      "@spartan-ng/helm/card": [
+        "./src/app/spartan/ui/card/src/index.ts"
+      ],
+      "@spartan-ng/helm/carousel": [
+        "./src/app/spartan/ui/carousel/src/index.ts"
+      ],
+      "@spartan-ng/helm/checkbox": [
+        "./src/app/spartan/ui/checkbox/src/index.ts"
+      ],
+      "@spartan-ng/helm/code-block": [
+        "./src/app/spartan/ui/code-block/src/index.ts"
+      ],
+      "@spartan-ng/helm/collapsible": [
+        "./src/app/spartan/ui/collapsible/src/index.ts"
+      ],
+      "@spartan-ng/helm/combobox": [
+        "./src/app/spartan/ui/combobox/src/index.ts"
+      ],
+      "@spartan-ng/helm/command": [
+        "./src/app/spartan/ui/command/src/index.ts"
+      ],
+      "@spartan-ng/helm/context-menu": [
+        "./src/app/spartan/ui/context-menu/src/index.ts"
+      ],
+      "@spartan-ng/helm/date-picker": [
+        "./src/app/spartan/ui/date-picker/src/index.ts"
+      ],
+      "@spartan-ng/helm/dialog": [
+        "./src/app/spartan/ui/dialog/src/index.ts"
+      ],
+      "@spartan-ng/helm/drawer": [
+        "./src/app/spartan/ui/drawer/src/index.ts"
+      ],
+      "@spartan-ng/helm/dropdown-menu": [
+        "./src/app/spartan/ui/dropdown-menu/src/index.ts"
+      ],
+      "@spartan-ng/helm/empty": [
+        "./src/app/spartan/ui/empty/src/index.ts"
+      ],
+      "@spartan-ng/helm/field": [
+        "./src/app/spartan/ui/field/src/index.ts"
+      ],
+      "@spartan-ng/helm/hover-card": [
+        "./src/app/spartan/ui/hover-card/src/index.ts"
+      ],
+      "@spartan-ng/helm/input": [
+        "./src/app/spartan/ui/input/src/index.ts"
+      ],
+      "@spartan-ng/helm/input-group": [
+        "./src/app/spartan/ui/input-group/src/index.ts"
+      ],
+      "@spartan-ng/helm/input-otp": [
+        "./src/app/spartan/ui/input-otp/src/index.ts"
+      ],
+      "@spartan-ng/helm/item": [
+        "./src/app/spartan/ui/item/src/index.ts"
+      ],
+      "@spartan-ng/helm/kbd": [
+        "./src/app/spartan/ui/kbd/src/index.ts"
+      ],
+      "@spartan-ng/helm/label": [
+        "./src/app/spartan/ui/label/src/index.ts"
+      ],
+      "@spartan-ng/helm/marker": [
+        "./src/app/spartan/ui/marker/src/index.ts"
+      ],
+      "@spartan-ng/helm/menubar": [
+        "./src/app/spartan/ui/menubar/src/index.ts"
+      ],
+      "@spartan-ng/helm/message": [
+        "./src/app/spartan/ui/message/src/index.ts"
+      ],
+      "@spartan-ng/helm/message-scroller": [
+        "./src/app/spartan/ui/message-scroller/src/index.ts"
+      ],
+      "@spartan-ng/helm/native-select": [
+        "./src/app/spartan/ui/native-select/src/index.ts"
+      ],
+      "@spartan-ng/helm/navigation-menu": [
+        "./src/app/spartan/ui/navigation-menu/src/index.ts"
+      ],
+      "@spartan-ng/helm/pagination": [
+        "./src/app/spartan/ui/pagination/src/index.ts"
+      ],
+      "@spartan-ng/helm/popover": [
+        "./src/app/spartan/ui/popover/src/index.ts"
+      ],
+      "@spartan-ng/helm/progress": [
+        "./src/app/spartan/ui/progress/src/index.ts"
+      ],
+      "@spartan-ng/helm/questionnaire": [
+        "./src/app/spartan/ui/questionnaire/src/index.ts"
+      ],
+      "@spartan-ng/helm/radio-group": [
+        "./src/app/spartan/ui/radio-group/src/index.ts"
+      ],
+      "@spartan-ng/helm/resizable": [
+        "./src/app/spartan/ui/resizable/src/index.ts"
+      ],
+      "@spartan-ng/helm/scroll-area": [
+        "./src/app/spartan/ui/scroll-area/src/index.ts"
+      ],
+      "@spartan-ng/helm/select": [
+        "./src/app/spartan/ui/select/src/index.ts"
+      ],
+      "@spartan-ng/helm/separator": [
+        "./src/app/spartan/ui/separator/src/index.ts"
+      ],
+      "@spartan-ng/helm/sheet": [
+        "./src/app/spartan/ui/sheet/src/index.ts"
+      ],
+      "@spartan-ng/helm/sidebar": [
+        "./src/app/spartan/ui/sidebar/src/index.ts"
+      ],
+      "@spartan-ng/helm/skeleton": [
+        "./src/app/spartan/ui/skeleton/src/index.ts"
+      ],
+      "@spartan-ng/helm/slider": [
+        "./src/app/spartan/ui/slider/src/index.ts"
+      ],
+      "@spartan-ng/helm/sonner": [
+        "./src/app/spartan/ui/sonner/src/index.ts"
+      ],
+      "@spartan-ng/helm/spinner": [
+        "./src/app/spartan/ui/spinner/src/index.ts"
+      ],
+      "@spartan-ng/helm/switch": [
+        "./src/app/spartan/ui/switch/src/index.ts"
+      ],
+      "@spartan-ng/helm/table": [
+        "./src/app/spartan/ui/table/src/index.ts"
+      ],
+      "@spartan-ng/helm/tabs": [
+        "./src/app/spartan/ui/tabs/src/index.ts"
+      ],
+      "@spartan-ng/helm/textarea": [
+        "./src/app/spartan/ui/textarea/src/index.ts"
+      ],
+      "@spartan-ng/helm/toggle": [
+        "./src/app/spartan/ui/toggle/src/index.ts"
+      ],
+      "@spartan-ng/helm/toggle-group": [
+        "./src/app/spartan/ui/toggle-group/src/index.ts"
+      ],
+      "@spartan-ng/helm/tooltip": [
+        "./src/app/spartan/ui/tooltip/src/index.ts"
+      ],
+      "@spartan-ng/helm/trace": [
+        "./src/app/spartan/ui/trace/src/index.ts"
+      ],
+      "@spartan-ng/helm/typography": [
+        "./src/app/spartan/ui/typography/src/index.ts"
+      ],
+      "@spartan-ng/helm/utils": [
+        "./src/app/spartan/ui/utils/src/index.ts"
+      ]
+    }
   },
   "angularCompilerOptions": {
     "allowSyntheticDefaultImports": true,

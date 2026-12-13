@@ -1,156 +1,176 @@
-<div *ngIf="showProfilePhotoPicker" class="fixed inset-0 z-[60] flex items-center justify-center bg-black/50 p-4" (click)="closeProfilePhotoPicker()">
-  <div class="w-full max-w-md rounded-lg bg-white p-5 shadow-lg dark:bg-gray-800" (click)="$event.stopPropagation()">
-    <div class="mb-4 flex items-center justify-between">
-      <h3 class="text-lg font-semibold text-gray-900 dark:text-white">Foto de perfil</h3>
-      <button type="button" class="text-gray-400 hover:text-gray-600 dark:hover:text-gray-200" (click)="closeProfilePhotoPicker()" aria-label="Cerrar">
-        <svg class="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
-      </button>
-    </div>
-    <div class="space-y-3">
-      <app-photo-source-picker
-        captureFacing="user"
-        [compact]="true"
-        zoneTitle="Actualizar foto de perfil"
-        [compressing]="compressingProfilePhoto"
-        [uploading]="uploadingPhoto"
-        (fileSelected)="onProfilePhotoSelected($event)"
-      />
+@if (showProfilePhotoPicker) {
+  <div class="fixed inset-0 z-[60] flex items-center justify-center bg-black/50 p-4" (click)="closeProfilePhotoPicker()">
+    <div class="w-full max-w-md rounded-lg border border-border bg-card p-5 text-card-foreground shadow-lg" (click)="$event.stopPropagation()">
+      <div class="mb-4 flex items-center justify-between">
+        <h3 class="text-lg font-semibold text-foreground">Foto de perfil</h3>
+        <button type="button" class="text-muted-foreground hover:text-foreground" (click)="closeProfilePhotoPicker()" aria-label="Cerrar">
+          <ng-icon name="lucideX" size="1.25rem" />
+        </button>
+      </div>
+      <div class="space-y-3">
+        <app-photo-source-picker
+          captureFacing="user"
+          [compact]="true"
+          zoneTitle="Actualizar foto de perfil"
+          [compressing]="compressingProfilePhoto"
+          [uploading]="uploadingPhoto"
+          (fileSelected)="onProfilePhotoSelected($event)"
+          />
+      </div>
     </div>
   </div>
-</div>
+}
 
 <!-- Posición y altura se fuerzan en side-nav.component.css (#logo-sidebar) para que quede debajo del navbar -->
-<aside id="logo-sidebar" class="sidebar-aside fixed left-0 z-30 flex w-64 flex-col -translate-x-full border-r border-gray-200 bg-white pt-6 transition-transform dark:border-gray-700 dark:bg-gray-800 sm:translate-x-0"
+<aside id="logo-sidebar" class="sidebar-aside fixed left-0 z-30 flex w-64 flex-col -translate-x-full border-r border-sidebar-border bg-sidebar pt-6 text-sidebar-foreground transition-transform sm:translate-x-0"
   aria-label="Sidebar" tabindex="-1">
   <div class="flex min-h-0 flex-1 flex-col px-3 pb-4">
 
     <!-- Usuario (arriba del sidebar, sobre las pestañas) -->
     <div class="shrink-0 pb-4">
-      <div class="flex items-center gap-3 rounded-lg bg-gray-50 p-3 dark:bg-gray-700/50">
+      <div class="flex items-center gap-3 rounded-lg bg-sidebar-accent p-3">
         <button type="button" (click)="onProfilePhotoClick()" [disabled]="isProfilePhotoBusy()"
-          class="relative shrink-0 rounded-full focus:ring-2 focus:ring-amber-500 focus:ring-offset-2 dark:focus:ring-offset-gray-800"
+          class="relative shrink-0 rounded-full focus:ring-2 focus:ring-sidebar-ring focus:ring-offset-2 focus:ring-offset-sidebar"
           title="Cambiar foto de perfil">
           <img class="h-10 w-10 rounded-full object-cover shadow" [src]="getUserAvatarUrl(user)" alt="Usuario" />
-          <span *ngIf="isProfilePhotoBusy()" class="absolute inset-0 flex items-center justify-center rounded-full bg-black/50 text-white text-xs">...</span>
+          @if (isProfilePhotoBusy()) {
+            <span class="absolute inset-0 flex items-center justify-center rounded-full bg-black/50 text-xs text-white">...</span>
+          }
         </button>
         <div class="min-w-0 flex-1">
-          <p class="truncate text-sm font-medium text-gray-900 dark:text-white">{{ getUserDisplayName(user) }}</p>
-          <p class="truncate text-xs text-gray-500 dark:text-gray-400">{{ user?.role_system ?? '—' }}</p>
-          <p class="truncate text-xs text-gray-500 dark:text-gray-400">{{ getUserDomicilio(user) }}</p>
+          <p class="truncate text-sm font-medium text-sidebar-foreground">{{ getUserDisplayName(user) }}</p>
+          <p class="truncate text-xs text-muted-foreground">{{ user?.role_system ?? '—' }}</p>
+          <p class="truncate text-xs text-muted-foreground">{{ getUserDomicilio(user) }}</p>
         </div>
       </div>
     </div>
 
     <!-- Navegación: scroll solo aquí -->
     <nav class="min-h-0 flex-1 space-y-1 overflow-y-auto" (mousedown)="onNavPointerDown($event)" (click)="onNavInteraction($event)">
-      <p class="px-3 py-2 text-xs font-semibold uppercase tracking-wider text-gray-400 dark:text-gray-500">Principal</p>
+      <p class="px-3 py-2 text-xs font-semibold uppercase tracking-wider text-muted-foreground">Principal</p>
       <ul class="space-y-0.5">
-        <li *ngIf="showCodigoQrNav()">
-          <a routerLink="/codigo-qr" routerLinkActive="nav-item-active"
-            class="nav-item flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium text-gray-700 dark:text-gray-300 dark:hover:bg-gray-700 hover:bg-gray-100">
-            <mat-icon class="nav-item-icon">{{ isStaffUser() ? 'qr_code_scanner' : 'qr_code_2' }}</mat-icon>
-            <span>{{ isStaffUser() ? 'Escáner / QR' : 'Mi QR' }}</span>
-          </a>
-        </li>
+        @if (showCodigoQrNav()) {
+          <li>
+            <a routerLink="/codigo-qr" routerLinkActive="nav-item-active"
+              class="nav-item flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium text-sidebar-foreground hover:bg-sidebar-accent hover:text-sidebar-accent-foreground">
+              <ng-icon class="nav-item-icon" [name]="isStaffUser() ? 'lucideScanLine' : 'lucideQrCode'" size="1.25rem" />
+              <span>{{ isStaffUser() ? 'Escáner / QR' : 'Mi QR' }}</span>
+            </a>
+          </li>
+        }
         <li>
           <a routerLink="/" routerLinkActive="nav-item-active" [routerLinkActiveOptions]="{ exact: true }"
-            class="nav-item flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium text-gray-700 dark:text-gray-300 dark:hover:bg-gray-700 hover:bg-gray-100">
-            <mat-icon class="nav-item-icon">dashboard</mat-icon>
+            class="nav-item flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium text-sidebar-foreground hover:bg-sidebar-accent hover:text-sidebar-accent-foreground">
+            <ng-icon class="nav-item-icon" name="lucideLayoutDashboard" size="1.25rem" />
             <span>Dashboard</span>
           </a>
         </li>
         <li>
           <a routerLink="/history" routerLinkActive="nav-item-active"
-            class="nav-item flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium text-gray-700 dark:text-gray-300 dark:hover:bg-gray-700 hover:bg-gray-100">
-            <mat-icon class="nav-item-icon">history</mat-icon>
+            class="nav-item flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium text-sidebar-foreground hover:bg-sidebar-accent hover:text-sidebar-accent-foreground">
+            <ng-icon class="nav-item-icon" name="lucideHistory" size="1.25rem" />
             <span>Historial</span>
           </a>
         </li>
         <li>
           <a routerLink="/hb" routerLinkActive="nav-item-active"
-            class="nav-item flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium text-gray-700 dark:text-gray-300 dark:hover:bg-gray-700 hover:bg-gray-100">
-            <mat-icon class="nav-item-icon">cake</mat-icon>
+            class="nav-item flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium text-sidebar-foreground hover:bg-sidebar-accent hover:text-sidebar-accent-foreground">
+            <ng-icon class="nav-item-icon" name="lucideCake" size="1.25rem" />
             <span>Cumpleaños</span>
           </a>
         </li>
         <li>
           <a routerLink="/my-house" routerLinkActive="nav-item-active"
-            class="nav-item flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium text-gray-700 dark:text-gray-300 dark:hover:bg-gray-700 hover:bg-gray-100">
-            <mat-icon class="nav-item-icon">home</mat-icon>
+            class="nav-item flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium text-sidebar-foreground hover:bg-sidebar-accent hover:text-sidebar-accent-foreground">
+            <ng-icon class="nav-item-icon" name="lucideHome" size="1.25rem" />
             <span>Mi casa</span>
           </a>
         </li>
-        <li *ngIf="showReservationsNav()">
-          <a routerLink="/reservations" routerLinkActive="nav-item-active"
-            class="nav-item flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium text-gray-700 dark:text-gray-300 dark:hover:bg-gray-700 hover:bg-gray-100">
-            <mat-icon class="nav-item-icon">event</mat-icon>
-            <span>Reservaciones</span>
-          </a>
-        </li>
+        @if (showReservationsNav()) {
+          <li>
+            <a routerLink="/reservations" routerLinkActive="nav-item-active"
+              class="nav-item flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium text-sidebar-foreground hover:bg-sidebar-accent hover:text-sidebar-accent-foreground">
+              <ng-icon class="nav-item-icon" name="lucideCalendar" size="1.25rem" />
+              <span>Reservaciones</span>
+            </a>
+          </li>
+        }
       </ul>
 
-      <div class="my-4 border-t border-gray-200 dark:border-gray-700"></div>
+      <div class="my-4 border-t border-sidebar-border"></div>
 
       <button
         type="button"
         (click)="toggleInfoSection()"
-        class="w-full px-3 py-2 flex items-center justify-between text-xs font-semibold uppercase tracking-wider text-gray-400 dark:text-gray-500 hover:text-gray-600 dark:hover:text-gray-300">
+        class="flex w-full items-center justify-between px-3 py-2 text-xs font-semibold uppercase tracking-wider text-muted-foreground hover:text-sidebar-foreground">
         <span>Información</span>
-        <mat-icon class="!text-base !w-4 !h-4 transition-transform duration-200" [class.rotate-180]="infoSectionExpanded">expand_more</mat-icon>
+        <ng-icon name="lucideChevronDown" size="1rem" class="transition-transform duration-200" [class.rotate-180]="infoSectionExpanded" />
       </button>
-      <ul class="space-y-0.5" *ngIf="infoSectionExpanded">
-        <li>
-          <a routerLink="/tutorials" routerLinkActive="nav-item-active"
-            class="nav-item flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium text-gray-700 dark:text-gray-300 dark:hover:bg-gray-700 hover:bg-gray-100">
-            <mat-icon class="nav-item-icon">play_circle</mat-icon>
-            <span>Tutoriales</span>
-          </a>
-        </li>
-        <li>
-          <a routerLink="/documents" routerLinkActive="nav-item-active"
-            class="nav-item flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium text-gray-700 dark:text-gray-300 dark:hover:bg-gray-700 hover:bg-gray-100">
-            <mat-icon class="nav-item-icon">description</mat-icon>
-            <span>Documentos</span>
-          </a>
-        </li>
-        <li>
-          <a routerLink="/emergency-contacts" routerLinkActive="nav-item-active"
-            class="nav-item flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium text-gray-700 dark:text-gray-300 dark:hover:bg-gray-700 hover:bg-gray-100">
-            <mat-icon class="nav-item-icon">local_phone</mat-icon>
-            <span>Emergencias</span>
-          </a>
-        </li>
-      </ul>
+      @if (infoSectionExpanded) {
+        <ul class="space-y-0.5">
+          <li>
+            <a routerLink="/tutorials" routerLinkActive="nav-item-active"
+              class="nav-item flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium text-sidebar-foreground hover:bg-sidebar-accent hover:text-sidebar-accent-foreground">
+              <ng-icon class="nav-item-icon" name="lucideCirclePlay" size="1.25rem" />
+              <span>Tutoriales</span>
+            </a>
+          </li>
+          <li>
+            <a routerLink="/documents" routerLinkActive="nav-item-active"
+              class="nav-item flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium text-sidebar-foreground hover:bg-sidebar-accent hover:text-sidebar-accent-foreground">
+              <ng-icon class="nav-item-icon" name="lucideFileText" size="1.25rem" />
+              <span>Documentos</span>
+            </a>
+          </li>
+          <li>
+            <a routerLink="/emergency-contacts" routerLinkActive="nav-item-active"
+              class="nav-item flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium text-sidebar-foreground hover:bg-sidebar-accent hover:text-sidebar-accent-foreground">
+              <ng-icon class="nav-item-icon" name="lucidePhone" size="1.25rem" />
+              <span>Emergencias</span>
+            </a>
+          </li>
+        </ul>
+      }
 
-      <div class="my-4 border-t border-gray-200 dark:border-gray-700"></div>
+      <div class="my-4 border-t border-sidebar-border"></div>
 
-      <p *ngIf="showGestionNav()" class="px-3 py-2 text-xs font-semibold uppercase tracking-wider text-gray-400 dark:text-gray-500">Gestión</p>
-      <ul class="space-y-0.5" *ngIf="showGestionNav()">
-        <li *ngFor="let mod of gestionModules">
-          <a [routerLink]="mod.route" routerLinkActive="nav-item-active"
-            class="nav-item flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium text-gray-700 dark:text-gray-300 dark:hover:bg-gray-700 hover:bg-gray-100">
-            <mat-icon class="nav-item-icon">{{ mod.icon }}</mat-icon>
-            <span>{{ mod.label }}</span>
-          </a>
-        </li>
-      </ul>
-      <ul class="space-y-0.5" *ngIf="showAccessPointsNav()">
-        <li *ngFor="let mod of adminModules">
-          <a [routerLink]="mod.route" routerLinkActive="nav-item-active"
-            class="nav-item flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium text-gray-700 dark:text-gray-300 dark:hover:bg-gray-700 hover:bg-gray-100">
-            <mat-icon class="nav-item-icon">{{ mod.icon }}</mat-icon>
-            <span>{{ mod.label }}</span>
-          </a>
-        </li>
-      </ul>
+      @if (showGestionNav()) {
+        <p class="px-3 py-2 text-xs font-semibold uppercase tracking-wider text-muted-foreground">Gestión</p>
+      }
+      @if (showGestionNav()) {
+        <ul class="space-y-0.5">
+          @for (mod of gestionModules; track mod) {
+            <li>
+              <a [routerLink]="mod.route" routerLinkActive="nav-item-active"
+                class="nav-item flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium text-sidebar-foreground hover:bg-sidebar-accent hover:text-sidebar-accent-foreground">
+                <ng-icon class="nav-item-icon" [name]="navIcon(mod.icon)" size="1.25rem" />
+                <span>{{ mod.label }}</span>
+              </a>
+            </li>
+          }
+        </ul>
+      }
+      @if (showAccessPointsNav()) {
+        <ul class="space-y-0.5">
+          @for (mod of adminModules; track mod) {
+            <li>
+              <a [routerLink]="mod.route" routerLinkActive="nav-item-active"
+                class="nav-item flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium text-sidebar-foreground hover:bg-sidebar-accent hover:text-sidebar-accent-foreground">
+                <ng-icon class="nav-item-icon" [name]="navIcon(mod.icon)" size="1.25rem" />
+                <span>{{ mod.label }}</span>
+              </a>
+            </li>
+          }
+        </ul>
+      }
 
-      <div class="my-4 border-t border-gray-200 dark:border-gray-700"></div>
+      <div class="my-4 border-t border-sidebar-border"></div>
 
       <ul class="space-y-0.5">
         <li>
           <a routerLink="/settings" routerLinkActive="nav-item-active"
-            class="nav-item flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium text-gray-700 dark:text-gray-300 dark:hover:bg-gray-700 hover:bg-gray-100">
-            <mat-icon class="nav-item-icon">settings</mat-icon>
+            class="nav-item flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium text-sidebar-foreground hover:bg-sidebar-accent hover:text-sidebar-accent-foreground">
+            <ng-icon class="nav-item-icon" name="lucideSettings" size="1.25rem" />
             <span>Configuración</span>
           </a>
         </li>
@@ -158,9 +178,9 @@
     </nav>
 
     <!-- Pie del sidebar: enlace Crearttech -->
-    <div class="shrink-0 border-t border-gray-200 pt-3 dark:border-gray-700">
+    <div class="shrink-0 border-t border-sidebar-border pt-3">
       <a href="https://api.whatsapp.com/send/?phone=51928581354&text=Requiero+ayuda+con+la+aplicaci%C3%B3n+de+Ingreso" target="_blank" rel="noopener"
-        class="flex items-center justify-center gap-2 rounded-lg px-3 py-2 text-xs font-medium text-amber-600 hover:bg-amber-50 dark:text-amber-400 dark:hover:bg-amber-900/20">
+        class="flex items-center justify-center gap-2 rounded-lg px-3 py-2 text-xs font-medium text-primary hover:bg-sidebar-accent">
         ¿Necesitas ayuda? Contáctanos
       </a>
     </div>

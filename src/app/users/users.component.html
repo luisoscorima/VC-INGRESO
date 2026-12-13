@@ -1,529 +1,514 @@
-<div class="vc-page">
-    <div class="vc-page-inner vc-card bg-white dark:bg-gray-800/90 p-4 sm:p-6">
+<app-page-shell title="Usuarios / Personas" subtitle="Cuentas con acceso y personas del barrio">
+  <div pageActions class="flex flex-wrap gap-2">
+    @if (canManageUsers()) {
+      @if (activeTab() === 'users') {
+        <button hlmBtn type="button" class="h-11" (click)="newUser()">
+          <ng-icon name="lucidePlus" size="1.1rem" class="mr-1.5" />
+          Nuevo
+        </button>
+      } @else {
+        <button hlmBtn type="button" class="h-11" (click)="newPerson()">
+          <ng-icon name="lucidePlus" size="1.1rem" class="mr-1.5" />
+          Nuevo
+        </button>
+      }
+    }
+  </div>
 
-        <h2 class="text-xl font-semibold text-gray-900 dark:text-white mb-4">Usuarios / Personas</h2>
+  <div class="mb-4 flex gap-1 border-b border-border" role="tablist">
+    <button
+      type="button"
+      role="tab"
+      class="h-11 border-b-2 px-4 text-sm font-medium"
+      [attr.data-active]="activeTab() === 'users' ? true : null"
+      [class.border-primary]="activeTab() === 'users'"
+      [class.text-primary]="activeTab() === 'users'"
+      [class.border-transparent]="activeTab() !== 'users'"
+      [class.text-muted-foreground]="activeTab() !== 'users'"
+      (click)="setActiveTab('users')"
+    >
+      Usuarios
+    </button>
+    <button
+      type="button"
+      role="tab"
+      class="h-11 border-b-2 px-4 text-sm font-medium"
+      [attr.data-active]="activeTab() === 'persons' ? true : null"
+      [class.border-primary]="activeTab() === 'persons'"
+      [class.text-primary]="activeTab() === 'persons'"
+      [class.border-transparent]="activeTab() !== 'persons'"
+      [class.text-muted-foreground]="activeTab() !== 'persons'"
+      (click)="setActiveTab('persons')"
+    >
+      Personas
+    </button>
+  </div>
 
-        <!-- Pestañas -->
-        <div class="flex border-b border-gray-200 dark:border-gray-700 mb-4">
-            <button type="button" (click)="activeTab = 'users'" [class.border-b-2]="activeTab === 'users'" [class.border-teal-500]="activeTab === 'users'" [class.text-teal-600]="activeTab === 'users'" class="px-4 py-2 text-sm font-medium text-gray-600 dark:text-gray-400 hover:text-gray-900 dark:hover:text-white border-b-2 border-transparent">
-                Usuarios
-            </button>
-            <button type="button" (click)="activeTab = 'persons'; loadPersonsWithoutUser()" [class.border-b-2]="activeTab === 'persons'" [class.border-teal-500]="activeTab === 'persons'" [class.text-teal-600]="activeTab === 'persons'" class="px-4 py-2 text-sm font-medium text-gray-600 dark:text-gray-400 hover:text-gray-900 dark:hover:text-white border-b-2 border-transparent">
-                Personas
-            </button>
-        </div>
+  @if (activeTab() === 'users') {
+    <app-data-table
+      [table]="usersTable"
+      [globalFilter]="searchTerm()"
+      (globalFilterChange)="onUsersSearchChange($event)"
+      searchPlaceholder="Buscar por nombre, usuario o celular…"
+      [emptyMessage]="usersEmptyMessage()"
+    >
+      <ng-template tableActions>
+        <span class="text-sm text-muted-foreground tabular-nums">Total usuarios: {{ users().length }}</span>
+      </ng-template>
+      <ng-template tableFilters>
+        <select
+          class="h-11 w-full min-w-[9rem] rounded-md border border-input bg-background px-3 text-sm sm:w-auto"
+          [value]="selectedBlock()"
+          (change)="onUsersBlockChange($any($event.target).value)"
+          aria-label="Filtrar manzana"
+        >
+          <option value="">Mz: Todas</option>
+          @for (block of uniqueBlocks(); track block) {
+            <option [value]="block">Mz: {{ block }}</option>
+          }
+        </select>
+        <select
+          class="h-11 w-full min-w-[9rem] rounded-md border border-input bg-background px-3 text-sm sm:w-auto"
+          [value]="selectedLot()"
+          (change)="onUsersLotChange($any($event.target).value)"
+          aria-label="Filtrar lote"
+        >
+          <option value="">Lt: Todos</option>
+          @for (lot of uniqueLots(); track lot) {
+            <option [value]="lot">Lt: {{ lot }}</option>
+          }
+        </select>
+        <select
+          class="h-11 w-full min-w-[10rem] rounded-md border border-input bg-background px-3 text-sm sm:w-auto"
+          [value]="selectedUserCategory()"
+          (change)="onUsersCategoryChange($any($event.target).value)"
+          aria-label="Filtrar categoría"
+        >
+          <option value="">Categoría: Todas</option>
+          @for (c of categoriesNewUser; track c) {
+            <option [value]="c">{{ c }}</option>
+          }
+        </select>
+      </ng-template>
+    </app-data-table>
+  }
 
-        <!-- Tab Usuarios -->
-        <div *ngIf="activeTab === 'users'">
-        <div class="mb-2 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
-            <button *ngIf="canManageUsers" type="button" (click)="newUser()" class="vc-btn-primary me-2 py-1.5">
-                Nuevo
-            </button>
-            <span class="text-sm font-medium text-gray-700 dark:text-gray-300">Total usuarios: {{ users.length }}</span>
-        </div>
+  @if (activeTab() === 'persons') {
+    <p class="mb-3 text-sm text-muted-foreground">
+      @if (canManageUsers()) {
+        Personas registradas sin acceso al sistema. Desde Nuevo/Editar puede activar «Dar acceso al sistema».
+      }
+      @if (isStaffReadOnlyUsers()) {
+        Personas registradas sin acceso al sistema (solo lectura; alta y edición corresponde a administración).
+      }
+    </p>
+    @if (loadingPersonsWithoutUser() && !hasLoadedPersonsWithoutUser()) {
+      <p class="py-8 text-center text-sm text-muted-foreground">Cargando personas…</p>
+    } @else if (hasLoadedPersonsWithoutUser()) {
+      <app-data-table
+        [table]="personsTable"
+        [globalFilter]="personsSearchTerm()"
+        (globalFilterChange)="onPersonsSearchChange($event)"
+        searchPlaceholder="Buscar por nombre, documento, celular o correo…"
+        [emptyMessage]="personsEmptyMessage()"
+      >
+        <ng-template tableActions>
+          <span class="text-sm text-muted-foreground tabular-nums">
+            Total personas sin acceso: {{ personsWithoutUser().length }}
+          </span>
+        </ng-template>
+        <ng-template tableFilters>
+          <select
+            class="h-11 w-full min-w-[9rem] rounded-md border border-input bg-background px-3 text-sm sm:w-auto"
+            [value]="personsSelectedBlock()"
+            (change)="onPersonsBlockChange($any($event.target).value)"
+            aria-label="Filtrar manzana"
+          >
+            <option value="">Mz: Todas</option>
+            @for (block of uniqueBlocks(); track block) {
+              <option [value]="block">Mz: {{ block }}</option>
+            }
+          </select>
+          <select
+            class="h-11 w-full min-w-[9rem] rounded-md border border-input bg-background px-3 text-sm sm:w-auto"
+            [value]="personsSelectedLot()"
+            (change)="onPersonsLotChange($any($event.target).value)"
+            aria-label="Filtrar lote"
+          >
+            <option value="">Lt: Todos</option>
+            @for (lot of personsUniqueLots(); track lot) {
+              <option [value]="lot">Lt: {{ lot }}</option>
+            }
+          </select>
+          <select
+            class="h-11 w-full min-w-[10rem] rounded-md border border-input bg-background px-3 text-sm sm:w-auto"
+            [value]="personsSelectedCategory()"
+            (change)="onPersonsCategoryChange($any($event.target).value)"
+            aria-label="Filtrar categoría"
+          >
+            <option value="">Categoría: Todas</option>
+            @for (c of categoriesPersonsFilter; track c) {
+              <option [value]="c">{{ c }}</option>
+            }
+          </select>
+        </ng-template>
+      </app-data-table>
+    }
+  }
+</app-page-shell>
 
-        <div class="vc-filter-row">
-            <input [(ngModel)]="searchTerm" (ngModelChange)="onUsersFiltersChange()" type="text" placeholder="Buscar por nombre, usuario o celular..." class="vc-input-search md:flex-1" />
-            <select [(ngModel)]="selectedBlock" (ngModelChange)="onUsersFiltersChange()" class="vc-select-sm">
-                <option value="">Mz: Todas</option>
-                <option *ngFor="let block of uniqueBlocks" [value]="block">Mz: {{block}}</option>
+@if (showGiveAccessModal()) {
+  <div
+    class="fixed inset-0 z-50 flex items-end justify-center bg-black/50 p-0 sm:items-center sm:p-4"
+    (click)="closeUserModals()"
+  >
+    <div
+      hlmCard
+      class="max-h-[92dvh] w-full overflow-y-auto rounded-b-none sm:max-w-lg sm:rounded-xl"
+      (click)="$event.stopPropagation()"
+    >
+      <header hlmCardHeader class="flex flex-row items-center justify-between">
+        <h3 hlmCardTitle>Dar acceso al sistema</h3>
+        <button type="button" hlmBtn variant="ghost" size="icon" class="h-11 w-11" (click)="closeUserModals()" aria-label="Cerrar">
+          <ng-icon name="lucideX" size="1.1rem" />
+        </button>
+      </header>
+      @if (giveAccessPerson) {
+        <div hlmCardContent class="space-y-4">
+          <p class="text-sm text-muted-foreground">
+            {{ giveAccessPerson.paternal_surname }} {{ giveAccessPerson.maternal_surname }} {{ giveAccessPerson.first_name }}
+            ({{ giveAccessPerson.doc_number }})
+          </p>
+          <div>
+            <label hlmLabel for="users-giveAccessUsername">Usuario (login)</label>
+            <input hlmInput id="users-giveAccessUsername" class="mt-1 h-11 w-full" [(ngModel)]="giveAccessUsername" type="text" placeholder="Nombre de usuario" />
+          </div>
+          <div>
+            <label hlmLabel for="users-giveAccessPassword">Contraseña</label>
+            <input hlmInput id="users-giveAccessPassword" class="mt-1 h-11 w-full" [(ngModel)]="giveAccessPassword" type="password" placeholder="Contraseña" />
+          </div>
+          <div>
+            <label hlmLabel for="users-giveAccessRole">Rol</label>
+            <select hlmInput id="users-giveAccessRole" class="mt-1 h-11 w-full" [(ngModel)]="giveAccessRole">
+              @for (r of roles; track r) {
+                <option [value]="r">{{ r }}</option>
+              }
             </select>
-            <select [(ngModel)]="selectedLot" (ngModelChange)="onUsersFiltersChange()" class="vc-select-sm">
-                <option value="">Lt: Todos</option>
-                <option *ngFor="let lot of uniqueLots" [value]="lot">Lt: {{lot}}</option>
-            </select>
-            <select [(ngModel)]="selectedUserCategory" (ngModelChange)="onUsersFiltersChange()" class="vc-select-sm">
-                <option value="">Categoría: Todas</option>
-                <option *ngFor="let c of categoriesNewUser" [value]="c">{{ c }}</option>
-            </select>
+          </div>
         </div>
-
-        <div class="vc-table-wrap">
-            <table class="vc-table text-left text-gray-600 dark:text-gray-300">
-                <thead>
-                    <tr class="vc-thead-row">
-                        <th scope="col" class="vc-th w-12">Foto</th>
-                        <th scope="col" class="vc-th">Nombre</th>
-                        <th scope="col" class="vc-th">Usuario</th>
-                        <th scope="col" class="vc-th">Domicilio</th>
-                        <th scope="col" class="vc-th">Categoría</th>
-                        <th scope="col" class="vc-th">{{ labelStatusValidated }}</th>
-                        <th scope="col" class="vc-th">{{ labelStatusSystem }}</th>
-                        <th scope="col" class="vc-th">Número</th>
-                        <th scope="col" class="vc-th text-right">
-                            Acciones
-                            <span class="sr-only">Editar</span>
-                        </th>
-                    </tr>
-                </thead>
-                <tbody>
-                    <tr *ngFor="let u of paginatedUsers" class="vc-tbody-row bg-white dark:bg-gray-900/40" [class.opacity-60]="!isRegistroActivo(u.status_system)">
-                        <td class="vc-td">
-                            <div *ngIf="u.photo_url" class="w-10 h-10 rounded-full overflow-hidden">
-                                <img [src]="getPhotoUrl(u.photo_url)" alt="Foto" class="w-full h-full object-cover">
-                            </div>
-                            <div *ngIf="!u.photo_url" class="flex items-center justify-center w-10 h-10 rounded-full bg-gray-300 dark:bg-gray-600 text-gray-700 dark:text-gray-300 leading-none">
-                                <mat-icon class="!text-lg !w-5 !h-5">person</mat-icon>
-                            </div>
-                        </td>
-                        <th scope="row" class="vc-td font-medium">
-                            {{ (u.paternal_surname+' '+u.maternal_surname+' '+u.first_name).toUpperCase() }}
-                        </th>
-                        <td class="vc-td">{{u.username_system.toUpperCase()}}</td>
-                        <td class="vc-td">{{ getHouseLocation(u) }}</td>
-                        <td class="vc-td">{{ listCategoryLabel(u) }}</td>
-                        <td class="vc-td uppercase">{{ u.status_validated || 'PERMITIDO' }}</td>
-                        <td class="vc-td">
-                            <label class="inline-flex items-center cursor-pointer" [class.opacity-50]="!canManageUsers" [class.pointer-events-none]="!canManageUsers">
-                                <input type="checkbox" class="sr-only peer" [checked]="isRegistroActivo(u.status_system)" (change)="toggleUserRegistro(u)" [disabled]="!canManageUsers">
-                                <div class="relative w-11 h-6 bg-gray-200 rounded-full peer dark:bg-gray-600 peer-checked:after:translate-x-full rtl:peer-checked:after:-translate-x-full after:content-[''] after:absolute after:top-[2px] after:start-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all dark:border-gray-500 peer-checked:bg-blue-600"></div>
-                                <span class="ms-2 text-xs font-medium text-gray-700 dark:text-gray-300">{{ isRegistroActivo(u.status_system) ? 'ACTIVO' : 'INACTIVO' }}</span>
-                            </label>
-                        </td>
-                        <td class="vc-td">{{u.cel_number || '-'}}</td>
-                        <td class="vc-td text-right">
-                            <button *ngIf="canManageUsers" type="button" (click)="editUser(u)" class="vc-action-btn vc-action-btn--edit" title="Editar" aria-label="Editar">
-                                <svg fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
-                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" />
-                                </svg>
-                            </button>
-                        </td>
-                    </tr>
-                </tbody>
-            </table>
-        </div>
-
-        <div class="vc-pagination">
-            <div class="vc-pagination-meta">
-                <span>Filas por pagina</span>
-                <select [(ngModel)]="usersPageSize" (ngModelChange)="onUsersPageSizeChange()" class="px-2 py-1 border border-gray-300 rounded dark:bg-gray-600 dark:border-gray-500 dark:text-white">
-                    <option *ngFor="let size of pageSizeOptions" [ngValue]="size">{{ size }}</option>
-                </select>
-                <span>Mostrando {{ filteredUsers.length }} resultados</span>
-            </div>
-            <div class="vc-pagination-nav">
-                <button type="button" (click)="previousUsersPage()" [disabled]="usersCurrentPage === 1" class="vc-btn-outline">Anterior</button>
-                <span>Pagina {{ usersCurrentPage }} de {{ usersTotalPages }}</span>
-                <button type="button" (click)="nextUsersPage()" [disabled]="usersCurrentPage >= usersTotalPages" class="vc-btn-outline">Siguiente</button>
-            </div>
-        </div>
-        </div>
-
-        <!-- Tab Personas (misma estructura visual que Usuarios) -->
-        <div *ngIf="activeTab === 'persons'">
-            <p class="text-sm text-gray-600 dark:text-gray-400 mb-3">
-                <ng-container *ngIf="canManageUsers">Personas registradas sin acceso al sistema. Desde Nuevo/Editar puede activar «Dar acceso al sistema».</ng-container>
-                <ng-container *ngIf="isStaffReadOnlyUsers">Personas registradas sin acceso al sistema (solo lectura; alta y edición corresponde a administración).</ng-container>
-            </p>
-            <div class="mb-2 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
-                <button *ngIf="canManageUsers" type="button" (click)="newPerson()" class="vc-btn-primary me-2 py-1.5">
-                    Nuevo
-                </button>
-                <span class="text-sm font-medium text-gray-700 dark:text-gray-300">Total personas sin acceso: {{ personsWithoutUser.length }}</span>
-            </div>
-            <div class="vc-filter-row">
-                <input [(ngModel)]="personsSearchTerm" (ngModelChange)="onPersonsFiltersChange()" type="text" placeholder="Buscar por nombre, documento, celular o correo..." class="vc-input-search md:flex-1" />
-                <select [(ngModel)]="personsSelectedBlock" (ngModelChange)="onPersonsFiltersChange()" class="vc-select-sm">
-                    <option value="">Mz: Todas</option>
-                    <option *ngFor="let block of uniqueBlocks" [value]="block">Mz: {{block}}</option>
-                </select>
-                <select [(ngModel)]="personsSelectedLot" (ngModelChange)="onPersonsFiltersChange()" class="vc-select-sm">
-                    <option value="">Lt: Todos</option>
-                    <option *ngFor="let lot of uniqueLots" [value]="lot">Lt: {{lot}}</option>
-                </select>
-                <select [(ngModel)]="personsSelectedCategory" (ngModelChange)="onPersonsFiltersChange()" class="vc-select-sm">
-                    <option value="">Categoría: Todas</option>
-                    <option *ngFor="let c of categoriesPersonsFilter" [value]="c">{{ c }}</option>
-                </select>
-            </div>
-            <div class="vc-table-wrap" *ngIf="personsWithoutUser.length > 0">
-                <table class="vc-table text-left text-gray-600 dark:text-gray-300">
-                    <thead>
-                        <tr class="vc-thead-row">
-                            <th class="vc-th w-12">Foto</th>
-                            <th class="vc-th">Documento</th>
-                            <th class="vc-th">Nombre</th>
-                            <th class="vc-th">Domicilio</th>
-                            <th class="vc-th">Categoría</th>
-                            <th class="vc-th">{{ labelStatusValidated }}</th>
-                            <th class="vc-th">{{ labelStatusSystem }}</th>
-                            <th class="vc-th">Cel / Email</th>
-                            <th class="vc-th">Acciones</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        <tr *ngFor="let p of paginatedPersonsWithoutUser" class="vc-tbody-row bg-white dark:bg-gray-900/40" [class.opacity-60]="!isRegistroActivo(p.status_system)">
-                            <td class="vc-td">
-                                <div *ngIf="p.photo_url" class="w-10 h-10 rounded-full overflow-hidden">
-                                    <img [src]="getPhotoUrl(p.photo_url)" alt="Foto" class="w-full h-full object-cover">
-                                </div>
-                                <div *ngIf="!p.photo_url" class="flex items-center justify-center w-10 h-10 rounded-full bg-gray-300 dark:bg-gray-600 text-gray-700 dark:text-gray-300 leading-none">
-                                    <mat-icon class="!text-lg !w-5 !h-5">person</mat-icon>
-                                </div>
-                            </td>
-                            <td class="vc-td">{{ p.doc_number }}</td>
-                            <td class="vc-td">{{ p.paternal_surname }} {{ p.maternal_surname }} {{ p.first_name }}</td>
-                            <td class="vc-td">{{ getHouseLocation(p) }}</td>
-                            <td class="vc-td">{{ listCategoryLabel(p) }}</td>
-                            <td class="vc-td uppercase">{{ p.status_validated || 'PERMITIDO' }}</td>
-                            <td class="vc-td">
-                                <label class="inline-flex items-center cursor-pointer" [class.opacity-50]="!canManageUsers" [class.pointer-events-none]="!canManageUsers">
-                                    <input type="checkbox" class="sr-only peer" [checked]="isRegistroActivo(p.status_system)" (change)="togglePersonRegistro(p)" [disabled]="!canManageUsers">
-                                    <div class="relative w-11 h-6 bg-gray-200 rounded-full peer dark:bg-gray-600 peer-checked:after:translate-x-full rtl:peer-checked:after:-translate-x-full after:content-[''] after:absolute after:top-[2px] after:start-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all dark:border-gray-500 peer-checked:bg-blue-600"></div>
-                                    <span class="ms-2 text-xs font-medium text-gray-700 dark:text-gray-300">{{ isRegistroActivo(p.status_system) ? 'ACTIVO' : 'INACTIVO' }}</span>
-                                </label>
-                            </td>
-                            <td class="vc-td">{{ p.cel_number || '-' }} / {{ p.email || '-' }}</td>
-                            <td class="vc-td">
-                                <button *ngIf="canManageUsers" type="button" (click)="editPerson(p)" class="vc-action-btn vc-action-btn--edit" title="Editar" aria-label="Editar">
-                                    <svg fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
-                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" />
-                                    </svg>
-                                </button>
-                            </td>
-                        </tr>
-                    </tbody>
-                </table>
-            </div>
-            <div *ngIf="personsWithoutUser.length > 0" class="vc-pagination">
-                <div class="vc-pagination-meta">
-                    <span>Filas por pagina</span>
-                    <select [(ngModel)]="personsPageSize" (ngModelChange)="onPersonsPageSizeChange()" class="px-2 py-1 border border-gray-300 rounded dark:bg-gray-600 dark:border-gray-500 dark:text-white">
-                        <option *ngFor="let size of pageSizeOptions" [ngValue]="size">{{ size }}</option>
-                    </select>
-                    <span>Mostrando {{ filteredPersonsWithoutUser.length }} resultados</span>
-                </div>
-                <div class="vc-pagination-nav">
-                    <button type="button" (click)="previousPersonsPage()" [disabled]="personsCurrentPage === 1" class="vc-btn-outline">Anterior</button>
-                    <span>Pagina {{ personsCurrentPage }} de {{ personsTotalPages }}</span>
-                    <button type="button" (click)="nextPersonsPage()" [disabled]="personsCurrentPage >= personsTotalPages" class="vc-btn-outline">Siguiente</button>
-                </div>
-            </div>
-            <p *ngIf="hasLoadedPersonsWithoutUser && !loadingPersonsWithoutUser && personsWithoutUser.length === 0" class="text-sm text-gray-500 mt-2">No hay personas sin acceso.</p>
-        </div>
+      }
+      <div hlmCardFooter class="gap-2 pb-[max(1rem,env(safe-area-inset-bottom))] sm:pb-4">
+        <button hlmBtn variant="outline" type="button" class="h-11 flex-1" (click)="closeUserModals()">Cancelar</button>
+        <button hlmBtn type="button" class="h-11 flex-1" (click)="saveGiveAccess()" [disabled]="savingGiveAccess()">
+          {{ savingGiveAccess() ? 'Guardando...' : 'Crear usuario' }}
+        </button>
+      </div>
     </div>
-</div>
+  </div>
+}
 
-<!-- Modal toggle: Dar acceso a persona -->
-<button id="users-give-access-button" data-modal-target="users-give-access-modal" data-modal-toggle="users-give-access-modal" class="hidden" type="button" aria-hidden="true">Abrir dar acceso</button>
-
-<!-- Modal: Dar acceso (crear usuario desde persona) -->
-<div id="users-give-access-modal" tabindex="-1" aria-hidden="true" class="hidden overflow-y-auto overflow-x-hidden fixed top-0 right-0 left-0 z-50 justify-center items-center w-full md:inset-0 h-[calc(100%-1rem)] max-h-full">
-    <div class="vc-modal-panel-sm">
-        <div class="relative min-w-0 bg-white rounded-lg shadow dark:bg-gray-700">
-            <div class="flex items-center justify-between p-4 border-b dark:border-gray-600">
-                <h3 class="text-xl font-semibold text-gray-900 dark:text-white">Dar acceso al sistema</h3>
-                <button type="button" id="users-close-give-access-modal" data-modal-hide="users-give-access-modal" class="text-gray-400 bg-transparent hover:bg-gray-200 rounded-lg text-sm w-8 h-8 ms-auto inline-flex justify-center items-center dark:hover:bg-gray-600 dark:hover:text-white">
-                    <span class="sr-only">Cerrar</span> &times;
-                </button>
-            </div>
-            <div class="p-4" *ngIf="giveAccessPerson">
-                <p class="text-sm text-gray-600 dark:text-gray-400 mb-4">
-                    {{ giveAccessPerson.paternal_surname }} {{ giveAccessPerson.maternal_surname }} {{ giveAccessPerson.first_name }} ({{ giveAccessPerson.doc_number }})
-                </p>
-                <div class="mb-3">
-                    <label class="block mb-1 text-sm font-medium text-gray-900 dark:text-white">Usuario (login)</label>
-                    <input [(ngModel)]="giveAccessUsername" type="text" class="bg-gray-50 border border-gray-300 text-gray-900 text-sm rounded-lg focus:ring-blue-500 focus:border-blue-500 block w-full p-2.5 dark:bg-gray-600 dark:border-gray-500 dark:text-white" placeholder="Nombre de usuario" />
-                </div>
-                <div class="mb-3">
-                    <label class="block mb-1 text-sm font-medium text-gray-900 dark:text-white">Contraseña</label>
-                    <input [(ngModel)]="giveAccessPassword" type="password" class="bg-gray-50 border border-gray-300 text-gray-900 text-sm rounded-lg focus:ring-blue-500 focus:border-blue-500 block w-full p-2.5 dark:bg-gray-600 dark:border-gray-500 dark:text-white" placeholder="Contraseña" />
-                </div>
-                <div class="mb-3">
-                    <label class="block mb-1 text-sm font-medium text-gray-900 dark:text-white">Rol</label>
-                    <select [(ngModel)]="giveAccessRole" class="bg-gray-50 border border-gray-300 text-gray-900 text-sm rounded-lg focus:ring-blue-500 focus:border-blue-500 block w-full p-2.5 dark:bg-gray-600 dark:border-gray-500 dark:text-white">
-                        <option *ngFor="let r of roles" [value]="r">{{ r }}</option>
-                    </select>
-                </div>
-            </div>
-            <div class="flex items-center p-4 border-t dark:border-gray-600">
-                <button (click)="saveGiveAccess()" [disabled]="savingGiveAccess" type="button" class="text-white bg-indigo-600 hover:bg-indigo-700 font-medium rounded-lg text-sm px-5 py-2.5 disabled:opacity-50">{{ savingGiveAccess ? 'Guardando...' : 'Crear usuario' }}</button>
-                <button type="button" data-modal-hide="users-give-access-modal" class="py-2.5 px-5 ms-3 text-sm font-medium text-gray-900 bg-white rounded-lg border border-gray-200 hover:bg-gray-100 dark:bg-gray-800 dark:text-gray-400 dark:border-gray-600 dark:hover:bg-gray-700">Cancelar</button>
-            </div>
+@if (showNewUserModal()) {
+  <div
+    class="fixed inset-0 z-50 flex items-end justify-center bg-black/50 p-0 sm:items-center sm:p-4"
+    (click)="closeUserModals()"
+  >
+    <div
+      hlmCard
+      class="max-h-[92dvh] w-full overflow-y-auto rounded-b-none sm:max-w-4xl sm:rounded-xl"
+      (click)="$event.stopPropagation()"
+    >
+      <header hlmCardHeader class="flex flex-row items-center justify-between">
+        <h3 hlmCardTitle>{{ modalMode === 'persons' ? 'Nueva persona' : 'Nuevo usuario' }}</h3>
+        <button type="button" hlmBtn variant="ghost" size="icon" class="h-11 w-11" (click)="closeUserModals()" aria-label="Cerrar">
+          <ng-icon name="lucideX" size="1.1rem" />
+        </button>
+      </header>
+      <div hlmCardContent class="grid grid-cols-1 gap-4 sm:grid-cols-2">
+        <div class="border-b border-border pb-2 sm:col-span-2">
+          <p class="text-sm font-semibold">Datos personales y residencia</p>
+          <p class="text-xs text-muted-foreground">Tabla <span class="font-mono">persons</span></p>
         </div>
-    </div>
-</div>
-
-<!-- Modal toggle new user -->
-<button id="users-new-user-button" data-modal-target="users-new-user-modal" data-modal-toggle="users-new-user-modal" class="hidden" type="button" aria-hidden="true">
-    Toggle new user modal
-</button>
-
-<!-- Main modal new user -->
-<div id="users-new-user-modal" data-modal-backdrop="static" tabindex="-1" aria-hidden="true" class="hidden overflow-y-auto overflow-x-hidden fixed top-0 right-0 left-0 z-50 justify-center items-center w-full md:inset-0 h-[calc(100%-1rem)] max-h-full">
-    <div class="vc-modal-panel">
-        <!-- Modal content -->
-        <div class="relative min-w-0 bg-white rounded-lg shadow dark:bg-gray-700">
-            <!-- Modal header -->
-            <div class="flex items-center justify-between p-4 md:p-5 border-b rounded-t dark:border-gray-600">
-                <h3 class="text-xl font-semibold text-gray-900 dark:text-white">
-                    {{ modalMode === 'persons' ? 'Nueva persona' : 'Nuevo usuario' }}
-                </h3>
-                <button type="button" class="text-gray-400 bg-transparent hover:bg-gray-200 hover:text-gray-900 rounded-lg text-sm w-8 h-8 ms-auto inline-flex justify-center items-center dark:hover:bg-gray-600 dark:hover:text-white" data-modal-hide="users-new-user-modal">
-                    <svg class="w-3 h-3" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 14 14">
-                        <path stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="m1 1 6 6m0 0 6 6M7 7l6-6M7 7l-6 6"/>
-                    </svg>
-                    <span class="sr-only">Close modal</span>
-                </button>
-            </div>
-            <!-- Modal body -->
-            <div class="p-4 md:p-5 grid min-w-0 grid-cols-1 sm:grid-cols-2">
-                <div class="col-span-full mb-3 mx-1 pb-2 border-b border-gray-200 dark:border-gray-600">
-                    <p class="text-sm font-semibold text-gray-800 dark:text-gray-200">Datos personales y residencia</p>
-                    <p class="text-xs text-gray-500 dark:text-gray-400">Tabla <span class="font-mono">persons</span></p>
-                </div>
-                <div class="col-span-1 mb-2 mx-1">
-                    <label for="users-typeDocNew" class="block mb-2 text-sm font-medium text-gray-900 dark:text-white">Tipo de documento</label>
-                    <!-- <input [(ngModel)]="userToAdd.type_doc" type="text" name="typeDocNew" id="users-typeDocNew" class="vc-field w-full" placeholder="Tipo de documento..." required /> -->
-                    <select [(ngModel)]="userToAdd.type_doc" name="typeDocNew" id="users-typeDocNew" class="vc-field w-full" placeholder="Tipo de documento..." required>
-                        <option *ngFor="let td of typeDocs">{{td}}</option>
-                    </select>
-                </div>
-                <div class="col-span-1 mb-2 mx-1">
-                    <label for="users-docNumberNew" class="block mb-2 text-sm font-medium text-gray-900 dark:text-white">Nº de documento</label>
-                    <div class="flex">
-                        <input [(ngModel)]="userToAdd.doc_number" (blur)="normalizeNewDocument()" type="text" name="docNumberNew" id="users-docNumberNew" [attr.inputmode]="userToAdd.type_doc === 'DNI' ? 'numeric' : 'text'" [attr.maxlength]="userToAdd.type_doc === 'DNI' ? 8 : 12" class="bg-gray-50 border border-gray-300 text-gray-900 text-sm focus:ring-blue-500 focus:border-blue-500 rounded-s-md block w-full p-2.5 uppercase dark:bg-gray-600 dark:border-gray-500 dark:placeholder-gray-400 dark:text-white" placeholder="Número de documento..." required />
-                        <span (click)="searchUser(userToAdd.doc_number)" class="cursor-pointer inline-flex items-center px-3 text-sm text-gray-900 bg-gray-200 border border-s-0 border-gray-300 rounded-e-md dark:bg-gray-600 dark:text-gray-400 dark:border-gray-600">
-                            <svg class="w-6 h-6" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg"><g id="users-SVGRepo_bgCarrier" stroke-width="0"></g><g id="users-SVGRepo_tracerCarrier" stroke-linecap="round" stroke-linejoin="round"></g><g id="users-SVGRepo_iconCarrier"> <rect width="24" height="24" fill="white"></rect> <path fill-rule="evenodd" clip-rule="evenodd" d="M7.25007 2.38782C8.54878 2.0992 10.1243 2 12 2C13.8757 2 15.4512 2.0992 16.7499 2.38782C18.06 2.67897 19.1488 3.176 19.9864 4.01358C20.824 4.85116 21.321 5.94002 21.6122 7.25007C21.9008 8.54878 22 10.1243 22 12C22 13.8757 21.9008 15.4512 21.6122 16.7499C21.321 18.06 20.824 19.1488 19.9864 19.9864C19.1488 20.824 18.06 21.321 16.7499 21.6122C15.4512 21.9008 13.8757 22 12 22C10.1243 22 8.54878 21.9008 7.25007 21.6122C5.94002 21.321 4.85116 20.824 4.01358 19.9864C3.176 19.1488 2.67897 18.06 2.38782 16.7499C2.0992 15.4512 2 13.8757 2 12C2 10.1243 2.0992 8.54878 2.38782 7.25007C2.67897 5.94002 3.176 4.85116 4.01358 4.01358C4.85116 3.176 5.94002 2.67897 7.25007 2.38782ZM9 11.5C9 10.1193 10.1193 9 11.5 9C12.8807 9 14 10.1193 14 11.5C14 12.8807 12.8807 14 11.5 14C10.1193 14 9 12.8807 9 11.5ZM11.5 7C9.01472 7 7 9.01472 7 11.5C7 13.9853 9.01472 16 11.5 16C12.3805 16 13.202 15.7471 13.8957 15.31L15.2929 16.7071C15.6834 17.0976 16.3166 17.0976 16.7071 16.7071C17.0976 16.3166 17.0976 15.6834 16.7071 15.2929L15.31 13.8957C15.7471 13.202 16 12.3805 16 11.5C16 9.01472 13.9853 7 11.5 7Z" fill="#323232"></path> </g></svg>
-                        </span>
-                    </div>
-                </div>
-                <div class="col-span-1 mb-2 mx-1">
-                    <label for="users-paternalSurnameNew" class="block mb-2 text-sm font-medium text-gray-900 dark:text-white">Apellido paterno</label>
-                    <input [(ngModel)]="userToAdd.paternal_surname" (ngModelChange)="onNewUserNameFieldsChange()" type="text" name="paternalSurnameNew" id="users-paternalSurnameNew" class="vc-field w-full" placeholder="Apellido paterno..." required />
-                </div>
-                <div class="col-span-1 mb-2 mx-1">
-                    <label for="users-maternalSurnameNew" class="block mb-2 text-sm font-medium text-gray-900 dark:text-white">Apellido materno</label>
-                    <input [(ngModel)]="userToAdd.maternal_surname" type="text" name="maternalSurnameNew" id="users-maternalSurnameNew" class="vc-field w-full" placeholder="Apellido materno..." required />
-                </div>
-                <div class="col-span-full mb-2 mx-1">
-                    <label for="users-firstNameNew" class="block mb-2 text-sm font-medium text-gray-900 dark:text-white">Nombres</label>
-                    <input [(ngModel)]="userToAdd.first_name" (ngModelChange)="onNewUserNameFieldsChange()" type="text" name="firstNameNew" id="users-firstNameNew" class="vc-field w-full" placeholder="Nombres..." required />
-                </div>
-                <div class="col-span-1 mb-2 mx-1">
-                    <label for="users-genderNew" class="block mb-2 text-sm font-medium text-gray-900 dark:text-white">Genero</label>
-                    <!-- <input [(ngModel)]="userToAdd.gender" type="text" name="genderNew" id="users-genderNew" class="vc-field w-full" placeholder="Genero..." required /> -->
-                    <select [(ngModel)]="userToAdd.gender" name="genderNew" id="users-genderNew" class="vc-field w-full" placeholder="Genero..." required>
-                        <option *ngFor="let g of genders">{{g}}</option>
-                    </select>
-                </div>
-                <div class="col-span-1 mb-2 mx-1">
-                    <label for="users-birthdateNew" class="block mb-2 text-sm font-medium text-gray-900 dark:text-white">Fecha de nacimiento</label>
-                    <input [(ngModel)]="userToAdd.birth_date" type="date" name="birthdateNew" id="users-birthdateNew" class="vc-field w-full" placeholder="Fecha de nacimiento..." required />
-                </div>
-                <div class="col-span-1 mb-2 mx-1">
-                    <label for="users-celNumberNew" class="block mb-2 text-sm font-medium text-gray-900 dark:text-white">Celular</label>
-                    <input [(ngModel)]="userToAdd.cel_number" type="text" name="celNumberNew" id="users-celNumberNew" class="vc-field w-full" placeholder="Número de celular..." required />
-                </div>
-                <div class="col-span-1 mb-2 mx-1">
-                    <label for="users-emailNew" class="block mb-2 text-sm font-medium text-gray-900 dark:text-white">Correo electrónico</label>
-                    <input [(ngModel)]="userToAdd.email" type="email" name="emailNew" id="users-emailNew" class="vc-field w-full" placeholder="correo@dominio.com" />
-                </div>
-                <div class="col-span-1 mb-2 mx-1">
-                    <label for="users-houseIdNew" class="block mb-2 text-sm font-medium text-gray-900 dark:text-white">Domicilio <span class="text-gray-400 font-normal text-xs">(obligatorio solo para rol USUARIO)</span></label>
-                    <select [(ngModel)]="userToAdd.house_id" name="houseIdNew" id="users-houseIdNew" class="vc-field w-full" placeholder="Domicilio..." [required]="modalMode === 'users' && !isStaffRole(userToAdd.role_system)">
-                        <option [ngValue]="null">Sin domicilio (administración / portería)</option>
-                        <option *ngFor="let h of houses" [ngValue]="h.house_id">Mz:{{h.block_house}} Lt:{{h.lot}} Dpt:{{h.apartment}}</option>
-                    </select>
-                </div>
-                <div class="col-span-1 mb-2 mx-1">
-                    <label for="users-property_categoryNew" class="block mb-2 text-sm font-medium text-gray-900 dark:text-white">Categoría <span class="text-gray-400 font-normal text-xs">(si elige casa)</span></label>
-                    <select [(ngModel)]="userToAdd.property_category" name="property_categoryNew" id="users-property_categoryNew" class="vc-field w-full" placeholder="Categoria..." [required]="hasSelectedHouseId(userToAdd)">
-                        <option [ngValue]="''">—</option>
-                        <option *ngFor="let c of categoriesNewUser" [ngValue]="c">{{c}}</option>
-                    </select>
-                </div>
-                <div class="col-span-1 mb-2 mx-1">
-                    <label for="users-status_validatedNew" class="block mb-2 text-sm font-medium text-gray-900 dark:text-white">{{ labelStatusValidated }}</label>
-                    <select [(ngModel)]="userToAdd.status_validated" name="status_validatedNew" id="users-status_validatedNew" class="vc-field w-full" required>
-                        <option *ngFor="let s of status_validated" [ngValue]="s">{{s}}</option>
-                    </select>
-                </div>
-                <div class="col-span-1 mb-2 mx-1">
-                    <label for="users-status_reasonNew" class="block mb-2 text-sm font-medium text-gray-900 dark:text-white">Motivo</label>
-                    <input [(ngModel)]="userToAdd.status_reason" type="text" name="status_reasonNew" id="users-status_reasonNew" class="vc-field w-full" placeholder="Motivo..." required />
-                </div>
-                <div class="col-span-1 mb-2 mx-1 flex items-end">
-                    <label class="inline-flex items-center cursor-pointer mb-2">
-                        <input type="checkbox" class="sr-only peer" [ngModel]="isRegistroActivo(userToAdd.status_system)" (ngModelChange)="onRegistroToggleModel(userToAdd, $event)" name="users-status_systemNew">
-                        <div class="relative w-11 h-6 bg-gray-200 rounded-full peer dark:bg-gray-600 peer-checked:after:translate-x-full rtl:peer-checked:after:-translate-x-full after:content-[''] after:absolute after:top-[2px] after:start-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all dark:border-gray-500 peer-checked:bg-blue-600"></div>
-                        <span class="ms-3 text-sm font-medium text-gray-900 dark:text-gray-200">{{ labelStatusSystem }} ({{ isRegistroActivo(userToAdd.status_system) ? 'ACTIVO' : 'INACTIVO' }})</span>
-                    </label>
-                </div>
-                <div class="col-span-full mt-2 mb-2 mx-1 pt-3 pb-2 border-t border-gray-200 dark:border-gray-600">
-                    <p class="text-sm font-semibold text-gray-800 dark:text-gray-200">Acceso al sistema</p>
-                    <p class="text-xs text-gray-500 dark:text-gray-400">Tabla <span class="font-mono">users</span> (inicio de sesión)</p>
-                </div>
-                <div class="col-span-full mb-2 mx-1" *ngIf="modalMode === 'persons'">
-                    <label class="inline-flex items-center cursor-pointer">
-                        <input type="checkbox" class="sr-only peer" [(ngModel)]="enableSystemAccessNew" (change)="onToggleSystemAccessNew()" name="users-enableSystemAccessNew">
-                        <div class="relative w-11 h-6 bg-gray-200 rounded-full peer dark:bg-gray-600 peer-checked:after:translate-x-full rtl:peer-checked:after:-translate-x-full after:content-[''] after:absolute after:top-[2px] after:start-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all dark:border-gray-500 peer-checked:bg-blue-600"></div>
-                        <span class="ms-3 text-sm font-medium text-gray-900 dark:text-gray-200">Dar acceso al sistema</span>
-                    </label>
-                </div>
-                <div class="col-span-1 mb-2 mx-1">
-                    <label for="users-username_systemNew" class="block mb-2 text-sm font-medium text-gray-900 dark:text-white">Usuario</label>
-                    <input [(ngModel)]="userToAdd.username_system" [disabled]="modalMode === 'persons' && !enableSystemAccessNew" type="text" name="username_systemNew" id="users-username_systemNew" class="bg-gray-50 border border-gray-300 text-gray-900 text-sm rounded-lg focus:ring-blue-500 focus:border-blue-500 block w-full p-2.5 disabled:bg-gray-200 dark:bg-gray-600 dark:border-gray-500 dark:placeholder-gray-400 dark:text-white" placeholder="Usuario..." [required]="modalMode !== 'persons' || enableSystemAccessNew" />
-                </div>
-                <div class="col-span-1 mb-2 mx-1">
-                    <label for="users-role_systemNew" class="block mb-2 text-sm font-medium text-gray-900 dark:text-white">Rol</label>
-                        <select [(ngModel)]="userToAdd.role_system" [disabled]="modalMode === 'persons' && !enableSystemAccessNew" name="role_systemNew" id="users-role_systemNew" class="bg-gray-50 border border-gray-300 text-gray-900 text-sm rounded-lg focus:ring-blue-500 focus:border-blue-500 block w-full p-2.5 disabled:bg-gray-200 dark:bg-gray-700 dark:border-gray-600 dark:placeholder-gray-400 dark:text-white dark:focus:ring-blue-500 dark:focus:border-blue-500" placeholder="Rol..." [required]="modalMode !== 'persons' || enableSystemAccessNew">
-                        <option *ngIf="modalMode === 'persons'" [ngValue]="''">—</option>
-                        <option *ngFor="let r of roles">{{r}}</option>
-                    </select>
-                </div>
-                <div class="col-span-full mb-2 mx-1">
-                    <label class="inline-flex items-center cursor-pointer" [class.opacity-50]="modalMode === 'persons' && !enableSystemAccessNew">
-                        <input [(ngModel)]="userToAdd.force_password_change" [disabled]="modalMode === 'persons' && !enableSystemAccessNew" [ngModelOptions]="{standalone: true}" [checked]="!!userToAdd.force_password_change" (ngModelChange)="userToAdd.force_password_change = $event ? 1 : 0" type="checkbox" class="sr-only peer" name="users-forcePasswordChangeNew">
-                        <div class="relative w-11 h-6 bg-gray-200 rounded-full peer dark:bg-gray-600 peer-checked:after:translate-x-full rtl:peer-checked:after:-translate-x-full after:content-[''] after:absolute after:top-[2px] after:start-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all dark:border-gray-500 peer-checked:bg-amber-600 peer-disabled:opacity-50"></div>
-                        <span class="ms-3 text-sm font-medium text-gray-900 dark:text-gray-200">Forzar cambio de contraseña en primer inicio</span>
-                    </label>
-                </div>
-            </div>
-            <!-- Modal footer -->
-            <div class="vc-modal-footer">
-                <button (click)="saveNewUser()" type="button" class="vc-btn-primary">Guardar</button>
-                <button data-modal-hide="users-new-user-modal" type="button" class="vc-btn-cancel">Cancelar</button>
-            </div>
+        <div>
+          <label hlmLabel for="users-typeDocNew">Tipo de documento</label>
+          <select hlmInput class="mt-1 h-11 w-full" [(ngModel)]="userToAdd.type_doc" name="typeDocNew" id="users-typeDocNew" required>
+            @for (td of typeDocs; track td) {
+              <option>{{ td }}</option>
+            }
+          </select>
         </div>
-    </div>
-</div>
-
-
-<!-- Modal toggle edit user -->
-<button id="users-edit-user-button" data-modal-target="users-edit-user-modal" data-modal-toggle="users-edit-user-modal" class="hidden" type="button" aria-hidden="true">
-    Toggle edit user modal
-</button>
-
-<!-- Main modal edit user -->
-<div id="users-edit-user-modal" data-modal-backdrop="static" tabindex="-1" aria-hidden="true" class="hidden overflow-y-auto overflow-x-hidden fixed top-0 right-0 left-0 z-50 justify-center items-center w-full md:inset-0 h-[calc(100%-1rem)] max-h-full">
-    <div class="vc-modal-panel">
-        <!-- Modal content -->
-        <div class="relative min-w-0 bg-white rounded-lg shadow dark:bg-gray-700">
-            <!-- Modal header -->
-            <div class="flex items-center justify-between p-4 md:p-5 border-b rounded-t dark:border-gray-600">
-                <h3 class="text-xl font-semibold text-gray-900 dark:text-white">
-                    {{ modalMode === 'persons' ? 'Editar persona' : 'Editar usuario' }}
-                </h3>
-                <button type="button" class="text-gray-400 bg-transparent hover:bg-gray-200 hover:text-gray-900 rounded-lg text-sm w-8 h-8 ms-auto inline-flex justify-center items-center dark:hover:bg-gray-600 dark:hover:text-white" data-modal-hide="users-edit-user-modal">
-                    <svg class="w-3 h-3" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 14 14">
-                        <path stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="m1 1 6 6m0 0 6 6M7 7l6-6M7 7l-6 6"/>
-                    </svg>
-                    <span class="sr-only">Close modal</span>
-                </button>
-            </div>
-            <!-- Modal body -->
-            <div class="p-4 md:p-5 grid min-w-0 grid-cols-1 sm:grid-cols-2">
-                <div class="col-span-full mb-3 mx-1 pb-2 border-b border-gray-200 dark:border-gray-600">
-                    <p class="text-sm font-semibold text-gray-800 dark:text-gray-200">Datos personales y residencia</p>
-                    <p class="text-xs text-gray-500 dark:text-gray-400">Tabla <span class="font-mono">persons</span></p>
-                </div>
-                <div class="col-span-1 mb-2 mx-1">
-                    <label for="users-typeDocEdit" class="block mb-2 text-sm font-medium text-gray-900 dark:text-white">Tipo de documento</label>
-                    <!-- <input [(ngModel)]="userToAdd.type_doc" type="text" name="typeDocNew" id="users-typeDocNew" class="vc-field w-full" placeholder="Tipo de documento..." required /> -->
-                    <select disabled [(ngModel)]="userToEdit.type_doc" name="typeDocEdit" id="users-typeDocEdit" class="bg-gray-50 border border-gray-300 text-gray-900 text-sm rounded-lg focus:ring-blue-500 focus:border-blue-500 block w-full p-2.5 dark:bg-gray-700 dark:border-gray-600 dark:placeholder-gray-400 dark:text-white dark:focus:ring-blue-500 dark:focus:border-blue-500 disabled:bg-gray-300" placeholder="Tipo de documento..." required>
-                        <option *ngFor="let td of typeDocs">{{td}}</option>
-                    </select>
-                </div>
-                <div class="col-span-1 mb-2 mx-1">
-                    <label for="users-docNumberEdit" class="block mb-2 text-sm font-medium text-gray-900 dark:text-white">Nº de documento</label>
-                    <input disabled [(ngModel)]="userToEdit.doc_number" type="text" name="docNumberEdit" id="users-docNumberEdit" class="bg-gray-50 border border-gray-300 text-gray-900 text-sm rounded-md focus:ring-blue-500 focus:border-blue-500 block w-full p-2.5 dark:bg-gray-600 dark:border-gray-500 dark:placeholder-gray-400 dark:text-white disabled:bg-gray-300" placeholder="Número de documento..." required />
-                </div>
-                <div class="col-span-1 mb-2 mx-1">
-                    <label for="users-paternalSurnameEdit" class="block mb-2 text-sm font-medium text-gray-900 dark:text-white">Apellido paterno</label>
-                    <input [(ngModel)]="userToEdit.paternal_surname" type="text" name="paternalSurnameEdit" id="users-paternalSurnameEdit" class="vc-field w-full" placeholder="Apellido paterno..." required />
-                </div>
-                <div class="col-span-1 mb-2 mx-1">
-                    <label for="users-maternalSurnameEdit" class="block mb-2 text-sm font-medium text-gray-900 dark:text-white">Apellido materno</label>
-                    <input [(ngModel)]="userToEdit.maternal_surname" type="text" name="maternalSurnameEdit" id="users-maternalSurnameEdit" class="vc-field w-full" placeholder="Apellido materno..." required />
-                </div>
-                <div class="col-span-full mb-2 mx-1">
-                    <label for="users-firstNameEdit" class="block mb-2 text-sm font-medium text-gray-900 dark:text-white">Nombres</label>
-                    <input [(ngModel)]="userToEdit.first_name" type="text" name="firstNameEdit" id="users-firstNameEdit" class="vc-field w-full" placeholder="Nombres..." required />
-                </div>
-                <div class="col-span-1 mb-2 mx-1">
-                    <label for="users-genderEdit" class="block mb-2 text-sm font-medium text-gray-900 dark:text-white">Genero</label>
-                    <select [(ngModel)]="userToEdit.gender" name="genderEdit" id="users-genderEdit" class="vc-field w-full" placeholder="Genero..." required>
-                        <option *ngFor="let g of genders">{{g}}</option>
-                    </select>
-                </div>
-                <div class="col-span-1 mb-2 mx-1">
-                    <label for="users-birthdateEdit" class="block mb-2 text-sm font-medium text-gray-900 dark:text-white">Fecha de nacimiento</label>
-                    <input [(ngModel)]="userToEdit.birth_date" type="date" name="birthdateEdit" id="users-birthdateEdit" class="vc-field w-full" placeholder="Fecha de nacimiento..." required />
-                </div>
-                <div class="col-span-1 mb-2 mx-1">
-                    <label for="users-celNumberEdit" class="block mb-2 text-sm font-medium text-gray-900 dark:text-white">Celular</label>
-                    <input [(ngModel)]="userToEdit.cel_number" type="text" name="celNumberEdit" id="users-celNumberEdit" class="vc-field w-full" placeholder="Número de celular..." required />
-                </div>
-                <div class="col-span-1 mb-2 mx-1">
-                    <label for="users-emailEdit" class="block mb-2 text-sm font-medium text-gray-900 dark:text-white">Correo electrónico</label>
-                    <input [(ngModel)]="userToEdit.email" type="email" name="emailEdit" id="users-emailEdit" class="vc-field w-full" placeholder="correo@dominio.com" />
-                </div>
-                <div class="col-span-1 mb-2 mx-1">
-                    <label for="users-houseIdEdit" class="block mb-2 text-sm font-medium text-gray-900 dark:text-white">Domicilio <span class="text-gray-400 font-normal text-xs" *ngIf="modalMode === 'users'">(opcional staff)</span></label>
-                    <select [(ngModel)]="userToEdit.house_id" name="houseIdEdit" id="users-houseIdEdit" class="vc-field w-full" placeholder="Domicilio..." [required]="modalMode === 'users' && !isStaffRole(userToEdit.role_system)">
-                        <option [ngValue]="null">Sin domicilio</option>
-                        <option *ngFor="let h of houses" [ngValue]="h.house_id">Mz:{{h.block_house}} Lt:{{h.lot}} Dpt:{{h.apartment}}</option>
-                    </select>
-                </div>
-                <div class="col-span-1 mb-2 mx-1">
-                    <label for="users-property_categoryEdit" class="block mb-2 text-sm font-medium text-gray-900 dark:text-white">Categoría</label>
-                    <select [(ngModel)]="userToEdit.property_category" name="property_categoryEdit" id="users-property_categoryEdit" class="vc-field w-full" placeholder="Categoria..." [required]="hasSelectedHouseId(userToEdit)">
-                        <option [ngValue]="''">—</option>
-                        <option *ngFor="let c of categories" [ngValue]="c">{{c}}</option>
-                    </select>
-                </div>
-                <div class="col-span-1 mb-2 mx-1">
-                    <label for="users-status_validatedEdit" class="block mb-2 text-sm font-medium text-gray-900 dark:text-white">{{ labelStatusValidated }}</label>
-                    <select [(ngModel)]="userToEdit.status_validated" name="status_validatedEdit" id="users-status_validatedEdit" class="vc-field w-full" required>
-                        <option *ngFor="let s of status_validated" [ngValue]="s">{{s}}</option>
-                    </select>
-                </div>
-                <div class="col-span-1 mb-2 mx-1">
-                    <label for="users-status_reasonEdit" class="block mb-2 text-sm font-medium text-gray-900 dark:text-white">Motivo</label>
-                    <input [(ngModel)]="userToEdit.status_reason" type="text" name="status_reasonEdit" id="users-status_reasonEdit" class="vc-field w-full" placeholder="Motivo..." required />
-                </div>
-                <div class="col-span-1 mb-2 mx-1 flex items-end">
-                    <label class="inline-flex items-center cursor-pointer mb-2">
-                        <input type="checkbox" class="sr-only peer" [ngModel]="isRegistroActivo(userToEdit.status_system)" (ngModelChange)="onRegistroToggleModel(userToEdit, $event)" name="users-status_systemPersonEdit">
-                        <div class="relative w-11 h-6 bg-gray-200 rounded-full peer dark:bg-gray-600 peer-checked:after:translate-x-full rtl:peer-checked:after:-translate-x-full after:content-[''] after:absolute after:top-[2px] after:start-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all dark:border-gray-500 peer-checked:bg-blue-600"></div>
-                        <span class="ms-3 text-sm font-medium text-gray-900 dark:text-gray-200">{{ labelStatusSystem }} ({{ isRegistroActivo(userToEdit.status_system) ? 'ACTIVO' : 'INACTIVO' }})</span>
-                    </label>
-                </div>
-                <div class="col-span-full mt-2 mb-2 mx-1 pt-3 pb-2 border-t border-gray-200 dark:border-gray-600">
-                    <p class="text-sm font-semibold text-gray-800 dark:text-gray-200">Acceso al sistema</p>
-                    <p class="text-xs text-gray-500 dark:text-gray-400">Tabla <span class="font-mono">users</span> (inicio de sesión)</p>
-                </div>
-                <div class="col-span-full mb-2 mx-1" *ngIf="modalMode === 'persons'">
-                    <label class="inline-flex items-center cursor-pointer">
-                        <input type="checkbox" class="sr-only peer" [(ngModel)]="enableSystemAccessEdit" (change)="onToggleSystemAccessEdit()" name="users-enableSystemAccessEdit">
-                        <div class="relative w-11 h-6 bg-gray-200 rounded-full peer dark:bg-gray-600 peer-checked:after:translate-x-full rtl:peer-checked:after:-translate-x-full after:content-[''] after:absolute after:top-[2px] after:start-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all dark:border-gray-500 peer-checked:bg-blue-600"></div>
-                        <span class="ms-3 text-sm font-medium text-gray-900 dark:text-gray-200">Dar acceso al sistema</span>
-                    </label>
-                </div>
-                <div class="col-span-1 mb-2 mx-1">
-                    <label for="users-username_systemEdit" class="block mb-2 text-sm font-medium text-gray-900 dark:text-white">Usuario</label>
-                    <input [(ngModel)]="userToEdit.username_system" [disabled]="modalMode === 'persons' && !enableSystemAccessEdit" type="text" name="username_systemEdit" id="users-username_systemEdit" class="bg-gray-50 border border-gray-300 text-gray-900 text-sm rounded-lg focus:ring-blue-500 focus:border-blue-500 block w-full p-2.5 disabled:bg-gray-200 dark:bg-gray-600 dark:border-gray-500 dark:placeholder-gray-400 dark:text-white" placeholder="Usuario..." [required]="modalMode !== 'persons' || enableSystemAccessEdit" />
-                </div>
-                <div class="col-span-1 mb-2 mx-1">
-                    <label for="users-role_systemEdit" class="block mb-2 text-sm font-medium text-gray-900 dark:text-white">Rol</label>
-                    <select [(ngModel)]="userToEdit.role_system" [disabled]="modalMode === 'persons' && !enableSystemAccessEdit" name="role_systemEdit" id="users-role_systemEdit" class="bg-gray-50 border border-gray-300 text-gray-900 text-sm rounded-lg focus:ring-blue-500 focus:border-blue-500 block w-full p-2.5 disabled:bg-gray-200 dark:bg-gray-700 dark:border-gray-600 dark:placeholder-gray-400 dark:text-white dark:focus:ring-blue-500 dark:focus:border-blue-500" placeholder="Rol..." [required]="modalMode !== 'persons' || enableSystemAccessEdit">
-                        <option *ngFor="let r of roles">{{r}}</option>
-                    </select>
-                </div>
-                <div class="col-span-full mb-2 mx-1">
-                    <label class="inline-flex items-center cursor-pointer">
-                        <input [(ngModel)]="userToEdit.force_password_change" [disabled]="modalMode === 'persons' && !enableSystemAccessEdit" [ngModelOptions]="{standalone: true}" [checked]="!!userToEdit.force_password_change" (ngModelChange)="userToEdit.force_password_change = $event ? 1 : 0" type="checkbox" class="sr-only peer" name="users-forcePasswordChangeEdit">
-                        <div class="relative w-11 h-6 bg-gray-200 rounded-full peer dark:bg-gray-600 peer-checked:after:translate-x-full rtl:peer-checked:after:-translate-x-full after:content-[''] after:absolute after:top-[2px] after:start-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all dark:border-gray-500 peer-checked:bg-amber-600"></div>
-                        <span class="ms-3 text-sm font-medium text-gray-900 dark:text-gray-200">Forzar cambio de contraseña en próximo inicio</span>
-                    </label>
-                </div>
-            </div>
-            <!-- Modal footer -->
-            <div class="vc-modal-footer">
-                <button (click)="saveEditUser()" type="button" class="vc-btn-primary">Guardar</button>
-                <button data-modal-hide="users-edit-user-modal" type="button" class="vc-btn-cancel">Cancelar</button>
-            </div>
+        <div>
+          <label hlmLabel for="users-docNumberNew">Nº de documento</label>
+          <div class="mt-1 flex">
+            <input
+              hlmInput
+              class="h-11 w-full rounded-e-none uppercase"
+              [(ngModel)]="userToAdd.doc_number"
+              (blur)="normalizeNewDocument()"
+              type="text"
+              name="docNumberNew"
+              id="users-docNumberNew"
+              [attr.inputmode]="userToAdd.type_doc === 'DNI' ? 'numeric' : 'text'"
+              [attr.maxlength]="userToAdd.type_doc === 'DNI' ? 8 : 12"
+              placeholder="Número de documento..."
+              required
+            />
+            <button
+              type="button"
+              hlmBtn
+              variant="outline"
+              class="h-11 rounded-s-none px-3"
+              (click)="searchUser(userToAdd.doc_number)"
+              aria-label="Buscar documento"
+            >
+              <ng-icon name="lucideSearch" size="1.15rem" />
+            </button>
+          </div>
         </div>
+        <div>
+          <label hlmLabel for="users-paternalSurnameNew">Apellido paterno</label>
+          <input hlmInput [(ngModel)]="userToAdd.paternal_surname" (ngModelChange)="onNewUserNameFieldsChange()" type="text" name="paternalSurnameNew" id="users-paternalSurnameNew" class="mt-1 h-11 w-full" placeholder="Apellido paterno..." required />
+        </div>
+        <div>
+          <label hlmLabel for="users-maternalSurnameNew">Apellido materno</label>
+          <input hlmInput [(ngModel)]="userToAdd.maternal_surname" type="text" name="maternalSurnameNew" id="users-maternalSurnameNew" class="mt-1 h-11 w-full" placeholder="Apellido materno..." required />
+        </div>
+        <div class="sm:col-span-2">
+          <label hlmLabel for="users-firstNameNew">Nombres</label>
+          <input hlmInput [(ngModel)]="userToAdd.first_name" (ngModelChange)="onNewUserNameFieldsChange()" type="text" name="firstNameNew" id="users-firstNameNew" class="mt-1 h-11 w-full" placeholder="Nombres..." required />
+        </div>
+        <div>
+          <label hlmLabel for="users-genderNew">Genero</label>
+          <select hlmInput class="mt-1 h-11 w-full" [(ngModel)]="userToAdd.gender" name="genderNew" id="users-genderNew" required>
+            @for (g of genders; track g) {
+              <option>{{ g }}</option>
+            }
+          </select>
+        </div>
+        <div>
+          <label hlmLabel for="users-birthdateNew">Fecha de nacimiento</label>
+          <input hlmInput [(ngModel)]="userToAdd.birth_date" type="date" name="birthdateNew" id="users-birthdateNew" class="mt-1 h-11 w-full" required />
+        </div>
+        <div>
+          <label hlmLabel for="users-celNumberNew">Celular</label>
+          <input hlmInput [(ngModel)]="userToAdd.cel_number" type="text" name="celNumberNew" id="users-celNumberNew" class="mt-1 h-11 w-full" placeholder="Número de celular..." required />
+        </div>
+        <div>
+          <label hlmLabel for="users-emailNew">Correo electrónico</label>
+          <input hlmInput [(ngModel)]="userToAdd.email" type="email" name="emailNew" id="users-emailNew" class="mt-1 h-11 w-full" placeholder="correo@dominio.com" />
+        </div>
+        <div>
+          <label hlmLabel for="users-houseIdNew">Domicilio <span class="text-xs font-normal text-muted-foreground">(obligatorio solo para rol USUARIO)</span></label>
+          <select hlmInput class="mt-1 h-11 w-full" [(ngModel)]="userToAdd.house_id" name="houseIdNew" id="users-houseIdNew" [required]="modalMode === 'users' && !isStaffRole(userToAdd.role_system)">
+            <option [ngValue]="null">Sin domicilio (administración / portería)</option>
+            @for (h of houses(); track h.house_id) {
+              <option [ngValue]="h.house_id">Mz:{{ h.block_house }} Lt:{{ h.lot }} Dpt:{{ h.apartment }}</option>
+            }
+          </select>
+        </div>
+        <div>
+          <label hlmLabel for="users-property_categoryNew">Categoría <span class="text-xs font-normal text-muted-foreground">(si elige casa)</span></label>
+          <select hlmInput class="mt-1 h-11 w-full" [(ngModel)]="userToAdd.property_category" name="property_categoryNew" id="users-property_categoryNew" [required]="hasSelectedHouseId(userToAdd)">
+            <option [ngValue]="''">—</option>
+            @for (c of categoriesNewUser; track c) {
+              <option [ngValue]="c">{{ c }}</option>
+            }
+          </select>
+        </div>
+        <div>
+          <label hlmLabel for="users-status_validatedNew">{{ labelStatusValidated }}</label>
+          <select hlmInput class="mt-1 h-11 w-full" [(ngModel)]="userToAdd.status_validated" name="status_validatedNew" id="users-status_validatedNew" required>
+            @for (s of status_validated; track s) {
+              <option [ngValue]="s">{{ s }}</option>
+            }
+          </select>
+        </div>
+        <div>
+          <label hlmLabel for="users-status_reasonNew">Motivo</label>
+          <input hlmInput [(ngModel)]="userToAdd.status_reason" type="text" name="status_reasonNew" id="users-status_reasonNew" class="mt-1 h-11 w-full" placeholder="Motivo..." required />
+        </div>
+        <label class="inline-flex min-h-11 items-center gap-3 sm:col-span-2">
+          <input type="checkbox" class="sr-only peer" [ngModel]="isRegistroActivo(userToAdd.status_system)" (ngModelChange)="onRegistroToggleModel(userToAdd, $event)" name="users-status_systemNew" />
+          <div class="relative h-6 w-11 rounded-full bg-muted peer-checked:bg-primary after:absolute after:start-[2px] after:top-[2px] after:h-5 after:w-5 after:rounded-full after:border after:bg-background after:transition-all peer-checked:after:translate-x-full"></div>
+          <span class="text-sm font-medium">{{ labelStatusSystem }} ({{ isRegistroActivo(userToAdd.status_system) ? 'ACTIVO' : 'INACTIVO' }})</span>
+        </label>
+        <div class="border-t border-border pt-3 sm:col-span-2">
+          <p class="text-sm font-semibold">Acceso al sistema</p>
+          <p class="text-xs text-muted-foreground">Tabla <span class="font-mono">users</span> (inicio de sesión)</p>
+        </div>
+        @if (modalMode === 'persons') {
+          <label class="inline-flex min-h-11 items-center gap-3 sm:col-span-2">
+            <input type="checkbox" class="sr-only peer" [(ngModel)]="enableSystemAccessNew" (change)="onToggleSystemAccessNew()" name="users-enableSystemAccessNew" />
+            <div class="relative h-6 w-11 rounded-full bg-muted peer-checked:bg-primary after:absolute after:start-[2px] after:top-[2px] after:h-5 after:w-5 after:rounded-full after:border after:bg-background after:transition-all peer-checked:after:translate-x-full"></div>
+            <span class="text-sm font-medium">Dar acceso al sistema</span>
+          </label>
+        }
+        <div>
+          <label hlmLabel for="users-username_systemNew">Usuario</label>
+          <input hlmInput class="mt-1 h-11 w-full" [(ngModel)]="userToAdd.username_system" [disabled]="modalMode === 'persons' && !enableSystemAccessNew" type="text" name="username_systemNew" id="users-username_systemNew" placeholder="Usuario..." [required]="modalMode !== 'persons' || enableSystemAccessNew" />
+        </div>
+        <div>
+          <label hlmLabel for="users-role_systemNew">Rol</label>
+          <select hlmInput class="mt-1 h-11 w-full" [(ngModel)]="userToAdd.role_system" [disabled]="modalMode === 'persons' && !enableSystemAccessNew" name="role_systemNew" id="users-role_systemNew" [required]="modalMode !== 'persons' || enableSystemAccessNew">
+            @if (modalMode === 'persons') {
+              <option [ngValue]="''">—</option>
+            }
+            @for (r of roles; track r) {
+              <option>{{ r }}</option>
+            }
+          </select>
+        </div>
+        <label class="inline-flex min-h-11 items-center gap-3 sm:col-span-2" [class.opacity-50]="modalMode === 'persons' && !enableSystemAccessNew">
+          <input [(ngModel)]="userToAdd.force_password_change" [disabled]="modalMode === 'persons' && !enableSystemAccessNew" [ngModelOptions]="{standalone: true}" [checked]="!!userToAdd.force_password_change" (ngModelChange)="userToAdd.force_password_change = $event ? 1 : 0" type="checkbox" class="sr-only peer" name="users-forcePasswordChangeNew" />
+          <div class="relative h-6 w-11 rounded-full bg-muted peer-checked:bg-primary after:absolute after:start-[2px] after:top-[2px] after:h-5 after:w-5 after:rounded-full after:border after:bg-background after:transition-all peer-checked:after:translate-x-full peer-disabled:opacity-50"></div>
+          <span class="text-sm font-medium">Forzar cambio de contraseña en primer inicio</span>
+        </label>
+      </div>
+      <div hlmCardFooter class="gap-2 pb-[max(1rem,env(safe-area-inset-bottom))] sm:pb-4">
+        <button hlmBtn variant="outline" type="button" class="h-11 flex-1" (click)="closeUserModals()">Cancelar</button>
+        <button hlmBtn type="button" class="h-11 flex-1" (click)="saveNewUser()">Guardar</button>
+      </div>
     </div>
-</div>
+  </div>
+}
+
+@if (showEditUserModal()) {
+  <div
+    class="fixed inset-0 z-50 flex items-end justify-center bg-black/50 p-0 sm:items-center sm:p-4"
+    (click)="closeUserModals()"
+  >
+    <div
+      hlmCard
+      class="max-h-[92dvh] w-full overflow-y-auto rounded-b-none sm:max-w-4xl sm:rounded-xl"
+      (click)="$event.stopPropagation()"
+    >
+      <header hlmCardHeader class="flex flex-row items-center justify-between">
+        <h3 hlmCardTitle>{{ modalMode === 'persons' ? 'Editar persona' : 'Editar usuario' }}</h3>
+        <button type="button" hlmBtn variant="ghost" size="icon" class="h-11 w-11" (click)="closeUserModals()" aria-label="Cerrar">
+          <ng-icon name="lucideX" size="1.1rem" />
+        </button>
+      </header>
+      <div hlmCardContent class="grid grid-cols-1 gap-4 sm:grid-cols-2">
+        <div class="border-b border-border pb-2 sm:col-span-2">
+          <p class="text-sm font-semibold">Datos personales y residencia</p>
+          <p class="text-xs text-muted-foreground">Tabla <span class="font-mono">persons</span></p>
+        </div>
+        <div>
+          <label hlmLabel for="users-typeDocEdit">Tipo de documento</label>
+          <select hlmInput class="mt-1 h-11 w-full" disabled [(ngModel)]="userToEdit.type_doc" name="typeDocEdit" id="users-typeDocEdit" required>
+            @for (td of typeDocs; track td) {
+              <option>{{ td }}</option>
+            }
+          </select>
+        </div>
+        <div>
+          <label hlmLabel for="users-docNumberEdit">Nº de documento</label>
+          <input hlmInput class="mt-1 h-11 w-full" disabled [(ngModel)]="userToEdit.doc_number" type="text" name="docNumberEdit" id="users-docNumberEdit" required />
+        </div>
+        <div>
+          <label hlmLabel for="users-paternalSurnameEdit">Apellido paterno</label>
+          <input hlmInput [(ngModel)]="userToEdit.paternal_surname" type="text" name="paternalSurnameEdit" id="users-paternalSurnameEdit" class="mt-1 h-11 w-full" required />
+        </div>
+        <div>
+          <label hlmLabel for="users-maternalSurnameEdit">Apellido materno</label>
+          <input hlmInput [(ngModel)]="userToEdit.maternal_surname" type="text" name="maternalSurnameEdit" id="users-maternalSurnameEdit" class="mt-1 h-11 w-full" required />
+        </div>
+        <div class="sm:col-span-2">
+          <label hlmLabel for="users-firstNameEdit">Nombres</label>
+          <input hlmInput [(ngModel)]="userToEdit.first_name" type="text" name="firstNameEdit" id="users-firstNameEdit" class="mt-1 h-11 w-full" required />
+        </div>
+        <div>
+          <label hlmLabel for="users-genderEdit">Genero</label>
+          <select hlmInput class="mt-1 h-11 w-full" [(ngModel)]="userToEdit.gender" name="genderEdit" id="users-genderEdit" required>
+            @for (g of genders; track g) {
+              <option>{{ g }}</option>
+            }
+          </select>
+        </div>
+        <div>
+          <label hlmLabel for="users-birthdateEdit">Fecha de nacimiento</label>
+          <input hlmInput [(ngModel)]="userToEdit.birth_date" type="date" name="birthdateEdit" id="users-birthdateEdit" class="mt-1 h-11 w-full" required />
+        </div>
+        <div>
+          <label hlmLabel for="users-celNumberEdit">Celular</label>
+          <input hlmInput [(ngModel)]="userToEdit.cel_number" type="text" name="celNumberEdit" id="users-celNumberEdit" class="mt-1 h-11 w-full" required />
+        </div>
+        <div>
+          <label hlmLabel for="users-emailEdit">Correo electrónico</label>
+          <input hlmInput [(ngModel)]="userToEdit.email" type="email" name="emailEdit" id="users-emailEdit" class="mt-1 h-11 w-full" placeholder="correo@dominio.com" />
+        </div>
+        <div>
+          <label hlmLabel for="users-houseIdEdit">
+            Domicilio
+            @if (modalMode === 'users') {
+              <span class="text-xs font-normal text-muted-foreground">(opcional staff)</span>
+            }
+          </label>
+          <select hlmInput class="mt-1 h-11 w-full" [(ngModel)]="userToEdit.house_id" name="houseIdEdit" id="users-houseIdEdit" [required]="modalMode === 'users' && !isStaffRole(userToEdit.role_system)">
+            <option [ngValue]="null">Sin domicilio</option>
+            @for (h of houses(); track h.house_id) {
+              <option [ngValue]="h.house_id">Mz:{{ h.block_house }} Lt:{{ h.lot }} Dpt:{{ h.apartment }}</option>
+            }
+          </select>
+        </div>
+        <div>
+          <label hlmLabel for="users-property_categoryEdit">Categoría</label>
+          <select hlmInput class="mt-1 h-11 w-full" [(ngModel)]="userToEdit.property_category" name="property_categoryEdit" id="users-property_categoryEdit" [required]="hasSelectedHouseId(userToEdit)">
+            <option [ngValue]="''">—</option>
+            @for (c of categories; track c) {
+              <option [ngValue]="c">{{ c }}</option>
+            }
+          </select>
+        </div>
+        <div>
+          <label hlmLabel for="users-status_validatedEdit">{{ labelStatusValidated }}</label>
+          <select hlmInput class="mt-1 h-11 w-full" [(ngModel)]="userToEdit.status_validated" name="status_validatedEdit" id="users-status_validatedEdit" required>
+            @for (s of status_validated; track s) {
+              <option [ngValue]="s">{{ s }}</option>
+            }
+          </select>
+        </div>
+        <div>
+          <label hlmLabel for="users-status_reasonEdit">Motivo</label>
+          <input hlmInput [(ngModel)]="userToEdit.status_reason" type="text" name="status_reasonEdit" id="users-status_reasonEdit" class="mt-1 h-11 w-full" required />
+        </div>
+        <label class="inline-flex min-h-11 items-center gap-3 sm:col-span-2">
+          <input type="checkbox" class="sr-only peer" [ngModel]="isRegistroActivo(userToEdit.status_system)" (ngModelChange)="onRegistroToggleModel(userToEdit, $event)" name="users-status_systemPersonEdit" />
+          <div class="relative h-6 w-11 rounded-full bg-muted peer-checked:bg-primary after:absolute after:start-[2px] after:top-[2px] after:h-5 after:w-5 after:rounded-full after:border after:bg-background after:transition-all peer-checked:after:translate-x-full"></div>
+          <span class="text-sm font-medium">{{ labelStatusSystem }} ({{ isRegistroActivo(userToEdit.status_system) ? 'ACTIVO' : 'INACTIVO' }})</span>
+        </label>
+        <div class="border-t border-border pt-3 sm:col-span-2">
+          <p class="text-sm font-semibold">Acceso al sistema</p>
+          <p class="text-xs text-muted-foreground">Tabla <span class="font-mono">users</span> (inicio de sesión)</p>
+        </div>
+        @if (modalMode === 'persons') {
+          <label class="inline-flex min-h-11 items-center gap-3 sm:col-span-2">
+            <input type="checkbox" class="sr-only peer" [(ngModel)]="enableSystemAccessEdit" (change)="onToggleSystemAccessEdit()" name="users-enableSystemAccessEdit" />
+            <div class="relative h-6 w-11 rounded-full bg-muted peer-checked:bg-primary after:absolute after:start-[2px] after:top-[2px] after:h-5 after:w-5 after:rounded-full after:border after:bg-background after:transition-all peer-checked:after:translate-x-full"></div>
+            <span class="text-sm font-medium">Dar acceso al sistema</span>
+          </label>
+        }
+        <div>
+          <label hlmLabel for="users-username_systemEdit">Usuario</label>
+          <input hlmInput class="mt-1 h-11 w-full" [(ngModel)]="userToEdit.username_system" [disabled]="modalMode === 'persons' && !enableSystemAccessEdit" type="text" name="username_systemEdit" id="users-username_systemEdit" [required]="modalMode !== 'persons' || enableSystemAccessEdit" />
+        </div>
+        <div>
+          <label hlmLabel for="users-role_systemEdit">Rol</label>
+          <select hlmInput class="mt-1 h-11 w-full" [(ngModel)]="userToEdit.role_system" [disabled]="modalMode === 'persons' && !enableSystemAccessEdit" name="role_systemEdit" id="users-role_systemEdit" [required]="modalMode !== 'persons' || enableSystemAccessEdit">
+            @for (r of roles; track r) {
+              <option>{{ r }}</option>
+            }
+          </select>
+        </div>
+        <label class="inline-flex min-h-11 items-center gap-3 sm:col-span-2">
+          <input [(ngModel)]="userToEdit.force_password_change" [disabled]="modalMode === 'persons' && !enableSystemAccessEdit" [ngModelOptions]="{standalone: true}" [checked]="!!userToEdit.force_password_change" (ngModelChange)="userToEdit.force_password_change = $event ? 1 : 0" type="checkbox" class="sr-only peer" name="users-forcePasswordChangeEdit" />
+          <div class="relative h-6 w-11 rounded-full bg-muted peer-checked:bg-primary after:absolute after:start-[2px] after:top-[2px] after:h-5 after:w-5 after:rounded-full after:border after:bg-background after:transition-all peer-checked:after:translate-x-full"></div>
+          <span class="text-sm font-medium">Forzar cambio de contraseña en próximo inicio</span>
+        </label>
+      </div>
+      <div hlmCardFooter class="gap-2 pb-[max(1rem,env(safe-area-inset-bottom))] sm:pb-4">
+        <button hlmBtn variant="outline" type="button" class="h-11 flex-1" (click)="closeUserModals()">Cancelar</button>
+        <button hlmBtn type="button" class="h-11 flex-1" (click)="saveEditUser()">Guardar</button>
+      </div>
+    </div>
+  </div>
+}

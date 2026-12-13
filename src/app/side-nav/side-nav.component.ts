@@ -1,20 +1,103 @@
+import { CommonModule } from '@angular/common';
 import { Component, OnInit } from '@angular/core';
-import { Router } from '@angular/router';
+import { Router, RouterLink, RouterLinkActive } from '@angular/router';
+import { NgIcon, provideIcons } from '@ng-icons/core';
+import {
+  lucideAlertTriangle,
+  lucideBuilding2,
+  lucideCake,
+  lucideCalendar,
+  lucideCamera,
+  lucideCar,
+  lucideChevronDown,
+  lucideCircle,
+  lucideCirclePlay,
+  lucideClipboardList,
+  lucideDoorOpen,
+  lucideFileText,
+  lucideHistory,
+  lucideHome,
+  lucideLayoutDashboard,
+  lucideMegaphone,
+  lucidePawPrint,
+  lucidePhone,
+  lucideQrCode,
+  lucideScanLine,
+  lucideSettings,
+  lucideTruck,
+  lucideUser,
+  lucideX,
+} from '@ng-icons/lucide';
 import { AppComponent } from '../app.component';
 import { AuthService } from '../auth.service';
 import { ApiService } from '../api.service';
 import { UsersService } from '../users.service';
-import { ToastrService } from 'ngx-toastr';
+import { ToastService as ToastrService } from '../ui/toast.service';
 import { NavPermissionService } from '../nav-permission.service';
 import { VersionCheckService } from '../version-check.service';
 import { NavModuleDef } from '../nav-modules.config';
 import { User } from '../user';
 import { compressImageFile, MOBILE_PHOTO_COMPRESS } from '../shared/compress-image';
+import { PhotoSourcePickerComponent } from '../shared/photo-source-picker/photo-source-picker.component';
+
+const NAV_ICONS: Record<string, string> = {
+  qr_code_scanner: 'lucideScanLine',
+  qr_code_2: 'lucideQrCode',
+  dashboard: 'lucideLayoutDashboard',
+  history: 'lucideHistory',
+  cake: 'lucideCake',
+  home: 'lucideHome',
+  event: 'lucideCalendar',
+  play_circle: 'lucideCirclePlay',
+  description: 'lucideFileText',
+  local_phone: 'lucidePhone',
+  settings: 'lucideSettings',
+  person: 'lucideUser',
+  apartment: 'lucideBuilding2',
+  directions_car: 'lucideCar',
+  local_shipping: 'lucideTruck',
+  pets: 'lucidePawPrint',
+  campaign: 'lucideMegaphone',
+  fact_check: 'lucideClipboardList',
+  report_problem: 'lucideAlertTriangle',
+  sensor_door: 'lucideDoorOpen',
+  videocam: 'lucideCamera',
+};
 
 @Component({
-  selector: 'app-side-nav',
-  templateUrl: './side-nav.component.html',
-  styleUrls: ['./side-nav.component.css']
+    selector: 'app-side-nav',
+    templateUrl: './side-nav.component.html',
+    styleUrls: ['./side-nav.component.css'],
+    standalone: true,
+    imports: [CommonModule, RouterLink, RouterLinkActive, NgIcon, PhotoSourcePickerComponent],
+    providers: [
+        provideIcons({
+            lucideAlertTriangle,
+            lucideBuilding2,
+            lucideCake,
+            lucideCalendar,
+            lucideCamera,
+            lucideCar,
+            lucideChevronDown,
+            lucideCircle,
+            lucideCirclePlay,
+            lucideClipboardList,
+            lucideDoorOpen,
+            lucideFileText,
+            lucideHistory,
+            lucideHome,
+            lucideLayoutDashboard,
+            lucideMegaphone,
+            lucidePawPrint,
+            lucidePhone,
+            lucideQrCode,
+            lucideScanLine,
+            lucideSettings,
+            lucideTruck,
+            lucideUser,
+            lucideX,
+        }),
+    ],
 })
 export class SideNavComponent extends AppComponent implements OnInit {
   uploadingPhoto = false;
@@ -201,6 +284,10 @@ export class SideNavComponent extends AppComponent implements OnInit {
 
   toggleInfoSection(): void {
     this.infoSectionExpanded = !this.infoSectionExpanded;
+  }
+
+  navIcon(materialName: string): string {
+    return NAV_ICONS[materialName] ?? 'lucideCircle';
   }
 
   private removeMobileDrawerBackdrops(): void {

@@ -1,9 +1,17 @@
+import { CommonModule } from '@angular/common';
 import { Component, HostListener, OnInit } from '@angular/core';
+import { FormsModule } from '@angular/forms';
+import { Router, RouterLink } from '@angular/router';
+import { NgIcon, provideIcons } from '@ng-icons/core';
+import { lucideBell, lucideLogOut, lucideMenu, lucideMoon, lucideSun, lucideX } from '@ng-icons/lucide';
+import { HlmBadgeImports } from '@spartan-ng/helm/badge';
+import { HlmButtonImports } from '@spartan-ng/helm/button';
+import { HlmCardImports } from '@spartan-ng/helm/card';
+import { HlmInputImports } from '@spartan-ng/helm/input';
 import { AppComponent } from '../app.component';
 import { ApiService } from '../api.service';
 import { AuthService } from '../auth.service';
-import { Router } from '@angular/router';
-import { ToastrService } from 'ngx-toastr';
+import { ToastService as ToastrService } from '../ui/toast.service';
 import { UsersService } from '../users.service';
 import { VersionCheckService } from '../version-check.service';
 
@@ -31,9 +39,23 @@ interface SurveyItem {
 }
 
 @Component({
-  selector: 'app-nav-bar',
-  templateUrl: './nav-bar.component.html',
-  styleUrls: ['./nav-bar.component.css']
+    selector: 'app-nav-bar',
+    templateUrl: './nav-bar.component.html',
+    styleUrls: ['./nav-bar.component.css'],
+    standalone: true,
+    imports: [
+        CommonModule,
+        FormsModule,
+        RouterLink,
+        NgIcon,
+        ...HlmButtonImports,
+        ...HlmCardImports,
+        ...HlmBadgeImports,
+        ...HlmInputImports,
+    ],
+    providers: [
+        provideIcons({ lucideMenu, lucideBell, lucideSun, lucideMoon, lucideLogOut, lucideX }),
+    ],
 })
 export class NavBarComponent extends AppComponent implements OnInit {
   announcements: AnnouncementItem[] = [];
@@ -51,6 +73,7 @@ export class NavBarComponent extends AppComponent implements OnInit {
   surveyAnswerOptions: string[] = [];
   surveyAnswerText = '';
   submittingSurvey = false;
+  userMenuOpen = false;
 
   constructor(
     router: Router,

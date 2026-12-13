@@ -1,5 +1,8 @@
+import { SpartanSharedModule } from '../ui/spartan-shared.module';
+import { FormsModule } from '@angular/forms';
+import { CommonModule } from '@angular/common';
 import { Component, OnInit } from '@angular/core';
-import { ToastrService } from 'ngx-toastr';
+import { ToastService as ToastrService } from '../ui/toast.service';
 import { addDaysYmd, todayYmdInAppTimeZone } from '../app-date.util';
 import {
   ExpandableRowId,
@@ -9,9 +12,11 @@ import {
 import { EventLogItem, EventLogService } from './event-log.service';
 
 @Component({
-  selector: 'app-event-logs',
-  templateUrl: './event-logs.component.html',
-  styleUrls: ['./event-logs.component.css'],
+    selector: 'app-event-logs',
+    templateUrl: './event-logs.component.html',
+    styleUrls: ['./event-logs.component.css'],
+    standalone: true,
+    imports: [CommonModule, FormsModule, SpartanSharedModule]
 })
 export class EventLogsComponent implements OnInit {
   loading = false;
@@ -93,6 +98,34 @@ export class EventLogsComponent implements OnInit {
     this.pageIndex = event.pageIndex;
     this.pageSize = event.pageSize;
     this.loadLogs();
+  }
+
+  get totalPages(): number {
+    return Math.max(1, Math.ceil(this.total / this.pageSize));
+  }
+
+  get pageRangeEnd(): number {
+    return Math.min(this.total, (this.pageIndex + 1) * this.pageSize);
+  }
+
+  onPageSizeChange(): void {
+    this.pageIndex = 0;
+    this.expandedRowId = null;
+    this.loadLogs();
+  }
+
+  goPrevPage(): void {
+    if (this.pageIndex <= 0) {
+      return;
+    }
+    this.onPageChange({ pageIndex: this.pageIndex - 1, pageSize: this.pageSize });
+  }
+
+  goNextPage(): void {
+    if (this.pageIndex + 1 >= this.totalPages) {
+      return;
+    }
+    this.onPageChange({ pageIndex: this.pageIndex + 1, pageSize: this.pageSize });
   }
 
   toggleDetails(id: number): void {

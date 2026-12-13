@@ -1,6 +1,5 @@
 
-import { NgModule } from '@angular/core';
-import { Routes, RouterModule } from '@angular/router';
+import { Routes } from '@angular/router';
 import { DashboardComponent } from './dashboard/dashboard.component';
 import { HistoryComponent } from './history/history.component';
 import { BirthdayComponent } from './birthday/birthday.component';
@@ -29,7 +28,7 @@ import { SurveysComponent } from './surveys/surveys.component';
 import { IncidentsComponent } from './incidents/incidents.component';
 import { CamerasComponent } from './cameras/cameras.component';
 
-const routes: Routes = [
+export const routes: Routes = [
   { path: "login", component: LoginComponent },
   { path: "landing", component: LandingComponent },
   { path: "registro", component: PublicRegistrationComponent },
@@ -68,10 +67,3 @@ const routes: Routes = [
   //{ path: "", redirectTo: "/clientes", pathMatch: "full" },// Cuando es la raíz
   //{ path: "**", redirectTo: "/clientes" }
 ];
-
-@NgModule({
-  imports: [RouterModule.forRoot(routes),
-  ],
-  exports: [RouterModule]
-})
-export class AppRoutingModule { }

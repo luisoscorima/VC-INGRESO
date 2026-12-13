@@ -1,23 +1,38 @@
-import { Component, OnInit, OnDestroy, AfterViewInit, ViewChild, ElementRef } from '@angular/core';
-import { NavigationEnd, NavigationStart, Router } from '@angular/router';
+import { Component, OnInit, OnDestroy, AfterViewInit, inject } from '@angular/core';
+import { NgClass } from '@angular/common';
+import { NavigationEnd, NavigationStart, Router, RouterOutlet } from '@angular/router';
 import { AuthService } from './auth.service';
 import { User } from './user';
 import { UsersService } from './users.service';
-import { MatSidenav } from '@angular/material/sidenav';
-import { ToastrService } from 'ngx-toastr';
+import { ToastService as ToastrService } from './ui/toast.service';
 import { ApiService } from './api.service';
 import { VersionCheckService } from './version-check.service';
+import { NavBarComponent } from './nav-bar/nav-bar.component';
+import { SideNavComponent } from './side-nav/side-nav.component';
+import { LicenseAlertBannerComponent } from './license-alert-banner/license-alert-banner.component';
+import { AppToasterComponent } from './ui/app-toaster.component';
+import { AppSharedModule } from './app-shared.module';
+import { SwUpdateService } from './ui/sw-update.service';
 
-import { initFlowbite } from 'flowbite';
 import {
   currentInternalPath,
   isPublicGuestPath,
 } from './public-route.utils';
 
 @Component({
-  selector: 'app-root',
-  templateUrl: './app.component.html',
-  styleUrls: ['./app.component.css']
+    selector: 'app-root',
+    templateUrl: './app.component.html',
+    styleUrls: ['./app.component.css'],
+    standalone: true,
+    imports: [
+        NgClass,
+        RouterOutlet,
+        NavBarComponent,
+        SideNavComponent,
+        LicenseAlertBannerComponent,
+        AppToasterComponent,
+        AppSharedModule,
+    ],
 })
 export class AppComponent implements OnInit, AfterViewInit, OnDestroy {
 
@@ -30,12 +45,8 @@ export class AppComponent implements OnInit, AfterViewInit, OnDestroy {
   user_id;
   logged;
 
-  @ViewChild(MatSidenav) sidenav!: MatSidenav;
-  @ViewChild("table1") table: ElementRef;
-
   private focusGuardObserver: MutationObserver | null = null;
-  private readonly flowbiteToggleSelector = '[data-modal-hide], [data-modal-toggle], [data-drawer-hide], [data-drawer-toggle]';
-
+  private readonly swUpdate = inject(SwUpdateService);
 
   constructor(
     private router: Router,
@@ -55,8 +66,8 @@ export class AppComponent implements OnInit, AfterViewInit, OnDestroy {
   }
 
   ngOnInit() {
-    initFlowbite();
     this.versionCheck.start();
+    this.swUpdate.start();
     const saved = localStorage.getItem('theme');
     this.isDark = saved === 'dark';
     this.applyTheme();
@@ -104,8 +115,6 @@ export class AppComponent implements OnInit, AfterViewInit, OnDestroy {
   }
 
   ngAfterViewInit(): void {
-    // Flowbite alterna aria-hidden/class hidden al abrir/cerrar overlays; este guard evita
-    // mantener el foco dentro de un contenedor ya oculto (warning de accesibilidad).
     document.addEventListener('click', this.onPotentialOverlayToggle, true);
 
     this.focusGuardObserver = new MutationObserver((mutations) => {
@@ -146,12 +155,7 @@ export class AppComponent implements OnInit, AfterViewInit, OnDestroy {
     }
 
     if (target.closest('#logo-sidebar a, #logo-sidebar button')) {
-      // Previene warning cuando Flowbite oculta el drawer con foco aún dentro del sidebar.
       this.blurActiveInSidebar();
-    }
-
-    if (target.closest(this.flowbiteToggleSelector)) {
-      setTimeout(() => this.releaseFocusIfHidden(), 0);
     }
   };
 
@@ -206,17 +210,6 @@ export class AppComponent implements OnInit, AfterViewInit, OnDestroy {
 
     this.setMobileSidebarOpen(false);
     this.ensureMobileSidebarToggleVisible();
-
-    // Limpia cualquier backdrop residual del drawer móvil (Flowbite u otros).
-    document.querySelectorAll('body > div').forEach((el) => {
-      const node = el as HTMLElement;
-      const cls = node.className || '';
-      const isFullScreen = cls.includes('fixed') && cls.includes('inset-0');
-      const looksLikeDrawerBackdrop = cls.includes('bg-gray-900/50') || cls.includes('dark:bg-gray-900/80') || cls.includes('drawer-backdrop');
-      if (isFullScreen && looksLikeDrawerBackdrop) {
-        node.remove();
-      }
-    });
   }
 
   onMobileSidebarToggle(event: Event): void {
@@ -265,13 +258,6 @@ export class AppComponent implements OnInit, AfterViewInit, OnDestroy {
     (toggleBtn as HTMLElement).style.removeProperty('display');
     (toggleBtn as HTMLElement).style.removeProperty('visibility');
     toggleBtn.removeAttribute('hidden');
-  }
-
-  onMenuItemClick() {
-    // Solo cerramos el sidenav si el ancho de la ventana es menor a 500px
-    if (window.innerWidth < 500) {
-      this.sidenav.close();
-    }
   }
 
   dropdownOpen = false;

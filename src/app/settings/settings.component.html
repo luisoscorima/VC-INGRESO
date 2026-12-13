@@ -2,185 +2,225 @@
   <div class="vc-page-inner vc-card bg-white dark:bg-gray-800/90 p-4 sm:p-6">
     <h1 class="text-xl sm:text-2xl font-semibold text-gray-900 dark:text-white mb-4 sm:mb-6">Configuración</h1>
 
-    <mat-tab-group *ngIf="user" [(selectedIndex)]="settingsTab" (selectedIndexChange)="onSettingsTabChange($event)" class="settings-tabs min-w-0">
-      <mat-tab label="Mi perfil">
-        <div class="pt-4 sm:pt-6 min-w-0">
-          <div class="mb-6 sm:mb-8">
-            <div class="rounded-xl border-2 border-dashed border-gray-200 bg-white p-4 sm:p-6 shadow-lg dark:border-gray-600 dark:bg-gray-800 min-w-0">
-              <h2 class="text-lg font-bold text-gray-900 dark:text-white mb-1">Mis datos personales</h2>
-              <p class="text-sm text-gray-500 dark:text-gray-400 mb-6">Puedes modificar los siguientes datos de tu perfil (persona).</p>
-              <form (ngSubmit)="savePerson()" class="grid min-w-0 gap-4 grid-cols-1 sm:grid-cols-2 lg:grid-cols-3">
-                <div>
-                  <label for="person-gender" class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Género</label>
-                  <select id="person-gender" [(ngModel)]="personForm.gender" name="gender" class="vc-field">
-                    <option value="">Seleccionar</option>
-                    <option value="M">Masculino</option>
-                    <option value="F">Femenino</option>
-                    <option value="O">Otro</option>
-                  </select>
-                </div>
-                <div>
-                  <label for="person-birth_date" class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Fecha de nacimiento</label>
-                  <input id="person-birth_date" type="date" [(ngModel)]="personForm.birth_date" name="birth_date" class="vc-field" />
-                </div>
-                <div>
-                  <label for="person-civil_status" class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Estado civil</label>
-                  <input id="person-civil_status" type="text" [(ngModel)]="personForm.civil_status" name="civil_status" placeholder="Ej. Soltero, Casado" class="vc-field" />
-                </div>
-                <div class="sm:col-span-2">
-                  <label for="person-cel_number" class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Celular</label>
-                  <input id="person-cel_number" type="tel" [(ngModel)]="personForm.cel_number" name="cel_number" placeholder="Ej. 999888777" class="vc-field" />
-                </div>
-                <div class="sm:col-span-2">
-                  <label for="person-email" class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Correo electrónico</label>
-                  <input id="person-email" type="email" [(ngModel)]="personForm.email" name="email" placeholder="correo@ejemplo.com" class="vc-field" />
-                </div>
-                <div class="sm:col-span-2 lg:col-span-3">
-                  <label for="person-address" class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Dirección</label>
-                  <input id="person-address" type="text" [(ngModel)]="personForm.address" name="address" placeholder="Calle, número, referencia" class="vc-field" />
-                </div>
-                <div>
-                  <label for="person-district" class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Distrito</label>
-                  <input id="person-district" type="text" [(ngModel)]="personForm.district" name="district" class="vc-field" />
-                </div>
-                <div>
-                  <label for="person-province" class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Provincia</label>
-                  <input id="person-province" type="text" [(ngModel)]="personForm.province" name="province" class="vc-field" />
-                </div>
-                <div>
-                  <label for="person-region" class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Región</label>
-                  <input id="person-region" type="text" [(ngModel)]="personForm.region" name="region" class="vc-field" />
-                </div>
-                <div class="sm:col-span-2 lg:col-span-3 flex justify-end">
-                  <button type="submit" [disabled]="savingPerson" class="settings-btn-primary w-full sm:w-auto px-4 py-2 font-medium rounded-lg disabled:opacity-50 disabled:cursor-not-allowed">
-                    {{ savingPerson ? 'Guardando...' : 'Guardar datos personales' }}
+    @if (user) {
+      <div class="mb-2 flex flex-wrap gap-2 border-b border-gray-200 pb-2 dark:border-gray-700" role="tablist">
+        <button type="button" role="tab" (click)="onSettingsTabChange(0)"
+          class="rounded-lg px-3 py-1.5 text-sm font-medium"
+          [class.bg-amber-600]="settingsTab === 0"
+          [class.text-white]="settingsTab === 0"
+          [class.text-gray-700]="settingsTab !== 0">
+          Mi perfil
+        </button>
+        @if (isAdmin) {
+          <button type="button" role="tab" (click)="onSettingsTabChange(1)"
+            class="rounded-lg px-3 py-1.5 text-sm font-medium"
+            [class.bg-amber-600]="settingsTab === 1"
+            [class.text-white]="settingsTab === 1"
+            [class.text-gray-700]="settingsTab !== 1">
+            Permisos
+          </button>
+          <button type="button" role="tab" (click)="onSettingsTabChange(2)"
+            class="rounded-lg px-3 py-1.5 text-sm font-medium"
+            [class.bg-amber-600]="settingsTab === 2"
+            [class.text-white]="settingsTab === 2"
+            [class.text-gray-700]="settingsTab !== 2">
+            Registro de eventos
+          </button>
+        }
+      </div>
+      @if (settingsTab === 0) {
+          <div class="pt-4 sm:pt-6 min-w-0">
+            <div class="mb-6 sm:mb-8">
+              <div class="rounded-xl border-2 border-dashed border-gray-200 bg-white p-4 sm:p-6 shadow-lg dark:border-gray-600 dark:bg-gray-800 min-w-0">
+                <h2 class="text-lg font-bold text-gray-900 dark:text-white mb-1">Mis datos personales</h2>
+                <p class="text-sm text-gray-500 dark:text-gray-400 mb-6">Puedes modificar los siguientes datos de tu perfil (persona).</p>
+                <form (ngSubmit)="savePerson()" class="grid min-w-0 gap-4 grid-cols-1 sm:grid-cols-2 lg:grid-cols-3">
+                  <div>
+                    <label for="person-gender" class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Género</label>
+                    <select id="person-gender" [(ngModel)]="personForm.gender" name="gender" class="vc-field">
+                      <option value="">Seleccionar</option>
+                      <option value="M">Masculino</option>
+                      <option value="F">Femenino</option>
+                      <option value="O">Otro</option>
+                    </select>
+                  </div>
+                  <div>
+                    <label for="person-birth_date" class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Fecha de nacimiento</label>
+                    <input hlmInputid="person-birth_date" type="date" [(ngModel)]="personForm.birth_date" name="birth_date" />
+                  </div>
+                  <div>
+                    <label for="person-civil_status" class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Estado civil</label>
+                    <input hlmInputid="person-civil_status" type="text" [(ngModel)]="personForm.civil_status" name="civil_status" placeholder="Ej. Soltero, Casado" />
+                  </div>
+                  <div class="sm:col-span-2">
+                    <label for="person-cel_number" class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Celular</label>
+                    <input hlmInputid="person-cel_number" type="tel" [(ngModel)]="personForm.cel_number" name="cel_number" placeholder="Ej. 999888777" />
+                  </div>
+                  <div class="sm:col-span-2">
+                    <label for="person-email" class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Correo electrónico</label>
+                    <input hlmInputid="person-email" type="email" [(ngModel)]="personForm.email" name="email" placeholder="correo@ejemplo.com" />
+                  </div>
+                  <div class="sm:col-span-2 lg:col-span-3">
+                    <label for="person-address" class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Dirección</label>
+                    <input hlmInputid="person-address" type="text" [(ngModel)]="personForm.address" name="address" placeholder="Calle, número, referencia" />
+                  </div>
+                  <div>
+                    <label for="person-district" class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Distrito</label>
+                    <input hlmInputid="person-district" type="text" [(ngModel)]="personForm.district" name="district" />
+                  </div>
+                  <div>
+                    <label for="person-province" class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Provincia</label>
+                    <input hlmInputid="person-province" type="text" [(ngModel)]="personForm.province" name="province" />
+                  </div>
+                  <div>
+                    <label for="person-region" class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Región</label>
+                    <input hlmInputid="person-region" type="text" [(ngModel)]="personForm.region" name="region" />
+                  </div>
+                  <div class="sm:col-span-2 lg:col-span-3 flex justify-end">
+                    <button type="submit" [disabled]="savingPerson" class="settings-btn-primary w-full sm:w-auto px-4 py-2 font-medium rounded-lg disabled:opacity-50 disabled:cursor-not-allowed">
+                      {{ savingPerson ? 'Guardando...' : 'Guardar datos personales' }}
+                    </button>
+                  </div>
+                </form>
+              </div>
+            </div>
+            <div class="mb-6 sm:mb-8">
+              <div class="rounded-xl border-2 border-dashed border-gray-200 bg-white p-4 sm:p-6 shadow-lg dark:border-gray-600 dark:bg-gray-800 min-w-0">
+                <h2 class="text-lg font-bold text-gray-900 dark:text-white mb-1">Cambiar mi contraseña</h2>
+                <p class="text-sm text-gray-500 dark:text-gray-400 mb-6">Indica tu contraseña actual y la nueva contraseña (mínimo 6 caracteres).</p>
+                <form (ngSubmit)="savePassword()" class="max-w-md w-full min-w-0 space-y-4">
+                  <div>
+                    <label for="current-password" class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Contraseña actual</label>
+                    <input hlmInputid="current-password" type="password" [(ngModel)]="passwordForm.currentPassword" name="currentPassword" placeholder="Tu contraseña actual" />
+                  </div>
+                  <div>
+                    <label for="new-password" class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Nueva contraseña</label>
+                    <input hlmInputid="new-password" type="password" [(ngModel)]="passwordForm.newPassword" name="newPassword" placeholder="Mínimo 6 caracteres" />
+                  </div>
+                  <div>
+                    <label for="confirm-password" class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Confirmar nueva contraseña</label>
+                    <input hlmInputid="confirm-password" type="password" [(ngModel)]="passwordForm.confirmPassword" name="confirmPassword" placeholder="Repite la nueva contraseña" />
+                  </div>
+                  <button type="submit" [disabled]="savingPassword" class="inline-flex w-full sm:w-auto items-center justify-center rounded-lg bg-gradient-to-r from-teal-400 via-teal-500 to-teal-600 px-5 py-2.5 text-sm font-medium text-white shadow-lg shadow-teal-500/50 hover:bg-gradient-to-br focus:outline-none focus:ring-4 focus:ring-teal-300 disabled:cursor-not-allowed disabled:opacity-50 dark:shadow-teal-800/80 dark:focus:ring-teal-800">
+                    {{ savingPassword ? 'Guardando...' : 'Cambiar contraseña' }}
+                  </button>
+                </form>
+              </div>
+            </div>
+            @if (isAdmin) {
+              <div class="grid min-w-0 gap-4 grid-cols-1 md:grid-cols-2 lg:grid-cols-3">
+                @if (canViewModuleLink('users')) {
+                  <a routerLink="/users" class="block p-4 sm:p-6 bg-white border border-gray-200 rounded-lg shadow hover:bg-gray-50 dark:bg-gray-800 dark:border-gray-700 dark:hover:bg-gray-700">
+                    <h2 class="mb-2 text-lg sm:text-xl font-bold text-gray-900 dark:text-white">Usuarios / Personas</h2>
+                    <p class="text-sm text-gray-600 dark:text-gray-400">Gestionar usuarios del sistema y personas registradas.</p>
+                  </a>
+                }
+                @if (canViewModuleLink('houses')) {
+                  <a routerLink="/houses" class="block rounded-xl border-2 border-dashed border-gray-200 bg-white p-4 sm:p-6 shadow-lg hover:bg-gray-50 dark:border-gray-600 dark:bg-gray-800 dark:hover:bg-gray-700/80">
+                    <h2 class="mb-2 text-lg sm:text-xl font-bold text-gray-900 dark:text-white">Domicilios</h2>
+                    <p class="text-sm text-gray-600 dark:text-gray-400">Gestionar viviendas y lotes.</p>
+                  </a>
+                }
+                @if (canViewModuleLink('vehicles')) {
+                  <a routerLink="/vehicles" class="block rounded-xl border-2 border-dashed border-gray-200 bg-white p-4 sm:p-6 shadow-lg hover:bg-gray-50 dark:border-gray-600 dark:bg-gray-800 dark:hover:bg-gray-700/80">
+                    <h2 class="mb-2 text-lg sm:text-xl font-bold text-gray-900 dark:text-white">Vehículos</h2>
+                    <p class="text-sm text-gray-600 dark:text-gray-400">Gestionar vehículos registrados.</p>
+                  </a>
+                }
+                @if (canViewModuleLink('external_visits')) {
+                  <a routerLink="/external-visits" class="block rounded-xl border-2 border-dashed border-gray-200 bg-white p-4 sm:p-6 shadow-lg hover:bg-gray-50 dark:border-gray-600 dark:bg-gray-800 dark:hover:bg-gray-700/80">
+                    <h2 class="mb-2 text-lg sm:text-xl font-bold text-gray-900 dark:text-white">Visitas externas</h2>
+                    <p class="text-sm text-gray-600 dark:text-gray-400">Catálogo global de visitas temporales (taxi, delivery, etc.).</p>
+                  </a>
+                }
+                @if (canViewModuleLink('pets')) {
+                  <a routerLink="/pets" class="block rounded-xl border-2 border-dashed border-gray-200 bg-white p-4 sm:p-6 shadow-lg hover:bg-gray-50 dark:border-gray-600 dark:bg-gray-800 dark:hover:bg-gray-700/80">
+                    <h2 class="mb-2 text-lg sm:text-xl font-bold text-gray-900 dark:text-white">Mascotas</h2>
+                    <p class="text-sm text-gray-600 dark:text-gray-400">Gestionar mascotas registradas.</p>
+                  </a>
+                }
+              </div>
+            }
+          </div>
+      }
+      @if (isAdmin && settingsTab === 1) {
+            <div class="pt-4 sm:pt-6 min-w-0">
+              <div class="rounded-xl border border-gray-200 bg-white p-4 sm:p-6 shadow-lg dark:border-gray-600 dark:bg-gray-800 min-w-0">
+                <h2 class="text-lg font-bold text-gray-900 dark:text-white mb-1">Permisos de módulos de gestión</h2>
+                <p class="text-sm text-gray-500 dark:text-gray-400 mb-6">
+                  Activa o desactiva pestañas del menú por rol. <strong>Ver</strong> permite listar; <strong>Gestionar</strong> permite crear y editar.
+                  El administrador siempre conserva acceso a Usuarios.
+                </p>
+                @if (loadingPermissions) {
+                  <div class="py-8 text-center text-gray-500 dark:text-gray-400">Cargando permisos...</div>
+                }
+                @if (!loadingPermissions) {
+                  <div class="vc-table-wrap">
+                    <table class="vc-table text-sm text-left text-gray-700 dark:text-gray-300">
+                      <thead class="text-xs uppercase bg-gray-50 dark:bg-gray-700/50">
+                        <tr class="vc-thead-row">
+                          <th class="vc-th">Módulo</th>
+                          <th class="vc-th text-center">Activo</th>
+                          @for (role of permissionRoles; track role) {
+                            <th class="vc-th text-center" [attr.colspan]="2">{{ role }}</th>
+                          }
+                        </tr>
+                        <tr class="bg-gray-50/80 dark:bg-gray-700/30">
+                          <th class="vc-th"></th>
+                          <th class="vc-th"></th>
+                          @for (role of permissionRoles; track role) {
+                            <th class="vc-th text-center font-normal text-xs">Ver</th>
+                            <th class="vc-th text-center font-normal text-xs">Gestionar</th>
+                          }
+                        </tr>
+                      </thead>
+                      <tbody>
+                        @for (mod of permissionModules; track mod) {
+                          <tr class="vc-tbody-row border-t border-gray-200 dark:border-gray-700">
+                            <td class="vc-td font-medium whitespace-nowrap">{{ mod.label }}</td>
+                            <td class="vc-td text-center">
+                              <input type="checkbox" [checked]="moduleEnabled(mod)" (change)="setModuleEnabled(mod, $any($event.target).checked)" />
+                            </td>
+                            @for (role of permissionRoles; track role) {
+                              <td class="vc-td text-center">
+                                <input type="checkbox"
+                                  [checked]="permView(role, mod.module_key)"
+                                  (change)="setPermView(role, mod.module_key, $any($event.target).checked)"
+                                  [disabled]="!moduleEnabled(mod) || (role === 'ADMINISTRADOR' && mod.module_key === 'users')" />
+                              </td>
+                              <td class="vc-td text-center">
+                                <input type="checkbox"
+                                  [checked]="permManage(role, mod.module_key)"
+                                  (change)="setPermManage(role, mod.module_key, $any($event.target).checked)"
+                                  [disabled]="!moduleEnabled(mod) || !permView(role, mod.module_key) || (role === 'ADMINISTRADOR' && mod.module_key === 'users')" />
+                              </td>
+                            }
+                          </tr>
+                        }
+                      </tbody>
+                    </table>
+                  </div>
+                }
+                <div class="mt-6 flex justify-end">
+                  <button type="button" (click)="savePermissions()" [disabled]="savingPermissions || loadingPermissions"
+                    class="settings-btn-primary w-full sm:w-auto px-5 py-2.5 font-medium rounded-lg disabled:opacity-50">
+                    {{ savingPermissions ? 'Guardando...' : 'Guardar permisos' }}
                   </button>
                 </div>
-              </form>
+              </div>
             </div>
-          </div>
-
-          <div class="mb-6 sm:mb-8">
-            <div class="rounded-xl border-2 border-dashed border-gray-200 bg-white p-4 sm:p-6 shadow-lg dark:border-gray-600 dark:bg-gray-800 min-w-0">
-              <h2 class="text-lg font-bold text-gray-900 dark:text-white mb-1">Cambiar mi contraseña</h2>
-              <p class="text-sm text-gray-500 dark:text-gray-400 mb-6">Indica tu contraseña actual y la nueva contraseña (mínimo 6 caracteres).</p>
-              <form (ngSubmit)="savePassword()" class="max-w-md w-full min-w-0 space-y-4">
-                <div>
-                  <label for="current-password" class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Contraseña actual</label>
-                  <input id="current-password" type="password" [(ngModel)]="passwordForm.currentPassword" name="currentPassword" class="vc-field" placeholder="Tu contraseña actual" />
-                </div>
-                <div>
-                  <label for="new-password" class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Nueva contraseña</label>
-                  <input id="new-password" type="password" [(ngModel)]="passwordForm.newPassword" name="newPassword" class="vc-field" placeholder="Mínimo 6 caracteres" />
-                </div>
-                <div>
-                  <label for="confirm-password" class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Confirmar nueva contraseña</label>
-                  <input id="confirm-password" type="password" [(ngModel)]="passwordForm.confirmPassword" name="confirmPassword" class="vc-field" placeholder="Repite la nueva contraseña" />
-                </div>
-                <button type="submit" [disabled]="savingPassword" class="inline-flex w-full sm:w-auto items-center justify-center rounded-lg bg-gradient-to-r from-teal-400 via-teal-500 to-teal-600 px-5 py-2.5 text-sm font-medium text-white shadow-lg shadow-teal-500/50 hover:bg-gradient-to-br focus:outline-none focus:ring-4 focus:ring-teal-300 disabled:cursor-not-allowed disabled:opacity-50 dark:shadow-teal-800/80 dark:focus:ring-teal-800">
-                  {{ savingPassword ? 'Guardando...' : 'Cambiar contraseña' }}
-                </button>
-              </form>
+      }
+      @if (isAdmin && settingsTab === 2) {
+            <div class="pt-4 sm:pt-6 min-w-0">
+              <app-event-logs></app-event-logs>
             </div>
-          </div>
+      }
+    }
 
-          <div *ngIf="isAdmin" class="grid min-w-0 gap-4 grid-cols-1 md:grid-cols-2 lg:grid-cols-3">
-            <a *ngIf="canViewModuleLink('users')" routerLink="/users" class="block p-4 sm:p-6 bg-white border border-gray-200 rounded-lg shadow hover:bg-gray-50 dark:bg-gray-800 dark:border-gray-700 dark:hover:bg-gray-700">
-              <h2 class="mb-2 text-lg sm:text-xl font-bold text-gray-900 dark:text-white">Usuarios / Personas</h2>
-              <p class="text-sm text-gray-600 dark:text-gray-400">Gestionar usuarios del sistema y personas registradas.</p>
-            </a>
-            <a *ngIf="canViewModuleLink('houses')" routerLink="/houses" class="block rounded-xl border-2 border-dashed border-gray-200 bg-white p-4 sm:p-6 shadow-lg hover:bg-gray-50 dark:border-gray-600 dark:bg-gray-800 dark:hover:bg-gray-700/80">
-              <h2 class="mb-2 text-lg sm:text-xl font-bold text-gray-900 dark:text-white">Domicilios</h2>
-              <p class="text-sm text-gray-600 dark:text-gray-400">Gestionar viviendas y lotes.</p>
-            </a>
-            <a *ngIf="canViewModuleLink('vehicles')" routerLink="/vehicles" class="block rounded-xl border-2 border-dashed border-gray-200 bg-white p-4 sm:p-6 shadow-lg hover:bg-gray-50 dark:border-gray-600 dark:bg-gray-800 dark:hover:bg-gray-700/80">
-              <h2 class="mb-2 text-lg sm:text-xl font-bold text-gray-900 dark:text-white">Vehículos</h2>
-              <p class="text-sm text-gray-600 dark:text-gray-400">Gestionar vehículos registrados.</p>
-            </a>
-            <a *ngIf="canViewModuleLink('external_visits')" routerLink="/external-visits" class="block rounded-xl border-2 border-dashed border-gray-200 bg-white p-4 sm:p-6 shadow-lg hover:bg-gray-50 dark:border-gray-600 dark:bg-gray-800 dark:hover:bg-gray-700/80">
-              <h2 class="mb-2 text-lg sm:text-xl font-bold text-gray-900 dark:text-white">Visitas externas</h2>
-              <p class="text-sm text-gray-600 dark:text-gray-400">Catálogo global de visitas temporales (taxi, delivery, etc.).</p>
-            </a>
-            <a *ngIf="canViewModuleLink('pets')" routerLink="/pets" class="block rounded-xl border-2 border-dashed border-gray-200 bg-white p-4 sm:p-6 shadow-lg hover:bg-gray-50 dark:border-gray-600 dark:bg-gray-800 dark:hover:bg-gray-700/80">
-              <h2 class="mb-2 text-lg sm:text-xl font-bold text-gray-900 dark:text-white">Mascotas</h2>
-              <p class="text-sm text-gray-600 dark:text-gray-400">Gestionar mascotas registradas.</p>
-            </a>
-          </div>
-        </div>
-      </mat-tab>
-
-      <mat-tab *ngIf="isAdmin" label="Permisos">
-        <div class="pt-4 sm:pt-6 min-w-0">
-          <div class="rounded-xl border border-gray-200 bg-white p-4 sm:p-6 shadow-lg dark:border-gray-600 dark:bg-gray-800 min-w-0">
-            <h2 class="text-lg font-bold text-gray-900 dark:text-white mb-1">Permisos de módulos de gestión</h2>
-            <p class="text-sm text-gray-500 dark:text-gray-400 mb-6">
-              Activa o desactiva pestañas del menú por rol. <strong>Ver</strong> permite listar; <strong>Gestionar</strong> permite crear y editar.
-              El administrador siempre conserva acceso a Usuarios.
-            </p>
-
-            <div *ngIf="loadingPermissions" class="py-8 text-center text-gray-500 dark:text-gray-400">Cargando permisos...</div>
-
-            <div *ngIf="!loadingPermissions" class="vc-table-wrap">
-              <table class="vc-table text-sm text-left text-gray-700 dark:text-gray-300">
-                <thead class="text-xs uppercase bg-gray-50 dark:bg-gray-700/50">
-                  <tr class="vc-thead-row">
-                    <th class="vc-th">Módulo</th>
-                    <th class="vc-th text-center">Activo</th>
-                    <th *ngFor="let role of permissionRoles" class="vc-th text-center" [attr.colspan]="2">{{ role }}</th>
-                  </tr>
-                  <tr class="bg-gray-50/80 dark:bg-gray-700/30">
-                    <th class="vc-th"></th>
-                    <th class="vc-th"></th>
-                    <ng-container *ngFor="let role of permissionRoles">
-                      <th class="vc-th text-center font-normal text-xs">Ver</th>
-                      <th class="vc-th text-center font-normal text-xs">Gestionar</th>
-                    </ng-container>
-                  </tr>
-                </thead>
-                <tbody>
-                  <tr *ngFor="let mod of permissionModules" class="vc-tbody-row border-t border-gray-200 dark:border-gray-700">
-                    <td class="vc-td font-medium whitespace-nowrap">{{ mod.label }}</td>
-                    <td class="vc-td text-center">
-                      <input type="checkbox" [checked]="moduleEnabled(mod)" (change)="setModuleEnabled(mod, $any($event.target).checked)" />
-                    </td>
-                    <ng-container *ngFor="let role of permissionRoles">
-                      <td class="vc-td text-center">
-                        <input type="checkbox"
-                          [checked]="permView(role, mod.module_key)"
-                          (change)="setPermView(role, mod.module_key, $any($event.target).checked)"
-                          [disabled]="!moduleEnabled(mod) || (role === 'ADMINISTRADOR' && mod.module_key === 'users')" />
-                      </td>
-                      <td class="vc-td text-center">
-                        <input type="checkbox"
-                          [checked]="permManage(role, mod.module_key)"
-                          (change)="setPermManage(role, mod.module_key, $any($event.target).checked)"
-                          [disabled]="!moduleEnabled(mod) || !permView(role, mod.module_key) || (role === 'ADMINISTRADOR' && mod.module_key === 'users')" />
-                      </td>
-                    </ng-container>
-                  </tr>
-                </tbody>
-              </table>
-            </div>
-
-            <div class="mt-6 flex justify-end">
-              <button type="button" (click)="savePermissions()" [disabled]="savingPermissions || loadingPermissions"
-                class="settings-btn-primary w-full sm:w-auto px-5 py-2.5 font-medium rounded-lg disabled:opacity-50">
-                {{ savingPermissions ? 'Guardando...' : 'Guardar permisos' }}
-              </button>
-            </div>
-          </div>
-        </div>
-      </mat-tab>
-
-      <mat-tab *ngIf="isAdmin" label="Registro de eventos">
-        <div class="pt-4 sm:pt-6 min-w-0">
-          <app-event-logs></app-event-logs>
-        </div>
-      </mat-tab>
-    </mat-tab-group>
-
-    <div *ngIf="!user" class="rounded-xl border-2 border-dashed border-gray-200 bg-white p-4 sm:p-6 shadow-lg dark:border-gray-600 dark:bg-gray-800">
-      <p class="text-gray-600 dark:text-gray-400">Inicia sesión para ver la configuración.</p>
-    </div>
+    @if (!user) {
+      <div class="rounded-xl border-2 border-dashed border-gray-200 bg-white p-4 sm:p-6 shadow-lg dark:border-gray-600 dark:bg-gray-800">
+        <p class="text-gray-600 dark:text-gray-400">Inicia sesión para ver la configuración.</p>
+      </div>
+    }
   </div>
 </div>
