@@ -123,9 +123,14 @@ class LicensePaymentController
         $dbHost = getenv('DB_HOST') ?: 'localhost';
         $dbPort = getenv('DB_PORT') ?: '3306';
         $dbName = getenv('DB_LICENSE_NAME') ?: 'crearttech_clientes';
-        $dbUser = getenv('DB_USER') ?: 'root';
-        $dbPass = getenv('DB_PASS') !== false ? getenv('DB_PASS') : '';
+
+        $dbUser = getenv('DB_LICENSE_USER') ?: (getenv('DB_USER') ?: 'root');
+        $dbPass = getenv('DB_LICENSE_PASS') !== false
+            ? getenv('DB_LICENSE_PASS')
+            : (getenv('DB_PASS') !== false ? getenv('DB_PASS') : '');
+
         $dbCharset = getenv('DB_CHARSET') ?: 'utf8mb4';
+        $sslCa = getenv('DB_SSL_CA') ?: '';
 
         $dsn = sprintf(
             'mysql:host=%s;port=%s;dbname=%s;charset=%s',
@@ -135,12 +140,29 @@ class LicensePaymentController
             $dbCharset
         );
 
+        $options = [
+            PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION,
+            PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC,
+            PDO::ATTR_EMULATE_PREPARES => false,
+        ];
+
+        if ($sslCa !== '') {
+            if (!defined('PDO::MYSQL_ATTR_SSL_CA')) {
+                error_log('PDO MySQL SSL support is unavailable.');
+                return null;
+            }
+
+            $options[PDO::MYSQL_ATTR_SSL_CA] = $sslCa;
+
+            if (defined('PDO::MYSQL_ATTR_SSL_VERIFY_SERVER_CERT')) {
+                $options[constant('PDO::MYSQL_ATTR_SSL_VERIFY_SERVER_CERT')] = true;
+            }
+        }
+
         try {
-            return new PDO($dsn, $dbUser, $dbPass, [
-                PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION,
-                PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC,
-            ]);
+            return new PDO($dsn, $dbUser, $dbPass, $options);
         } catch (\Throwable $e) {
+            error_log('License database connection failed: ' . $e->getMessage());
             return null;
         }
     }

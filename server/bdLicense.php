@@ -1,9 +1,10 @@
 <?php
-// Conexión PDO para BD de licencias/clientes Crearttech.
-// Usa DB_LICENSE_NAME (crearttech_clientes). Gestiona clientes que adquieren el sistema (VC5, Planicie5, etc.).
-// No cambiar nombre de archivo (referenciado por getPaymentByClientId.php, getSystemClientById.php).
+/**
+ * Conexión PDO independiente para clientes y licencias Crearttech.
+ * En producción utiliza DB_LICENSE_USER y DB_LICENSE_PASS.
+ */
 
-// Basic CORS handling for all endpoints that include this file
+// Basic CORS handling
 $allowedOrigin = getenv('CORS_ALLOW_ORIGIN') ?: '*';
 $allowedMethods = 'GET, POST, PUT, DELETE, OPTIONS';
 $allowedHeaders = 'Content-Type, Authorization, X-Requested-With';
@@ -18,22 +19,48 @@ if ($_SERVER['REQUEST_METHOD'] === 'OPTIONS') {
     exit;
 }
 
-$dbHost    = getenv('DB_HOST') ?: 'localhost';
-$dbPort    = getenv('DB_PORT') ?: '3306';
-$dbName    = getenv('DB_LICENSE_NAME') ?: 'crearttech_clientes';
-$dbUser    = getenv('DB_USER') ?: 'root';
-// En producción .env debe definir DB_PASS; sin fallback para no exponer credenciales
-$dbPass    = getenv('DB_PASS') !== false ? getenv('DB_PASS') : '';
-$dbCharset = getenv('DB_CHARSET') ?: 'utf8mb4';
+$dbHost = getenv('DB_HOST') ?: 'localhost';
+$dbPort = getenv('DB_PORT') ?: '3306';
+$dbName = getenv('DB_LICENSE_NAME') ?: 'crearttech_clientes';
 
-$dsn = sprintf('mysql:host=%s;port=%s;dbname=%s;charset=%s', $dbHost, $dbPort, $dbName, $dbCharset);
+// Fallbacks para mantener compatibilidad con entornos locales antiguos.
+$dbUser = getenv('DB_LICENSE_USER') ?: (getenv('DB_USER') ?: 'root');
+$dbPass = getenv('DB_LICENSE_PASS') !== false
+    ? getenv('DB_LICENSE_PASS')
+    : (getenv('DB_PASS') !== false ? getenv('DB_PASS') : '');
+
+$dbCharset = getenv('DB_CHARSET') ?: 'utf8mb4';
+$sslCa = getenv('DB_SSL_CA') ?: '';
+
+$dsn = sprintf(
+    'mysql:host=%s;port=%s;dbname=%s;charset=%s',
+    $dbHost,
+    $dbPort,
+    $dbName,
+    $dbCharset
+);
+
+$options = [
+    PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION,
+    PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_OBJ,
+];
+
+if ($sslCa !== '') {
+    if (!defined('PDO::MYSQL_ATTR_SSL_CA')) {
+        throw new RuntimeException('El driver PDO MySQL no soporta configuración SSL.');
+    }
+
+    $options[PDO::MYSQL_ATTR_SSL_CA] = $sslCa;
+
+    if (defined('PDO::MYSQL_ATTR_SSL_VERIFY_SERVER_CERT')) {
+        $options[constant('PDO::MYSQL_ATTR_SSL_VERIFY_SERVER_CERT')] = true;
+    }
+}
 
 try {
-    return new PDO($dsn, $dbUser, $dbPass, [
-        PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION,
-        PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_OBJ,
-    ]);
-} catch (Exception $e) {
+    return new PDO($dsn, $dbUser, $dbPass, $options);
+} catch (Throwable $e) {
+    error_log('License database connection failed: ' . $e->getMessage());
     http_response_code(500);
     echo json_encode(['error' => 'Database connection failed']);
     exit;
