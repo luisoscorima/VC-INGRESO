@@ -29,7 +29,6 @@ set -Eeuo pipefail
 
 PROJECT_DIR="${VC_PROJECT_DIR:-$HOME/vc-ingreso}"
 BACKUP_DIR="${VC_BACKUP_DIR:-$HOME/backups/vc-ingreso}"
-COMPOSE_FILE="${VC_COMPOSE_FILE:-}"
 IMAGE_TAG="${VC_IMAGE_TAG:-main}"
 KEEP_BACKUPS="${VC_KEEP_BACKUPS:-3}"
 S3_BUCKET="${S3_BUCKET:-crearttech-storage}"
@@ -41,6 +40,41 @@ WAIT_TIMEOUT="${VC_WAIT_TIMEOUT:-600}"
 WAIT_INTERVAL="${VC_WAIT_INTERVAL:-20}"
 SSL_CA_DEFAULT="/home/ubuntu/global-bundle.pem"
 TS="$(date +%F_%H-%M-%S)"
+
+# Detectar stack RDS: mismas vars que exige docker-compose.prod-rds.yml
+use_rds() {
+  [[ -n "${DB_HOST:-}" && -n "${DB_RDS_USER:-}" && -n "${DB_RDS_PASS:-}" ]]
+}
+
+# Elige compose tras cargar .env (y de nuevo tras git pull: el script en disco puede haber cambiado).
+resolve_compose_file() {
+  local chosen="${VC_COMPOSE_FILE:-}"
+  if [[ -z "$chosen" ]]; then
+    if use_rds; then
+      if [[ ! -f "$PROJECT_DIR/docker-compose.prod-rds.yml" ]]; then
+        echo "ERROR: .env tiene DB_RDS_* pero falta docker-compose.prod-rds.yml"
+        exit 1
+      fi
+      chosen="docker-compose.prod-rds.yml"
+    else
+      chosen="docker-compose.prod.yml"
+    fi
+  fi
+
+  # Con credenciales RDS nunca usar el compose que levanta MySQL local
+  # (docker-compose.prod.yml fuerza DB_HOST=mysql y depends_on mysql).
+  if use_rds && [[ "$chosen" == *"prod.yml" && "$chosen" != *"prod-rds.yml" ]]; then
+    echo "ERROR: stack RDS detectado pero COMPOSE_FILE=$chosen (trae MySQL local)."
+    echo "  Usa: VC_COMPOSE_FILE=docker-compose.prod-rds.yml"
+    exit 1
+  fi
+  if use_rds && [[ "$chosen" != *"prod-rds.yml" ]]; then
+    echo "ERROR: stack RDS detectado; se esperaba docker-compose.prod-rds.yml, no $chosen"
+    exit 1
+  fi
+  COMPOSE_FILE="$chosen"
+  echo "==> Compose: ${COMPOSE_FILE}$(use_rds && echo ' (RDS)')"
+}
 
 ghcr_image_ready() {
   local ref="$1"
@@ -110,19 +144,7 @@ elif [[ -z "$DB_SSL_CA" && -f "${HOME}/global-bundle.pem" ]]; then
   DB_SSL_CA="${HOME}/global-bundle.pem"
 fi
 
-# Detectar stack RDS real: mismas vars que exige docker-compose.prod-rds.yml
-use_rds() {
-  [[ -n "$DB_HOST" && -n "$DB_RDS_USER" && -n "$DB_RDS_PASS" ]]
-}
-
-if [[ -z "$COMPOSE_FILE" ]]; then
-  if use_rds && [[ -f "$PROJECT_DIR/docker-compose.prod-rds.yml" ]]; then
-    COMPOSE_FILE="docker-compose.prod-rds.yml"
-  else
-    COMPOSE_FILE="docker-compose.prod.yml"
-  fi
-fi
-echo "==> Compose: ${COMPOSE_FILE}"
+resolve_compose_file
 
 DB_BACKUP_SQL="$BACKUP_DIR/backup_vc_db_$TS.sql"
 DB_BACKUP_GZ="$DB_BACKUP_SQL.gz"
@@ -189,6 +211,10 @@ fi
 # Untracked en scripts/ no bloquean pull; tracked con mods sí.
 git pull --ff-only origin main
 
+# Re-evaluar compose tras el pull (si el script viejo eligió prod.yml al inicio,
+# no arrastrar MySQL local en el up de API/frontend).
+resolve_compose_file
+
 echo "==> 4. Migraciones SQL"
 if [[ -x "$PROJECT_DIR/scripts/run-migrations.sh" ]]; then
   "$PROJECT_DIR/scripts/run-migrations.sh"
@@ -221,8 +247,19 @@ docker compose -f "$COMPOSE_FILE" pull api frontend
 echo "==> 6. Reiniciar API y frontend"
 docker compose -f "$COMPOSE_FILE" up -d api frontend --remove-orphans
 
+# Si quedó el MySQL Docker de un deploy anterior con prod.yml, apagarlo (RDS no lo usa).
+if use_rds && docker ps --format '{{.Names}}' 2>/dev/null | grep -qx vc-ingreso-mysql; then
+  echo "==> 6b. Apagando vc-ingreso-mysql (no aplica con RDS)"
+  docker stop vc-ingreso-mysql >/dev/null
+  # No borramos el volumen mysql_data por si hace falta recuperar algo.
+fi
+
 echo "==> 7. Estado"
 docker compose -f "$COMPOSE_FILE" ps
+if use_rds && docker ps --format '{{.Names}}' 2>/dev/null | grep -qx vc-ingreso-mysql; then
+  echo "ERROR: vc-ingreso-mysql sigue arriba; revisa el compose usado."
+  exit 1
+fi
 
 if [[ "${VC_SKIP_BACKUP:-0}" != "1" ]]; then
   echo "==> 8. Limpieza (mantener últimos ${KEEP_BACKUPS} backups)"

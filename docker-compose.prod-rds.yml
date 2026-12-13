@@ -1,6 +1,7 @@
 # Producción AWS RDS.
 # Mantiene GHCR, Nginx Proxy Manager y los nombres actuales.
-# El servicio MySQL Docker antiguo permanece ejecutándose como respaldo.
+# No define MySQL local: la API apunta a DB_HOST (RDS).
+# Si quedó vc-ingreso-mysql de un deploy con prod.yml, apágalo (deploy-prod lo detiene).
 
 services:
   api:
