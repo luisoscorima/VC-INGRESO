@@ -176,7 +176,7 @@ export class AppComponent extends AppShellBase implements OnInit, AfterViewInit,
   }
 
   private cleanupMobileDrawerArtifacts(): void {
-    if (window.innerWidth >= 640) {
+    if (this.isDesktopSidebar()) {
       return;
     }
 

@@ -3,7 +3,7 @@
   min-width: 14rem;
 }
 
-@media (max-width: 639.98px) {
+@media (max-width: 1023.98px) {
   #mobile-sidebar-toggle {
     display: inline-flex !important;
     visibility: visible !important;

@@ -7,7 +7,7 @@
 }
 
 /* En móvil el drawer debe quedar sobre su propio backdrop (z-30 de Flowbite). */
-@media (max-width: 639.98px) {
+@media (max-width: 1023.98px) {
   #logo-sidebar {
     z-index: 40 !important;
   }

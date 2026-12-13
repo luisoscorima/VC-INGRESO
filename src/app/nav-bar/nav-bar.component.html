@@ -1,38 +1,38 @@
-<header class="fixed left-0 right-0 z-30 flex h-14 border-b border-border bg-card overflow-visible shadow-sm"
+<header class="brand-bar fixed left-0 right-0 z-30 flex h-14 overflow-visible shadow-sm"
   style="top: var(--license-banner-h, 0px)">
   <div class="flex min-w-0 flex-1 items-center justify-between h-full px-4 sm:px-6">
     <div class="flex min-w-0 flex-1 items-center gap-3 sm:flex-initial">
       <button id="mobile-sidebar-toggle" type="button" aria-controls="logo-sidebar" (click)="onMobileSidebarToggle($event)"
-        hlmBtn variant="ghost" size="icon" class="sm:hidden shrink-0">
+        hlmBtn variant="ghost" size="icon" class="brand-bar-btn lg:hidden shrink-0">
         <span class="sr-only">Abrir menú</span>
         <ng-icon name="lucideMenu" size="1.25rem" />
       </button>
       <a routerLink="/" class="flex flex-shrink-0 items-center gap-2 rounded-lg py-1 pr-2 hover:opacity-90">
-        <img src="assets/logo_VC5.png" class="h-8 w-8 shrink-0 object-contain" alt="Logo Villa Club 5" />
+        <span class="flex size-9 shrink-0 items-center justify-center rounded-lg bg-white p-1"><img src="assets/logo_VC5.png" class="size-full object-contain" alt="Logo Villa Club 5" /></span>
         <div class="min-w-0">
-          <span class="block truncate text-base font-semibold text-foreground">VILLA CLUB 5</span>
-          <span class="block text-xs text-muted-foreground">Control de Acceso</span>
+          <span class="block truncate text-base font-semibold leading-tight tracking-wide">VILLA CLUB 5</span>
+          <span class="block text-xs leading-tight opacity-75">Control de Acceso</span>
         </div>
       </a>
     </div>
 
     <div class="flex items-center gap-2 sm:gap-3">
-      <button type="button" aria-label="Comunicados" (click)="onBellClick()" hlmBtn variant="ghost" size="icon" class="relative">
+      <button type="button" aria-label="Comunicados" (click)="onBellClick()" hlmBtn variant="ghost" size="icon" class="brand-bar-btn relative">
         <ng-icon name="lucideBell" size="1.25rem" />
         @if (hasBellAlerts()) {
-          <span class="absolute right-1 top-1 inline-flex h-2.5 w-2.5 rounded-full bg-primary ring-2 ring-card"></span>
+          <span class="absolute right-1 top-1 inline-flex h-2.5 w-2.5 rounded-full bg-[var(--chart-1)] ring-2 ring-[var(--brand-bar)]"></span>
         }
       </button>
 
-      <button type="button" (click)="toggleTheme()" aria-label="Cambiar tema" hlmBtn variant="ghost" size="icon">
+      <button type="button" (click)="toggleTheme()" aria-label="Cambiar tema" hlmBtn variant="ghost" size="icon" class="brand-bar-btn">
         <ng-icon [name]="isDark ? 'lucideSun' : 'lucideMoon'" size="1.25rem" />
       </button>
 
       <div class="relative flex items-center">
-        <button type="button" (click)="userMenuOpen = !userMenuOpen" hlmBtn variant="ghost" class="gap-2 rounded-full px-1.5">
+        <button type="button" (click)="userMenuOpen = !userMenuOpen" hlmBtn variant="ghost" class="brand-bar-btn gap-2 rounded-full px-1.5">
           <span class="sr-only">Menú de usuario</span>
-          <img class="w-8 h-8 rounded-full object-cover ring-2 ring-border" [src]="getUserAvatarUrl(user)" alt="Usuario" />
-          <span class="hidden md:inline text-sm font-medium text-foreground truncate max-w-[120px]">{{ getUserDisplayName(user) }}</span>
+          <img class="w-8 h-8 rounded-full object-cover ring-2 ring-white/40" [src]="getUserAvatarUrl(user)" alt="Usuario" />
+          <span class="hidden md:inline text-sm font-medium truncate max-w-[140px]">{{ getUserDisplayName(user) }}</span>
         </button>
         @if (userMenuOpen) {
           <div class="z-50 absolute right-0 top-full mt-2 w-56 text-base list-none bg-popover text-popover-foreground divide-y divide-border rounded-lg shadow-lg border border-border"

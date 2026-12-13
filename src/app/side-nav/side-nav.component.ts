@@ -230,7 +230,7 @@ export class SideNavComponent extends AppShellBase implements OnInit {
   }
 
   private closeMobileSidebarSafely(): void {
-    if (window.innerWidth >= 640) {
+    if (this.isDesktopSidebar()) {
       return;
     }
 

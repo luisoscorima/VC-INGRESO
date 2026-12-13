@@ -139,7 +139,7 @@ export class TableMetaDirective {}
         <ng-container *ngTemplateOutlet="metaTpl()!" />
       }
 
-      <div hlmTableContainer class="w-full min-w-0 overflow-x-auto rounded-lg border border-border">
+      <div hlmTableContainer class="w-full min-w-0 overflow-x-auto rounded-lg border border-border bg-card">
         <table hlmTable class="w-max min-w-full text-sm">
           <thead hlmTHead>
             @for (headerGroup of headerGroups(); track headerGroup.id) {

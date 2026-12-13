@@ -6,6 +6,9 @@ import { ToastService as ToastrService } from './ui/toast.service';
 import { User } from './user';
 import { UsersService } from './users.service';
 
+/** Ancho desde el que el menú lateral queda fijo (Tailwind `lg`). Debajo es un drawer. */
+export const SIDEBAR_FIXED_MIN_PX = 1024;
+
 /**
  * Lógica compartida de shell (tema, avatar, logout, drawer móvil).
  * NavBar/SideNav NO deben extender AppComponent: eso crea dependencia circular
@@ -53,6 +56,10 @@ export abstract class AppShellBase {
     }
   }
 
+  protected isDesktopSidebar(): boolean {
+    return window.innerWidth >= SIDEBAR_FIXED_MIN_PX;
+  }
+
   protected initThemeFromStorage(): void {
     const saved = localStorage.getItem('theme');
     this.isDark = saved === 'dark';
@@ -60,7 +67,7 @@ export abstract class AppShellBase {
   }
 
   onMobileSidebarToggle(event: Event): void {
-    if (window.innerWidth >= 640) {
+    if (this.isDesktopSidebar()) {
       return;
     }
 
@@ -74,7 +81,7 @@ export abstract class AppShellBase {
   }
 
   protected setMobileSidebarOpen(open: boolean): void {
-    if (window.innerWidth >= 640) {
+    if (this.isDesktopSidebar()) {
       return;
     }
 
