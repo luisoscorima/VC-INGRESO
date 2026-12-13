@@ -15,6 +15,13 @@
 # Por defecto, tras el git pull espera a que Actions publique
 # ghcr.io/...:main-<sha7> (API + frontend) y despliega ese tag (no el :main viejo).
 #
+# Producción actual (RDS):
+#   - Compose: docker-compose.prod-rds.yml (auto si .env tiene DB_RDS_USER)
+#   - Override: VC_COMPOSE_FILE=docker-compose.prod-rds.yml
+#   - Backup/migraciones: mysql/mysqldump al host DB_HOST con
+#     DB_RDS_USER / DB_RDS_PASS y SSL VERIFY_IDENTITY + ~/global-bundle.pem
+#   - Estado: docker compose -f docker-compose.prod-rds.yml ps
+#
 # Requiere (una vez): docker login ghcr.io  si los paquetes GHCR son privados.
 # Para S3: AWS CLI + credenciales (mismo usuario IAM de docs/aws-s3-setup.md).
 # El media ya está en S3; este script solo respalda la BD (no hay volumen uploads).
@@ -22,7 +29,7 @@ set -Eeuo pipefail
 
 PROJECT_DIR="${VC_PROJECT_DIR:-$HOME/vc-ingreso}"
 BACKUP_DIR="${VC_BACKUP_DIR:-$HOME/backups/vc-ingreso}"
-COMPOSE_FILE="docker-compose.prod.yml"
+COMPOSE_FILE="${VC_COMPOSE_FILE:-}"
 IMAGE_TAG="${VC_IMAGE_TAG:-main}"
 KEEP_BACKUPS="${VC_KEEP_BACKUPS:-3}"
 S3_BUCKET="${S3_BUCKET:-crearttech-storage}"
@@ -32,6 +39,7 @@ FRONTEND_IMAGE_REPO="${VC_FRONTEND_IMAGE_REPO:-ghcr.io/luisoscorima/vc-ingreso-f
 WAIT_IMAGES="${VC_WAIT_IMAGES:-1}"
 WAIT_TIMEOUT="${VC_WAIT_TIMEOUT:-600}"
 WAIT_INTERVAL="${VC_WAIT_INTERVAL:-20}"
+SSL_CA_DEFAULT="/home/ubuntu/global-bundle.pem"
 TS="$(date +%F_%H-%M-%S)"
 
 ghcr_image_ready() {
@@ -79,24 +87,80 @@ trap 'echo "Falló en línea $LINENO"' ERR
 mkdir -p "$BACKUP_DIR"
 cd "$PROJECT_DIR"
 
-# Cargar .env del proyecto si existe (AWS_*, S3_*)
+# Cargar .env (AWS/S3 + DB_* como en docker-compose.prod-rds.yml)
 if [[ -f "$PROJECT_DIR/.env" ]]; then
   set -a
   # shellcheck disable=SC1091
-  source <(grep -E '^(AWS_|S3_|STORAGE_)' "$PROJECT_DIR/.env" | sed 's/\r$//' || true)
+  source <(grep -E '^(AWS_|S3_|STORAGE_|DB_|VC_)' "$PROJECT_DIR/.env" | sed 's/\r$//' || true)
   set +a
   S3_BUCKET="${S3_BUCKET:-crearttech-storage}"
   S3_KEY_PREFIX="${S3_KEY_PREFIX:-vc-ingreso}"
 fi
+
+DB_NAME="${DB_NAME:-vc_db}"
+DB_HOST="${DB_HOST:-}"
+DB_PORT="${DB_PORT:-3306}"
+# Credenciales RDS del compose (NO usar DB_USER/DB_PASS legacy del .env)
+DB_RDS_USER="${DB_RDS_USER:-}"
+DB_RDS_PASS="${DB_RDS_PASS:-}"
+DB_SSL_CA="${DB_SSL_CA:-}"
+if [[ -z "$DB_SSL_CA" && -f "$SSL_CA_DEFAULT" ]]; then
+  DB_SSL_CA="$SSL_CA_DEFAULT"
+elif [[ -z "$DB_SSL_CA" && -f "${HOME}/global-bundle.pem" ]]; then
+  DB_SSL_CA="${HOME}/global-bundle.pem"
+fi
+
+# Detectar stack RDS real: mismas vars que exige docker-compose.prod-rds.yml
+use_rds() {
+  [[ -n "$DB_HOST" && -n "$DB_RDS_USER" && -n "$DB_RDS_PASS" ]]
+}
+
+if [[ -z "$COMPOSE_FILE" ]]; then
+  if use_rds && [[ -f "$PROJECT_DIR/docker-compose.prod-rds.yml" ]]; then
+    COMPOSE_FILE="docker-compose.prod-rds.yml"
+  else
+    COMPOSE_FILE="docker-compose.prod.yml"
+  fi
+fi
+echo "==> Compose: ${COMPOSE_FILE}"
 
 DB_BACKUP_SQL="$BACKUP_DIR/backup_vc_db_$TS.sql"
 DB_BACKUP_GZ="$DB_BACKUP_SQL.gz"
 
 if [[ "${VC_SKIP_BACKUP:-0}" != "1" ]]; then
   echo "==> 1. Backup de BD → $BACKUP_DIR"
-  docker exec vc-ingreso-mysql \
-    sh -c 'mysqldump -uroot -p"$MYSQL_ROOT_PASSWORD" vc_db --single-transaction --quick' \
-    > "$DB_BACKUP_SQL"
+  if use_rds; then
+    if ! command -v mysqldump >/dev/null 2>&1; then
+      echo "ERROR: 'mysqldump' no está instalado (necesario para backup RDS)."
+      echo "  sudo apt-get install -y mysql-client"
+      exit 1
+    fi
+    if [[ -z "$DB_SSL_CA" || ! -f "$DB_SSL_CA" ]]; then
+      echo "ERROR: falta CA RDS (${SSL_CA_DEFAULT})."
+      exit 1
+    fi
+    echo "    Origen: RDS ${DB_HOST}:${DB_PORT}/${DB_NAME} (SSL VERIFY_IDENTITY)"
+    mysqldump \
+      -h "$DB_HOST" \
+      -P "$DB_PORT" \
+      -u "$DB_RDS_USER" \
+      -p"$DB_RDS_PASS" \
+      --ssl-mode=VERIFY_IDENTITY \
+      --ssl-ca="$DB_SSL_CA" \
+      --single-transaction --quick \
+      "$DB_NAME" \
+      > "$DB_BACKUP_SQL"
+  elif docker ps --format '{{.Names}}' 2>/dev/null | grep -qx vc-ingreso-mysql; then
+    echo "    Origen: contenedor vc-ingreso-mysql"
+    docker exec vc-ingreso-mysql \
+      sh -c 'mysqldump -uroot -p"$MYSQL_ROOT_PASSWORD" vc_db --single-transaction --quick' \
+      > "$DB_BACKUP_SQL"
+  else
+    echo "ERROR: no se pudo hacer backup."
+    echo "  RDS: DB_HOST + DB_RDS_USER + DB_RDS_PASS en .env"
+    echo "  o contenedor vc-ingreso-mysql en ejecución."
+    exit 1
+  fi
   gzip -kf "$DB_BACKUP_SQL"
 
   if [[ "${VC_SKIP_S3_BACKUP:-0}" != "1" ]]; then
