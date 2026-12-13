@@ -1,4 +1,5 @@
 node_modules
+realtime-ws/node_modules
 .angular/cache
 .nx/
 .claude/

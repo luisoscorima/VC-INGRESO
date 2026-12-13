@@ -21,7 +21,7 @@
     </div>
   } @else {
     <div class="flex flex-col gap-6">
-      @for (topic of topics; track topic.title; let ti = $index) {
+      @for (topic of topics; track $index; let ti = $index) {
         <section class="flex flex-col gap-3">
           <div class="flex items-start gap-3">
             <span class="icon-chip tone-violet"><ng-icon name="lucideVideo" size="1.25rem" /></span>
@@ -41,18 +41,25 @@
             <p class="text-sm italic text-muted-foreground">Sin videos en este tema.</p>
           } @else {
             <div class="grid grid-cols-1 gap-4 md:grid-cols-2">
-              @for (v of topic.videos; track v.youtubeId; let vi = $index) {
+              @for (v of topic.videos; track $index; let vi = $index) {
                 <article class="overflow-hidden rounded-xl border border-border bg-card shadow-xs">
-                  <div class="relative aspect-video w-full bg-black">
-                    <iframe
-                      [title]="v.title"
-                      [src]="embedUrl(v.youtubeId)"
-                      class="absolute inset-0 h-full w-full border-0"
-                      loading="lazy"
-                      allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
-                      allowfullscreen>
-                    </iframe>
-                  </div>
+                  @defer (on interaction) {
+                    <div class="relative aspect-video w-full bg-black">
+                      <iframe
+                        [title]="v.title"
+                        [src]="embedUrl(v.youtubeId)"
+                        class="absolute inset-0 h-full w-full border-0"
+                        loading="lazy"
+                        allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
+                        allowfullscreen>
+                      </iframe>
+                    </div>
+                  } @placeholder {
+                    <button type="button" class="flex min-h-24 w-full items-center justify-center gap-2 bg-muted text-sm font-semibold text-foreground hover:bg-accent" [attr.aria-label]="'Cargar video: ' + v.title">
+                      <ng-icon name="lucideVideo" size="1.25rem" />
+                      Cargar video
+                    </button>
+                  }
                   <div class="flex items-center gap-2 p-3">
                     <p class="min-w-0 flex-1 text-sm font-medium text-foreground">{{ v.title }}</p>
                     @if (auth.isAdministratorRole()) {

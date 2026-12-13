@@ -9,10 +9,10 @@
   --vl-surface-2: oklch(0.19 0.02 260);
   --vl-surface-3: oklch(0.24 0.02 260);
   --vl-text-1: oklch(1 0 0);
-  --vl-text-2: oklch(0.71 0.01 260);
-  --vl-brand-1: oklch(0.75 0.18 75);
+  --vl-text-2: #e2e8f0;
+  --vl-brand-1: #ffb45e;
   --vl-brand-2: oklch(0.85 0.15 85);
-  --vl-nav-h: 8rem;
+  --vl-nav-h: 4.5rem;
   --vl-radius: 12px;
   --vl-gap: 2rem;
   --vl-container: min(1200px, 100% - 2rem);
@@ -65,9 +65,9 @@
 }
 
 .vl-Logo {
-  font-family: 'Bebas Neue', sans-serif;
+  font-family: var(--font-sans);
   font-size: 2.25rem;
-  font-weight: 400;
+  font-weight: 700;
   color: var(--vl-brand-1);
   letter-spacing: 0.02em;
   text-decoration: none;
@@ -81,7 +81,9 @@
 
 .vl-logo-img {
   display: block;
-  height: 10rem;
+  height: 3.5rem;
+  background: white;
+  border-radius: .75rem;
   width: auto;
   max-width: min(560px, 92vw);
   object-fit: contain;
@@ -200,6 +202,7 @@
 
 .vl-hero {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   align-items: stretch;
   min-height: calc(100dvh - var(--vl-nav-h));
   position: relative;
@@ -222,7 +225,7 @@
   height: 100%;
   object-fit: cover;
   object-position: center;
-  opacity: 0.42;
+  opacity: 0.32;
   filter: grayscale(0.15);
 }
 
@@ -231,6 +234,8 @@
 }
 
 .vl-hero-content {
+  min-width: 0;
+  width: 100%;
   grid-area: 1 / 1;
   z-index: 1;
   display: flex;
@@ -261,7 +266,7 @@
 }
 
 .vl-hero-kicker {
-  font-family: 'Oswald', sans-serif;
+  font-family: var(--font-sans);
   font-size: 0.85rem;
   font-weight: 500;
   letter-spacing: 0.35em;
@@ -272,7 +277,7 @@
 
 /* Escala compartida: el 5 se dimensiona ~como la altura de las dos líneas del título */
 .vl-hero-heading-wrap {
-  --vl-hero-title-fs: clamp(3rem, 11vw, 6.25rem);
+  --vl-hero-title-fs: clamp(2rem, 5.5vw, 4.5rem);
   font-size: var(--vl-hero-title-fs);
   display: inline-flex;
   flex-direction: row;
@@ -283,8 +288,8 @@
 }
 
 .vl-hero-mega {
-  font-family: 'Bebas Neue', sans-serif;
-  font-weight: 400;
+  font-family: var(--font-sans);
+  font-weight: 700;
   /* Dos líneas del título ≈ 2 × 0.95 en altura de caja; una línea del 5: fs × line-height ≈ eso */
   font-size: 2.12em;
   line-height: 0.88;
@@ -296,8 +301,8 @@
 }
 
 .vl-hero-title {
-  font-family: 'Bebas Neue', sans-serif;
-  font-weight: 400;
+  font-family: var(--font-sans);
+  font-weight: 700;
   font-size: 1em;
   line-height: 0.95;
   text-transform: uppercase;
@@ -329,6 +334,11 @@
 }
 
 @media (max-width: 767px) {
+  .vl-hero-heading-wrap { --vl-hero-title-fs: clamp(1.25rem, 7.9vw, 3.75rem); }
+  .vl-hero-title { font-family: var(--font-sans); font-weight: 700; line-height: 1.1; letter-spacing: -.025em; }
+  .vl-hero-mega { font-family: var(--font-sans); font-weight: 700; }
+  .vl-hero-content { padding-inline: 1rem; gap: 1rem; }
+  .vl-subhead { color: white; }
   .vl-button-group {
     flex-direction: column;
     width: 100%;
@@ -347,10 +357,8 @@
   gap: 0.5rem;
   min-width: 13ch;
   padding: 0.85rem 1.75rem;
-  font-size: 0.95rem;
-  font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: 0.06em;
+  font-size: 1rem;
+  font-weight: 600;
   text-decoration: none;
   border-radius: var(--vl-radius);
   border: 1px solid transparent;
@@ -431,9 +439,9 @@
 }
 
 .vl-section-heading {
-  font-family: 'Bebas Neue', sans-serif;
+  font-family: var(--font-sans);
   font-size: 1.75rem;
-  font-weight: 400;
+  font-weight: 700;
   letter-spacing: 0.04em;
   color: var(--vl-brand-1);
   margin: 0 0 1.25rem;
@@ -512,7 +520,7 @@
 
 .vl-showcase-label {
   color: var(--vl-text-1);
-  font-family: 'Bebas Neue', sans-serif;
+  font-family: var(--font-sans);
   font-size: clamp(1.75rem, 5vw, 2.75rem);
   letter-spacing: 0.08em;
   text-transform: uppercase;
@@ -563,9 +571,9 @@
 }
 
 .vl-Card-title {
-  font-family: 'Bebas Neue', sans-serif;
+  font-family: var(--font-sans);
   font-size: 1.5rem;
-  font-weight: 400;
+  font-weight: 700;
   letter-spacing: 0.04em;
   color: var(--vl-brand-1);
   margin: 0 0 0.5rem;
@@ -688,7 +696,7 @@
 }
 
 .vl-impact-word {
-  font-family: 'Bebas Neue', sans-serif;
+  font-family: var(--font-sans);
   font-size: clamp(3rem, 12vw, 5.5rem);
   line-height: 1;
   color: var(--vl-brand-1);

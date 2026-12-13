@@ -104,6 +104,7 @@ import { HlmCheckboxImports } from '@spartan-ng/helm/checkbox';
 import { HlmSheetImports } from '@spartan-ng/helm/sheet';
 import { HlmDialogImports } from '@spartan-ng/helm/dialog';
 import { HlmSelectImports } from '@spartan-ng/helm/select';
+import { HlmSkeletonImports } from '@spartan-ng/helm/skeleton';
 
 const ICONS = {
   lucideAlertTriangle,
@@ -213,6 +214,7 @@ const ICONS = {
     ...HlmSheetImports,
     ...HlmDialogImports,
     ...HlmSelectImports,
+    ...HlmSkeletonImports,
   ],
   exports: [
     NgIcon,
@@ -235,6 +237,7 @@ const ICONS = {
     ...HlmSheetImports,
     ...HlmDialogImports,
     ...HlmSelectImports,
+    ...HlmSkeletonImports,
   ],
   providers: [provideIcons(ICONS)],
 })

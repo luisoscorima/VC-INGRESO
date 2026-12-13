@@ -32,12 +32,33 @@ services:
       CORS_ALLOW_ORIGIN: ${CORS_ALLOW_ORIGIN}
       PHP_OPCACHE_ENABLE: "1"
       PHP_OPCACHE_VALIDATE_TIMESTAMPS: "0"
+      REALTIME_WS_PUBLISH_URL: http://realtime-ws:3001/publish
+      REALTIME_PUBLISH_SECRET: ${REALTIME_PUBLISH_SECRET:?Define REALTIME_PUBLISH_SECRET en .env}
 
     volumes:
       - /home/ubuntu/global-bundle.pem:/run/secrets/aws-rds-global-bundle.pem:ro
 
     restart: unless-stopped
 
+    networks:
+      - default
+      - nginx-proxy-manager_default
+
+  realtime-ws:
+    build:
+      context: ./realtime-ws
+      dockerfile: Dockerfile
+    image: ${VC_REALTIME_IMAGE:-ghcr.io/luisoscorima/vc-ingreso-realtime-ws:${VC_IMAGE_TAG:-main}}
+    pull_policy: always
+    container_name: vc-ingreso-realtime-ws
+    environment:
+      TZ: America/Lima
+      PORT: "3001"
+      API_BASE_URL: http://api
+      REALTIME_PUBLISH_SECRET: ${REALTIME_PUBLISH_SECRET:?Define REALTIME_PUBLISH_SECRET en .env}
+    restart: unless-stopped
+    depends_on:
+      - api
     networks:
       - default
       - nginx-proxy-manager_default

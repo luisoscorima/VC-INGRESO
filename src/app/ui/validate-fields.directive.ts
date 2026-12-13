@@ -14,8 +14,14 @@ function messageFor(f: Field): string {
   return f.validationMessage || 'Valor no válido.';
 }
 
+/** Ancla del mensaje: el envoltorio inmediato `.relative` (icono/botón dentro del campo) o el propio campo. */
+function anchor(f: Field): Element {
+  const p = f.parentElement;
+  return p?.classList.contains('relative') ? p : f;
+}
+
 function errorNode(f: Field): HTMLElement | null {
-  const next = (f.closest('.relative') ?? f).nextElementSibling;
+  const next = anchor(f).nextElementSibling;
   return next instanceof HTMLElement && next.classList.contains('field-error') ? next : null;
 }
 
@@ -31,7 +37,7 @@ function setError(f: Field, msg: string | null): void {
     node = document.createElement('p');
     node.className = 'field-error';
     node.setAttribute('role', 'alert');
-    (f.closest('.relative') ?? f).insertAdjacentElement('afterend', node);
+    anchor(f).insertAdjacentElement('afterend', node);
   }
   node.textContent = msg;
 }
@@ -59,6 +65,13 @@ export class ValidateFieldsDirective {
   onClick(): void {
     const root = this.el.nativeElement.closest(CONTAINER);
     if (!root) return;
+    // Tras el handler del componente: si guardó y cerró el formulario, no marcar nada.
+    setTimeout(() => {
+      if (root.isConnected) this.reveal(root);
+    });
+  }
+
+  private reveal(root: Element): void {
     const fields = Array.from(root.querySelectorAll('input, select, textarea')) as Field[];
     let first: Field | null = null;
     for (const f of fields) {

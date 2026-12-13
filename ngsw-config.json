@@ -28,19 +28,5 @@
         ]
       }
     }
-  ],
-  "dataGroups": [
-    {
-      "name": "api-freshness",
-      "urls": [
-        "https://api.villa-club5.com/**"
-      ],
-      "cacheConfig": {
-        "strategy": "freshness",
-        "maxSize": 80,
-        "maxAge": "1h",
-        "timeout": "5s"
-      }
-    }
   ]
 }

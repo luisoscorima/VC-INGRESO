@@ -1,31 +1,30 @@
 <section class="login-section">
-  <div class="login-bg" style="background-image: url('../../assets/BG-INGRESO-VC5.png')"></div>
+  <div class="login-bg" style="background-image: url('../../assets/BG-INGRESO-VC5.webp')"></div>
 
   <div class="login-card relative w-full max-w-md">
-    <div hlmCard class="overflow-hidden shadow-2xl border-0">
-      <div class="px-6 pt-6 pb-1 sm:pt-8 sm:pb-2 text-center">
+    <div hlmCard class="min-h-0 gap-0 overflow-y-auto scroll-py-4 py-0 shadow-xl border-0">
+      <div class="px-5 pt-6 sm:pt-8">
         <div class="flex items-center justify-center gap-3 mb-0">
-          <img class="w-20 h-20 sm:w-12 sm:h-12 object-contain rounded-lg flex-shrink-0"
-            [src]="systemClient?.client_logo || 'assets/logo_VC5.png'" alt="Logo">
-          <h1 class="text-xl sm:text-2xl font-bold text-foreground">CONTROL DE ACCESOS</h1>
+          <img class="size-14 bg-white p-1 object-contain rounded-lg flex-shrink-0"
+            [src]="systemClient?.client_logo || 'assets/logo_VC5.webp'" alt="Villa Club 5">
+          <h1 class="text-2xl font-semibold tracking-tight leading-tight text-foreground">Villa Club 5</h1>
         </div>
       </div>
 
-      <div hlmCardContent class="px-6 pt-2 pb-6 sm:px-8 sm:pt-3 sm:pb-8 relative">
-        <p class="text-muted-foreground text-sm sm:text-base mb-6">Ingresa tus credenciales para acceder al sistema.</p>
+      <div hlmCardContent class="px-5 pb-5 sm:px-8 sm:pb-7">
+        <p class="text-muted-foreground text-center text-base mb-5">Ingresa con tu cuenta de vecino o personal.</p>
 
-        <form class="space-y-5" (ngSubmit)="login()" #loginForm="ngForm">
+        <form class="space-y-4" (ngSubmit)="login()" #loginForm="ngForm">
           <div>
             <label hlmLabel for="username_system">Usuario</label>
             <div class="relative mt-2">
               <ng-icon name="lucideUser" class="login-input-icon absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" size="1.15rem" />
               <input type="text"
-                name="username_system"
+                name="username_system" autocomplete="username" autocapitalize="none" spellcheck="false"
                 id="username_system"
                 [(ngModel)]="username_system"
                 required
                 placeholder="Ingresa tu usuario"
-                (keyup.enter)="log.click()"
                 hlmInput
                 class="pl-10" />
             </div>
@@ -36,51 +35,40 @@
             <div class="relative mt-2">
               <ng-icon name="lucideLock" class="login-input-icon absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" size="1.15rem" />
               <input [type]="hide ? 'password' : 'text'"
-                name="password_system"
+                name="password_system" autocomplete="current-password"
                 id="password_system"
                 [(ngModel)]="password_system"
                 required
                 placeholder="Ingresa tu contraseña"
-                (keyup.enter)="log.click()"
                 hlmInput
                 class="pl-10 pr-12" />
               <button type="button"
                 (click)="hide = !hide"
                 hlmBtn variant="ghost" size="icon"
-                class="absolute right-1 top-1/2 -translate-y-1/2"
+                class="size-11 absolute right-1 top-1/2 -translate-y-1/2"
                 [attr.aria-label]="hide ? 'Mostrar contraseña' : 'Ocultar contraseña'">
-                <ng-icon [name]="hide ? 'lucideEyeOff' : 'lucideEye'" size="1.1rem" />
+                <ng-icon [name]="hide ? 'lucideEye' : 'lucideEyeOff'" size="1.1rem" />
               </button>
             </div>
           </div>
 
-          <div class="flex items-center justify-between flex-wrap gap-2">
-            <label class="flex items-center cursor-pointer select-none gap-2 text-sm text-muted-foreground">
-              <input type="checkbox" class="h-4 w-4 accent-primary rounded" />
+          <div class="flex items-center justify-between flex-wrap gap-x-2">
+            <label class="flex min-h-11 items-center cursor-pointer select-none gap-2 text-sm text-muted-foreground">
+              <input type="checkbox" name="rememberUser" [(ngModel)]="rememberUser" class="h-4 w-4 accent-primary rounded" />
               Recordar usuario
             </label>
-            <a routerLink="/registro" class="text-sm text-primary hover:underline">¿Nuevo propietario? Regístrese aquí</a>
+            <a routerLink="/registro" class="inline-flex min-h-11 items-center text-sm font-semibold text-primary hover:underline">Registrar vivienda</a>
           </div>
 
-          <button type="submit" [disabled]="isloading" #log hlmBtn class="login-btn w-full font-bold text-base py-3.5">
+          <button type="submit" [disabled]="isloading" hlmBtn class="h-12 w-full text-base font-semibold">
             <ng-icon name="lucideLogIn" size="1.15rem" />
-            <span>{{ isloading ? 'Cargando...' : 'Iniciar Sesión' }}</span>
+            <span>{{ isloading ? 'Ingresando…' : 'Iniciar sesión' }}</span>
           </button>
         </form>
 
-        <div class="mt-8 pt-6 border-t border-border text-center">
-          <p class="text-sm text-muted-foreground">Versión 1.0</p>
-          <p class="text-xs text-muted-foreground/80 mt-1">© Crearttech Solutions S.A.C.</p>
-        </div>
-
-        <div class="landing-info-wrap">
-          <button type="button" class="landing-info-circle" aria-label="por qué existe este sistema?" aria-describedby="landing-info-tooltip">
-            <ng-icon name="lucideCircleHelp" size="1.25rem" />
-          </button>
-          <div id="landing-info-tooltip" class="landing-info-bubble" role="tooltip">
-            <a routerLink="/landing" class="landing-info-bubble-link">Por qué existe este sistema?</a>
-          </div>
-        </div>
+        <a routerLink="/landing" class="mt-4 flex min-h-11 items-center justify-center gap-2 border-t border-border pt-2 text-sm text-muted-foreground hover:text-primary">
+          <ng-icon name="lucideCircleHelp" size="1.15rem" /> Conoce el portal
+        </a>
       </div>
     </div>
   </div>

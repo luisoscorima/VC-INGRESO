@@ -1,15 +1,15 @@
 <app-page-shell title="Mi casa" subtitle="Residentes, inquilinos, mascotas y visitas de tu vivienda">
   <div hlmTabs class="min-w-0" [tab]="currentMyHouseTab" (tabActivated)="selectMyHouseTab($event)">
     <div class="mb-4 overflow-x-auto">
-      <div hlmTabsList variant="line" class="vc-tabs !h-auto justify-start">
+      <div hlmTabsList variant="line" class="vc-tabs !h-auto justify-start max-sm:!grid max-sm:!w-full max-sm:grid-cols-2">
         @if (!isTenantRestrictedInMyHouse) {
-          <button hlmTabsTrigger="family" type="button" class="vc-tab !h-10 !flex-none">Residentes</button>
+          <button hlmTabsTrigger="family" type="button" class="vc-tab !h-11 !flex-none max-sm:!px-1">Residentes</button>
         }
-        <button hlmTabsTrigger="tenants" type="button" class="vc-tab !h-10 !flex-none">Inquilinos</button>
-        <button hlmTabsTrigger="pets" type="button" class="vc-tab !h-10 !flex-none">Mascotas</button>
-        <button hlmTabsTrigger="vehicles" type="button" class="vc-tab !h-10 !flex-none">Vehiculos</button>
-        <button hlmTabsTrigger="visits" type="button" class="vc-tab !h-10 !flex-none">Visitas</button>
-        <button hlmTabsTrigger="external" type="button" class="vc-tab !h-10 !flex-none">Visitas externas</button>
+        <button hlmTabsTrigger="tenants" type="button" class="vc-tab !h-11 !flex-none max-sm:!px-1">Inquilinos</button>
+        <button hlmTabsTrigger="pets" type="button" class="vc-tab !h-11 !flex-none max-sm:!px-1">Mascotas</button>
+        <button hlmTabsTrigger="vehicles" type="button" class="vc-tab !h-11 !flex-none max-sm:!px-1">Vehículos</button>
+        <button hlmTabsTrigger="visits" type="button" class="vc-tab !h-11 !flex-none max-sm:!px-1">Visitas</button>
+        <button hlmTabsTrigger="external" type="button" class="vc-tab !h-11 !flex-none max-sm:!px-1">Visitas externas</button>
       </div>
     </div>
 
@@ -239,7 +239,7 @@
       </label>
     </div>
     <button sheetFooter hlmBtn variant="outline" type="button" class="h-11" (click)="closeMyHouseModals()">Cancelar</button>
-    <button sheetFooter vcValidate hlmBtn type="button" class="h-11" (click)="saveNewUser()">Guardar</button>
+    <button sheetFooter vcValidate hlmBtn type="button" class="h-11" [disabled]="myHouseSaving()" (click)="saveNewUser()">Guardar</button>
   </app-form-sheet>
 }
 
@@ -342,7 +342,7 @@
       </label>
     </div>
     <button sheetFooter hlmBtn variant="outline" type="button" class="h-11" (click)="closeMyHouseModals()">Cancelar</button>
-    <button sheetFooter vcValidate hlmBtn type="button" class="h-11" (click)="saveEditUser()">Guardar</button>
+    <button sheetFooter vcValidate hlmBtn type="button" class="h-11" [disabled]="myHouseSaving()" (click)="saveEditUser()">Guardar</button>
   </app-form-sheet>
 }
 
@@ -435,7 +435,7 @@
       </div>
     </div>
     <button sheetFooter hlmBtn variant="outline" type="button" class="h-11" (click)="closeMyHouseModals()">Cancelar</button>
-    <button sheetFooter vcValidate hlmBtn type="button" class="h-11" (click)="saveNewVisit()">Guardar</button>
+    <button sheetFooter vcValidate hlmBtn type="button" class="h-11" [disabled]="myHouseSaving()" (click)="saveNewVisit()">Guardar</button>
   </app-form-sheet>
 }
 
@@ -516,7 +516,7 @@
       </div>
     </div>
     <button sheetFooter hlmBtn variant="outline" type="button" class="h-11" (click)="closeMyHouseModals()">Cancelar</button>
-    <button sheetFooter vcValidate hlmBtn type="button" class="h-11" (click)="saveEditVisit()">Guardar</button>
+    <button sheetFooter vcValidate hlmBtn type="button" class="h-11" [disabled]="myHouseSaving()" (click)="saveEditVisit()">Guardar</button>
   </app-form-sheet>
 }
 
@@ -597,7 +597,7 @@
       </div>
     </div>
     <button sheetFooter hlmBtn variant="outline" class="h-11" (click)="clean(); closeMyHouseModals()" type="button">Cancelar</button>
-    <button sheetFooter vcValidate hlmBtn class="h-11" (click)="saveNewVehicle()" type="button">Guardar</button>
+    <button sheetFooter vcValidate hlmBtn class="h-11" [disabled]="myHouseSaving()" (click)="saveNewVehicle()" type="button">Guardar</button>
   </app-form-sheet>
 }
 
@@ -670,7 +670,7 @@
       </div>
     </div>
     <button sheetFooter hlmBtn variant="outline" class="h-11" (click)="clean(); closeMyHouseModals()" type="button">Cancelar</button>
-    <button sheetFooter vcValidate hlmBtn class="h-11" (click)="saveEditVehicle()" type="button">Guardar</button>
+    <button sheetFooter vcValidate hlmBtn class="h-11" [disabled]="myHouseSaving()" (click)="saveEditVehicle()" type="button">Guardar</button>
   </app-form-sheet>
 }
 
@@ -792,7 +792,7 @@
       </div>
     </div>
     <button sheetFooter hlmBtn variant="outline" class="h-11" (click)="clean(); closeMyHouseModals()" type="button">Cancelar</button>
-    <button sheetFooter vcValidate hlmBtn class="h-11" (click)="saveNewExternalVehicle()" type="button">Guardar</button>
+    <button sheetFooter vcValidate hlmBtn class="h-11" [disabled]="myHouseSaving()" (click)="saveNewExternalVehicle()" type="button">Guardar</button>
   </app-form-sheet>
 }
 
@@ -903,7 +903,7 @@
       </div>
     </div>
     <button sheetFooter hlmBtn variant="outline" class="h-11" (click)="clean(); closeMyHouseModals()" type="button">Cancelar</button>
-    <button sheetFooter vcValidate hlmBtn class="h-11" (click)="saveEditExternalVehicle()" type="button">Guardar</button>
+    <button sheetFooter vcValidate hlmBtn class="h-11" [disabled]="myHouseSaving()" (click)="saveEditExternalVehicle()" type="button">Guardar</button>
   </app-form-sheet>
 }
 
@@ -962,7 +962,7 @@
       </div>
     </div>
     <button sheetFooter hlmBtn variant="outline" type="button" class="h-11" (click)="clean(); closeMyHouseModals()">Cancelar</button>
-    <button sheetFooter vcValidate hlmBtn type="button" class="h-11" (click)="saveNewPet()">Guardar</button>
+    <button sheetFooter vcValidate hlmBtn type="button" class="h-11" [disabled]="myHouseSaving()" (click)="saveNewPet()">Guardar</button>
   </app-form-sheet>
 }
 
@@ -1051,7 +1051,7 @@
       </div>
     </div>
     <button sheetFooter hlmBtn variant="outline" type="button" class="h-11" (click)="clean(); closeMyHouseModals()">Cancelar</button>
-    <button sheetFooter vcValidate hlmBtn type="button" class="h-11" (click)="saveEditPet()">Guardar</button>
+    <button sheetFooter vcValidate hlmBtn type="button" class="h-11" [disabled]="myHouseSaving()" (click)="saveEditPet()">Guardar</button>
   </app-form-sheet>
 }
 

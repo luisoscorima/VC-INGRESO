@@ -716,9 +716,9 @@ color-scheme: light;
 --chart-5: oklch(0.596 0.145 163.225);
 --chart-6: oklch(0.586 0.253 17.585);
 /* Barra superior: azul suave */
---brand-bar: oklch(0.932 0.032 255.585);
---brand-bar-foreground: oklch(0.379 0.146 265.522);
---brand-bar-border: oklch(0.882 0.059 254.128);
+--brand-bar: var(--card);
+--brand-bar-foreground: var(--foreground);
+--brand-bar-border: var(--border);
 --radius: 0.625rem;
 --background: oklch(1 0 0);
 /* Lienzo del área de contenido (detrás de las tarjetas). */
@@ -729,21 +729,21 @@ color-scheme: light;
 --popover: oklch(1 0 0);
 --popover-foreground: oklch(0.147 0.004 49.25);
 /* Villa Club: primary ámbar (#d97706) */
---primary: oklch(0.682 0.148 55.07);
+--primary: #aa480c;
 --primary-foreground: oklch(0.985 0 0);
 --secondary: oklch(0.97 0.001 106.424);
 --secondary-foreground: oklch(0.216 0.006 56.043);
 --muted: oklch(0.97 0.001 106.424);
---muted-foreground: oklch(0.553 0.013 58.071);
+--muted-foreground: #625e59;
 --accent: oklch(0.97 0.001 106.424);
 --accent-foreground: oklch(0.216 0.006 56.043);
 --destructive: oklch(0.577 0.245 27.325);
 --border: oklch(0.923 0.003 48.717);
 --input: oklch(0.923 0.003 48.717);
---ring: oklch(0.75 0.12 55);
+--ring: var(--primary);
 --sidebar: oklch(1 0 0);
 --sidebar-foreground: oklch(0.147 0.004 49.25);
---sidebar-primary: oklch(0.682 0.148 55.07);
+--sidebar-primary: #aa480c;
 --sidebar-primary-foreground: oklch(0.985 0 0);
 --sidebar-accent: oklch(0.97 0.001 106.424);
 --sidebar-accent-foreground: oklch(0.216 0.006 56.043);
@@ -762,9 +762,9 @@ color-scheme: dark;
 --chart-5: oklch(0.765 0.177 163.223);
 --chart-6: oklch(0.712 0.194 13.428);
 /* Barra superior: azul fuerte */
---brand-bar: oklch(0.29 0.08 266);
---brand-bar-foreground: oklch(0.95 0.015 260);
---brand-bar-border: oklch(0.36 0.09 266);
+--brand-bar: var(--card);
+--brand-bar-foreground: var(--foreground);
+--brand-bar-border: var(--border);
 --background: oklch(0.21 0.034 264.665);
 --foreground: oklch(0.985 0 0);
 --card: oklch(0.278 0.033 256.848);
@@ -776,13 +776,13 @@ color-scheme: dark;
 --secondary: oklch(0.373 0.034 259.733);
 --secondary-foreground: oklch(0.985 0 0);
 --muted: oklch(0.373 0.034 259.733);
---muted-foreground: oklch(0.707 0.022 261.325);
+--muted-foreground: #b9c3d3;
 --accent: oklch(0.373 0.034 259.733);
 --accent-foreground: oklch(0.985 0 0);
 --destructive: oklch(0.704 0.191 22.216);
 --border: oklch(1 0 0 / 10%);
 --input: oklch(1 0 0 / 15%);
---ring: oklch(0.75 0.12 55);
+--ring: var(--primary);
 --sidebar: oklch(0.278 0.033 256.848);
 --sidebar-foreground: oklch(0.985 0 0);
 --sidebar-primary: oklch(0.78 0.14 65);
@@ -823,4 +823,48 @@ html.vc-modal-open body {
 }
 .vc-modal-backdrop {
   overscroll-behavior: contain;
+}
+
+@media (max-width: 639.98px) {
+  :is(input[hlmInput], textarea[hlmTextarea], select:not([multiple])) {
+    font-size: 1rem;
+    min-height: 44px;
+  }
+
+  :is(button, a)[hlmBtn] {
+    min-height: 44px;
+    min-width: 44px;
+  }
+
+  app-page-shell [pageActions] {
+    max-width: 100%;
+    flex-wrap: wrap;
+  }
+}
+
+/* Mantener visibles los campos enfocados entre las barras fijas. */
+html { scroll-padding-block-start: calc(4rem + var(--license-banner-h, 0px)); }
+@media (max-width: 1023.98px) {
+  html:has(.neighbor-view) { scroll-padding-block-end: calc(5rem + env(safe-area-inset-bottom)); }
+}
+@media (max-width: 639.98px) {
+  app-page-shell :is(h2, h3, h4).font-semibold { font-size: 1.125rem; line-height: 1.35; }
+  .vc-tab { min-height: 44px; }
+  :is(button, a)[hlmBtn] { -webkit-tap-highlight-color: transparent; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  :is(button, a)[hlmBtn], .neighbor-nav :is(a, button), .choice-btn {
+    transition: background-color 150ms, color 150ms, scale 100ms;
+  }
+  :is(button:enabled, a)[hlmBtn]:active, .neighbor-nav :is(a, button):active, .choice-btn:enabled:active {
+    scale: .97;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: .01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: .01ms !important;
+    scroll-behavior: auto !important;
+  }
 }

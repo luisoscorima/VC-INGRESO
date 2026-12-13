@@ -34,9 +34,7 @@
             "styles": [
               "src/styles.css"
             ],
-            "scripts": [
-              "node_modules/html2canvas/dist/html2canvas.min.js"
-            ],
+            "scripts": [],
             "extractLicenses": false,
             "sourceMap": true,
             "optimization": false,
@@ -59,7 +57,7 @@
                   "with": "src/environments/environment.prod.ts"
                 }
               ],
-              "optimization": true,
+              "optimization": { "scripts": true, "styles": true, "fonts": false },
               "outputHashing": "all",
               "sourceMap": false,
               "namedChunks": false,
@@ -85,7 +83,7 @@
                   "with": "src/environments/environment.stage.ts"
                 }
               ],
-              "optimization": true,
+              "optimization": { "scripts": true, "styles": true, "fonts": false },
               "outputHashing": "all",
               "sourceMap": false,
               "namedChunks": false,

@@ -28,16 +28,22 @@
   </div>
 }
 
-<app-page-shell title="Dashboard" [subtitle]="dashboardSubtitle" [fullHeight]="true" [bare]="true">
+<app-page-shell [title]="isStaffView ? 'Panel de control' : 'Mi resumen'" [subtitle]="dashboardSubtitle" [fullHeight]="true" [bare]="true">
 
-  @if (showRegistrationStats) {
+  @if (logsFailed()) {
+    <div role="alert" class="mb-3 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-border bg-card px-4 py-2 text-sm">
+      No se pudieron actualizar los accesos.
+      <button type="button" hlmBtn variant="outline" (click)="reloadTodayMetrics()">Reintentar</button>
+    </div>
+  }
+  @if (showRegistrationStats && isStaffView) {
     <ng-container [ngTemplateOutlet]="regStats" />
   }
 
   @if (isNeighborView && !isStaffView) {
-    <div class="mb-6 grid grid-cols-1 gap-3 sm:flex sm:flex-wrap">
+    <div class="mb-4 grid grid-cols-2 gap-2 sm:flex sm:flex-wrap">
       @if (auth.canGenerateHouseAccessQr()) {
-        <a routerLink="/codigo-qr" hlmBtn class="h-11 w-full justify-center sm:w-auto">
+        <a routerLink="/codigo-qr" hlmBtn class="max-lg:hidden h-11 w-full justify-center sm:w-auto">
           <ng-icon name="lucideQrCode" size="1.1rem" />
           Mi QR
         </a>
@@ -46,51 +52,33 @@
         <ng-icon name="lucideHistory" size="1.1rem" />
         Ver historial
       </a>
-      <a routerLink="/reservations" hlmBtn variant="outline" class="h-11 w-full justify-center sm:w-auto">
+      <a routerLink="/reservations" hlmBtn variant="outline" class="max-lg:hidden h-11 w-full justify-center sm:w-auto">
         <ng-icon name="lucideCalendar" size="1.1rem" />
-        Hacer reserva
+        Reservar
       </a>
       <button type="button" hlmBtn variant="outline" class="h-11 w-full justify-center sm:w-auto" (click)="triggerNeighborPhotoInput()" [disabled]="isProfilePhotoBusy()">
         <ng-icon name="lucideCamera" size="1.1rem" />
-        {{ isProfilePhotoBusy() ? 'Actualizando…' : 'Cambiar foto de perfil' }}
+        {{ isProfilePhotoBusy() ? 'Actualizando…' : 'Cambiar foto' }}
       </button>
     </div>
 
-    <div class="mb-6 grid grid-cols-1 gap-3 sm:grid-cols-2 sm:gap-4 lg:grid-cols-4">
-      @if (auth.canGenerateHouseAccessQr()) {
-        <a routerLink="/codigo-qr" hlmCard class="flex min-h-11 flex-col justify-between gap-0 border-primary/30 p-4 sm:p-5">
-          <div class="flex items-center gap-3">
-            <span class="icon-chip tone-amber"><ng-icon name="lucideQrCode" size="1.25rem" /></span>
-            <div class="min-w-0">
-              <h3 class="font-semibold text-foreground">Mi código QR</h3>
-              <p class="text-xs text-muted-foreground">Mostrar para ingreso</p>
-            </div>
-          </div>
-          <span class="mt-3 inline-flex h-11 items-center text-sm font-medium text-primary">Abrir</span>
-        </a>
-      }
-      <div hlmCard class="gap-0 p-4 sm:p-5">
-        <div class="mb-2 flex items-center gap-3">
-          <span class="icon-chip tone-amber"><ng-icon name="lucideHome" size="1.25rem" /></span>
-          <h3 class="font-semibold text-foreground">Mi casa</h3>
-        </div>
-        <p class="text-2xl font-semibold text-foreground">{{ neighborHouseLabel }}</p>
-        <a routerLink="/my-house" class="mt-1 inline-flex h-11 items-center text-sm font-medium text-primary">Ver Mi casa</a>
-      </div>
-      <div hlmCard class="gap-0 p-4 sm:p-5">
-        <div class="mb-2 flex items-center gap-3">
-          <span class="icon-chip tone-emerald"><ng-icon name="lucideLogIn" size="1.25rem" /></span>
-          <h3 class="font-semibold text-foreground">Mis visitas hoy</h3>
-        </div>
+    <div class="mb-5 grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4">
+      <a routerLink="/my-house" hlmCard class="min-w-0 gap-2 p-3 sm:p-5">
+        <span class="icon-chip tone-amber"><ng-icon name="lucideHome" size="1.25rem" /></span>
+        <h3 class="text-sm font-medium text-muted-foreground">Mi casa</h3>
+        <p class="break-words text-lg font-semibold">{{ neighborHouseLabel }}</p>
+      </a>
+      <div hlmCard class="min-w-0 gap-2 p-3 sm:p-5">
+        <span class="icon-chip tone-emerald"><ng-icon name="lucideLogIn" size="1.25rem" /></span>
+        <h3 class="text-sm font-medium text-muted-foreground">Mis visitas hoy</h3>
         @if (!loadingLogs()) {
-          <p class="text-2xl font-semibold tabular-nums text-foreground">{{ neighborVisitsTodayCount() }}</p>
+          <p class="text-lg font-semibold tabular-nums">{{ logsFailed() ? '—' : neighborVisitsTodayCount() }}</p>
         } @else {
-          <p class="text-sm text-muted-foreground">Cargando…</p>
+          <hlm-skeleton class="h-7 w-12" />
         }
-        <p class="mt-1 text-xs text-muted-foreground">Ingresos del día vinculados a tu domicilio</p>
       </div>
-      <div hlmCard class="gap-0 p-4 sm:p-5">
-        <div class="mb-3 flex items-center justify-between gap-3">
+      <div hlmCard class="col-span-2 gap-0 p-4 sm:col-span-1 sm:p-5">
+        <div class="mb-1 flex items-center justify-between gap-3">
           <span class="icon-chip tone-teal"><ng-icon name="lucideWaves" size="1.25rem" /></span>
           @if (!loadingPool() && poolOccupancy(); as pool) {
             <div class="text-right">
@@ -100,19 +88,19 @@
               }
             </div>
           } @else if (loadingPool()) {
-            <span class="text-sm text-muted-foreground">Cargando…</span>
+            <hlm-skeleton class="h-8 w-16" />
           } @else {
             <span class="text-sm text-muted-foreground">—</span>
           }
         </div>
-        <h3 class="mb-1 font-semibold text-foreground">Piscina</h3>
+
         <p class="text-sm text-muted-foreground">
           @if (poolOccupancy(); as pool) {
-            Ocupación actual — {{ pool.name }}
+            Ocupación de {{ pool.name }}
           } @else if (loadingPool()) {
-            Cargando…
+            <hlm-skeleton class="inline-block h-4 w-32 align-middle" />
           } @else {
-            Sin punto con aforo
+            Aforo no disponible
           }
         </p>
         @if (poolOccupancy()?.percent != null) {
@@ -124,20 +112,22 @@
       </div>
     </div>
 
-    <section class="mb-6 flex flex-col gap-3">
-      <h3 class="text-base font-semibold text-foreground">Últimas visitas</h3>
-      <app-data-table
-        [table]="neighborLogsTable"
-        [globalFilter]="neighborLogsQuery()"
-        (globalFilterChange)="onNeighborLogsQuery($event)"
-        searchPlaceholder="Buscar visita…"
-        [emptyMessage]="loadingLogs() ? 'Cargando…' : 'Sin visitas registradas hoy.'"
-        [showPagination]="false"
-      >
-        <ng-template tableActions>
-          <a routerLink="/history" hlmBtn variant="outline" class="h-11">Ver todo</a>
-        </ng-template>
-      </app-data-table>
+    <section class="mb-5">
+      <h3 class="mb-2 text-lg font-semibold text-foreground">Últimas visitas</h3>
+      @if (neighborLastVisitLogs().length) {
+        <app-data-table
+          [table]="neighborLogsTable"
+          [globalFilter]="neighborLogsQuery()"
+          (globalFilterChange)="onNeighborLogsQuery($event)"
+          searchPlaceholder="Buscar visita…"
+          emptyMessage="No hay visitas que coincidan."
+          [showPagination]="false"
+        />
+      } @else if (loadingLogs()) {
+        <hlm-skeleton class="h-16 w-full" />
+      } @else {
+        <p class="text-sm text-muted-foreground">{{ logsFailed() ? 'Visitas no disponibles.' : 'Hoy no se han registrado visitas.' }}</p>
+      }
     </section>
 
     <div class="mb-6 grid grid-cols-1 gap-3 sm:gap-4 lg:grid-cols-2">
@@ -190,6 +180,9 @@
   }
 
   @if (isStaffView) {
+    <a routerLink="/codigo-qr" hlmBtn class="mb-4 w-full gap-2 sm:w-auto">
+      <ng-icon name="lucideQrCode" size="1.25rem" />Registrar acceso
+    </a>
     <div class="mb-6 flex flex-col gap-3 sm:flex-row sm:items-end">
       <div class="w-full sm:max-w-sm">
         <label hlmLabel class="mb-1 block" for="dash-access-point">Punto de acceso</label>
@@ -215,7 +208,7 @@
           @if (!loadingLogs()) {
             <span class="text-2xl font-semibold tabular-nums text-foreground">{{ accessLogsCountToday() }}</span>
           } @else {
-            <span class="text-sm text-muted-foreground">…</span>
+            <hlm-skeleton class="h-8 w-14" />
           }
         </div>
         <h3 class="mb-1 font-semibold text-foreground">Ingresos hoy</h3>
@@ -262,7 +255,7 @@
           @if (!loadingLogs()) {
             <span class="text-2xl font-semibold tabular-nums text-foreground">{{ personsTodayCount() }}</span>
           } @else {
-            <span class="text-sm text-muted-foreground">…</span>
+            <hlm-skeleton class="h-8 w-14" />
           }
         </div>
         <h3 class="mb-1 font-semibold text-foreground">Personas hoy</h3>
@@ -274,7 +267,7 @@
           @if (!loadingLogs()) {
             <span class="text-2xl font-semibold tabular-nums text-foreground">{{ vehiclesTodayCount() }}</span>
           } @else {
-            <span class="text-sm text-muted-foreground">…</span>
+            <hlm-skeleton class="h-8 w-14" />
           }
         </div>
         <h3 class="mb-1 font-semibold text-foreground">Vehículos hoy</h3>
@@ -291,7 +284,7 @@
               }
             </div>
           } @else if (loadingPool()) {
-            <span class="text-sm text-muted-foreground">…</span>
+            <hlm-skeleton class="h-8 w-14" />
           } @else {
             <span class="text-sm text-muted-foreground">—</span>
           }
@@ -301,7 +294,7 @@
           @if (poolOccupancy(); as pool) {
             Ocupación actual — {{ pool.name }}
           } @else if (loadingPool()) {
-            Cargando…
+            <hlm-skeleton class="inline-block h-4 w-32 align-middle" />
           } @else {
             Sin punto con aforo
           }
@@ -322,7 +315,7 @@
           @if (!loadingLogs()) {
             <span class="text-2xl font-semibold tabular-nums text-foreground">{{ exitsTodayCount() }}</span>
           } @else {
-            <span class="text-sm text-muted-foreground">…</span>
+            <hlm-skeleton class="h-8 w-14" />
           }
         </div>
         <h3 class="mb-1 font-semibold text-foreground">Salidas hoy</h3>
@@ -334,7 +327,7 @@
           @if (!loadingLogs()) {
             <span class="text-2xl font-semibold tabular-nums text-foreground">{{ stayExceededTodayCount() }}</span>
           } @else {
-            <span class="text-sm text-muted-foreground">…</span>
+            <hlm-skeleton class="h-8 w-14" />
           }
         </div>
         <h3 class="mb-1 font-semibold text-foreground">Excesos de estadía</h3>
@@ -348,7 +341,7 @@
           } @else if (!loadingLogs()) {
             <span class="text-muted-foreground">—</span>
           } @else {
-            <span class="text-sm text-muted-foreground">…</span>
+            <hlm-skeleton class="h-8 w-14" />
           }
         </div>
         <h3 class="mb-1 font-semibold text-foreground">Permanencia promedio</h3>
@@ -507,71 +500,76 @@
       </div>
     </div>
 
-    <div hlmCard class="mb-2 gap-0 p-4 sm:p-5">
-      <div class="mb-3 flex items-center justify-between gap-3">
-        <h3 class="font-semibold text-foreground">Próximas reservas</h3>
-        <a routerLink="/reservations" class="inline-flex h-11 items-center text-sm font-medium text-primary">Ver reservaciones</a>
+    @if (auth.canAccessReservationsPage()) {
+      <div hlmCard class="mb-2 gap-0 p-4 sm:p-5">
+        <div class="mb-3 flex items-center justify-between gap-3">
+          <h3 class="font-semibold text-foreground">Próximas reservas</h3>
+          <a routerLink="/reservations" class="inline-flex h-11 items-center text-sm font-medium text-primary">Ver reservaciones</a>
+        </div>
+        @if (upcomingReservations().length) {
+          <ul class="space-y-1 text-sm">
+            @for (r of upcomingReservations(); track r) {
+              <li class="flex min-h-11 items-center justify-between gap-3 border-b border-border py-2 text-foreground last:border-0">
+                <span class="min-w-0">{{ r.reservation_date }} — {{ r.area_name ?? 'Área' }}</span>
+                <span class="shrink-0 text-muted-foreground">{{ r.status }}</span>
+              </li>
+            }
+          </ul>
+        } @else {
+          <p class="text-sm text-muted-foreground">Sin reservas en el rango cargado.</p>
+        }
       </div>
-      @if (upcomingReservations().length) {
-        <ul class="space-y-1 text-sm">
-          @for (r of upcomingReservations(); track r) {
-            <li class="flex min-h-11 items-center justify-between gap-3 border-b border-border py-2 text-foreground last:border-0">
-              <span class="min-w-0">{{ r.reservation_date }} — {{ r.area_name ?? 'Área' }}</span>
-              <span class="shrink-0 text-muted-foreground">{{ r.status }}</span>
-            </li>
-          }
-        </ul>
-      } @else {
-        <p class="text-sm text-muted-foreground">Sin reservas en el rango cargado.</p>
-      }
-    </div>
+    }
+  }
+  @if (showRegistrationStats && !isStaffView) {
+    <ng-container [ngTemplateOutlet]="regStats" />
   }
 </app-page-shell>
 
 <ng-template #regStats>
   <div class="mb-6 grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4">
-      <div hlmCard class="gap-0 p-4 sm:p-5">
-        <div class="mb-3 flex items-center gap-3">
+      <div hlmCard class="gap-0 p-3 sm:p-5">
+        <div class="mb-2 flex flex-col items-start gap-2 sm:flex-row sm:items-center sm:gap-3">
           <span class="icon-chip tone-teal"><ng-icon name="lucideUsers" size="1.25rem" /></span>
           <span class="text-sm font-medium leading-snug text-muted-foreground">Usuarios registrados</span>
         </div>
         @if (!loadingSummary()) {
           <p class="text-2xl font-semibold tabular-nums text-foreground">{{ usersCount() ?? '—' }}</p>
         } @else {
-          <p class="text-sm text-muted-foreground">Cargando…</p>
+          <hlm-skeleton class="h-8 w-16" />
         }
       </div>
-      <div hlmCard class="gap-0 p-4 sm:p-5">
-        <div class="mb-3 flex items-center gap-3">
+      <div hlmCard class="gap-0 p-3 sm:p-5">
+        <div class="mb-2 flex flex-col items-start gap-2 sm:flex-row sm:items-center sm:gap-3">
           <span class="icon-chip tone-amber"><ng-icon name="lucideHome" size="1.25rem" /></span>
           <span class="text-sm font-medium leading-snug text-muted-foreground">Casas registradas / totales</span>
         </div>
         @if (!loadingSummary()) {
           <p class="text-2xl font-semibold tabular-nums text-foreground">{{ registeredHousesCount() ?? '—' }} / {{ housesCount() ?? '—' }}</p>
         } @else {
-          <p class="text-sm text-muted-foreground">Cargando…</p>
+          <hlm-skeleton class="h-8 w-24" />
         }
       </div>
-      <div hlmCard class="gap-0 p-4 sm:p-5">
-        <div class="mb-3 flex items-center gap-3">
+      <div hlmCard class="gap-0 p-3 sm:p-5">
+        <div class="mb-2 flex flex-col items-start gap-2 sm:flex-row sm:items-center sm:gap-3">
           <span class="icon-chip tone-violet"><ng-icon name="lucideCar" size="1.25rem" /></span>
           <span class="text-sm font-medium leading-snug text-muted-foreground">Vehículos registrados</span>
         </div>
         @if (!loadingSummary()) {
           <p class="text-2xl font-semibold tabular-nums text-foreground">{{ registeredVehiclesCount() ?? '—' }}</p>
         } @else {
-          <p class="text-sm text-muted-foreground">Cargando…</p>
+          <hlm-skeleton class="h-8 w-16" />
         }
       </div>
-      <div hlmCard class="gap-0 p-4 sm:p-5">
-        <div class="mb-3 flex items-center gap-3">
+      <div hlmCard class="gap-0 p-3 sm:p-5">
+        <div class="mb-2 flex flex-col items-start gap-2 sm:flex-row sm:items-center sm:gap-3">
           <span class="icon-chip tone-emerald"><ng-icon name="lucidePawPrint" size="1.25rem" /></span>
           <span class="text-sm font-medium leading-snug text-muted-foreground">Mascotas registradas</span>
         </div>
         @if (!loadingSummary()) {
           <p class="text-2xl font-semibold tabular-nums text-foreground">{{ petsCount() ?? '—' }}</p>
         } @else {
-          <p class="text-sm text-muted-foreground">Cargando…</p>
+          <hlm-skeleton class="h-8 w-16" />
         }
       </div>
     </div>

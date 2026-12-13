@@ -1,5 +1,5 @@
 ﻿import { CommonModule } from '@angular/common';
-import { ChangeDetectionStrategy, Component, OnInit, computed, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, OnDestroy, OnInit, computed, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
 import { NgIcon, provideIcons } from '@ng-icons/core';
@@ -21,8 +21,9 @@ import {
   lucideWaves,
   lucideX,
 } from '@ng-icons/lucide';
-import { forkJoin, Observable, of } from 'rxjs';
+import { forkJoin, Observable, Subscription, of } from 'rxjs';
 import { catchError, map } from 'rxjs/operators';
+import { RealtimeService } from '../realtime/realtime.service';
 
 import {
   addDaysYmd,
@@ -34,6 +35,7 @@ import { AuthService } from '../auth.service';
 import { AccessLogService } from '../access-log.service';
 import { EntranceService } from '../entrance.service';
 import { ReservationsService } from '../reservations.service';
+import { hasEffectiveEntry, parseAccessLogScanStatus } from '../shared/access-details.util';
 import { compressImageFile, MOBILE_PHOTO_COMPRESS } from '../shared/compress-image';
 import { PhotoSourcePickerComponent } from '../shared/photo-source-picker/photo-source-picker.component';
 import { User } from '../user';
@@ -113,9 +115,10 @@ const logHelper = createAppColumnHelper<DashLogRow>();
     }),
   ],
 })
-export class DashboardComponent implements OnInit {
+export class DashboardComponent implements OnInit, OnDestroy {
 
   actualUser: User;
+  private realtimeSub: Subscription | null = null;
 
   /** Staff: filtro opcional por punto de acceso (null = todos). */
   readonly staffAccessPointId = signal<number | null>(null);
@@ -136,6 +139,7 @@ export class DashboardComponent implements OnInit {
   /** Promedio de permanencia (min) de salidas cerradas hoy. */
   readonly avgPermanenceMinutesToday = signal<number | null>(null);
   readonly loadingLogs = signal(false);
+  readonly logsFailed = signal(false);
   /** Dashboard: últimos ingresos del día (INGRESO) */
   readonly lastAccessLogs = signal<DashLogRow[]>([]);
   /** Dashboard: total casas registradas */
@@ -245,6 +249,7 @@ export class DashboardComponent implements OnInit {
     private accessLogService: AccessLogService,
     private reservationsService: ReservationsService,
     private api: ApiService,
+    private realtime: RealtimeService,
   ) { }
 
   get dashboardSubtitle(): string {
@@ -252,7 +257,7 @@ export class DashboardComponent implements OnInit {
       return 'Panel operativo — zona horaria Lima (Perú).';
     }
     if (this.isNeighborView) {
-      return 'Tu resumen — zona horaria Lima (Perú).';
+      return 'Tus accesos y reservas en horario de Lima.';
     }
     return 'Resumen';
   }
@@ -277,7 +282,7 @@ export class DashboardComponent implements OnInit {
     const mz = (u.block_house ?? '').toString().trim();
     const lt = u.lot != null && String(u.lot).trim() !== '' ? String(u.lot) : '';
     if (mz && lt) {
-      return `Mz:${mz} Lt:${lt}`;
+      return `Mz. ${mz} · Lt. ${lt}`;
     }
     if (mz) {
       return `Mz:${mz}`;
@@ -385,14 +390,19 @@ export class DashboardComponent implements OnInit {
     });
   }
 
-  private reloadTodayMetrics(todayStr: string): void {
+  private metricsRequest = 0;
+
+  reloadTodayMetrics(todayStr = todayYmdInAppTimeZone(), silent = false): void {
+    const request = ++this.metricsRequest;
+    this.logsFailed.set(false);
     const ap = this.isStaffView ? this.staffHistoryAccessPointParam() : undefined;
-    this.loadingLogs.set(true);
-    if (this.isStaffView && this.hourChartPreset() === 'today') {
+    if (!silent) this.loadingLogs.set(true);
+    if (!silent && this.isStaffView && this.hourChartPreset() === 'today') {
       this.loadingHourChart.set(true);
     }
     this.accessLogService.getHistoryByRange(todayStr, todayStr, ap, { limit: 500, offset: 0 }).subscribe({
       next: (raw: unknown) => {
+        if (request !== this.metricsRequest) return;
         const list = this.unwrapHistoryRows(raw);
         const ingreso = list.filter((r: any) => this.rowIsIngressMovement(r));
         this.accessLogsCountToday.set(ingreso.length);
@@ -418,7 +428,6 @@ export class DashboardComponent implements OnInit {
         }
 
         if (this.isNeighborView) {
-          this.neighborVisitsTodayCount.set(ingreso.length);
           const visitRows = ingreso
             .filter((r: any) => this.isNeighborVisitRow(r))
             .sort((a: any, b: any) => {
@@ -426,6 +435,7 @@ export class DashboardComponent implements OnInit {
               const tb = new Date(String(b?.date_entry ?? b?.created_at ?? 0)).getTime();
               return tb - ta;
             });
+          this.neighborVisitsTodayCount.set(visitRows.length);
           this.neighborLastVisitLogs.set(visitRows.slice(0, 8));
         }
 
@@ -443,6 +453,8 @@ export class DashboardComponent implements OnInit {
         this.loadingLogs.set(false);
       },
       error: () => {
+        if (request !== this.metricsRequest) return;
+        this.logsFailed.set(true);
         this.loadingLogs.set(false);
         if (this.isStaffView && this.hourChartPreset() === 'today') {
           this.loadingHourChart.set(false);
@@ -550,7 +562,7 @@ export class DashboardComponent implements OnInit {
       String(endDate.getMonth() + 1).padStart(2, '0') +
       '-' +
       String(endDate.getDate()).padStart(2, '0');
-    if (this.isStaffView) {
+    if (this.isStaffView && this.auth.canAccessReservationsPage()) {
       this.reservationsService.getByDateRange(todayStr, endStr).subscribe({
         next: (list: any[]) => {
           const sorted = [...(list || [])].sort((a: any, b: any) =>
@@ -689,9 +701,10 @@ export class DashboardComponent implements OnInit {
           this.loadingDayTrend.set(false);
 
           const alertFrom = addDaysYmd(end, -7);
-          const rows = ingreso.filter((r: any) => {
+          const rows = list.filter((r: any) => {
             const ds = String(r?.date_entry ?? r?.created_at ?? '').slice(0, 10);
             return (
+              String(r?.movement_type ?? '').toUpperCase() === 'INGRESO' &&
               ds >= alertFrom &&
               String(r?.type ?? '').toUpperCase() === 'PERSONA' &&
               this.isAlertIngressObs(r?.obs)
@@ -742,7 +755,7 @@ export class DashboardComponent implements OnInit {
   /** INGRESO/EGRESO viene en `movement_type` (columna al.type en BD). */
   private rowIsIngressMovement(r: any): boolean {
     const m = String(r?.movement_type ?? r?.MOVEMENT_TYPE ?? '').trim().toUpperCase();
-    return m === 'INGRESO';
+    return m === 'INGRESO' && (hasEffectiveEntry(r) || parseAccessLogScanStatus(r) !== 'DENEGADO');
   }
 
   private isRowFromToday(row: any, todayStr: string): boolean {
@@ -1026,23 +1039,29 @@ export class DashboardComponent implements OnInit {
 
   ngOnInit() {
 
-    const userId = this.auth.sessionUserId();
-    if (userId > 0) {
-      this.userService.getUserById(userId).subscribe((user: User) => {
-        this.actualUser = user;
-        this.isAdmin = (this.actualUser?.role_system || '').toUpperCase() === 'ADMINISTRADOR';
-        if (this.isStaffView) {
-          this.loadStaffAccessPointOptions();
-        }
-        this.loadDashboardData();
-        if (this.showRegistrationStats) {
-          this.loadRegistrationSummary();
-        }
+    const user = this.auth.getUser();
+    if (user && this.auth.sessionUserId() > 0) {
+      this.actualUser = user;
+      this.isAdmin = (this.actualUser?.role_system || '').toUpperCase() === 'ADMINISTRADOR';
+      if (this.isStaffView) {
+        this.loadStaffAccessPointOptions();
+      }
+      this.loadDashboardData();
+      if (this.showRegistrationStats) {
+        this.loadRegistrationSummary();
+      }
+      this.realtimeSub = this.realtime.onAccessChanged(this.staffAccessPointId).subscribe(() => {
+        this.reloadTodayMetrics(todayYmdInAppTimeZone(), true);
       });
     } else {
       // Sesión incompleta: cerrar sesión (si solo se navega a /login, el login ve la sesión y vuelve aquí en bucle).
       this.auth.logout();
     }
+  }
+
+  ngOnDestroy(): void {
+    this.realtimeSub?.unsubscribe();
+    this.realtimeSub = null;
   }
 
 }

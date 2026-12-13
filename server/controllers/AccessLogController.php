@@ -9,6 +9,7 @@ namespace Controllers;
 
 require_once __DIR__ . '/../utils/Response.php';
 require_once __DIR__ . '/../utils/Router.php';
+require_once __DIR__ . '/../utils/RealtimePublisher.php';
 require_once __DIR__ . '/../auth_middleware.php';
 require_once __DIR__ . '/../helpers/house_permissions.php';
 require_once __DIR__ . '/../helpers/nav_permissions.php';
@@ -424,6 +425,8 @@ class AccessLogController
                 ],
             ]);
 
+            \RealtimePublisher::accessChanged((int) ($data['access_point_id'] ?? 0) ?: null);
+
             Response::json([
                 'success' => true,
                 'data' => ['id' => $id, 'message' => 'Log registrado correctamente']
@@ -507,6 +510,8 @@ class AccessLogController
                 ],
             ]);
 
+            \RealtimePublisher::accessChanged($accessPointId > 0 ? $accessPointId : null);
+
             Response::json([
                 'success' => true,
                 'data' => [
@@ -580,6 +585,8 @@ class AccessLogController
                     'orphan_exit' => true,
                 ],
             ]);
+
+            \RealtimePublisher::accessChanged($accessPointId > 0 ? $accessPointId : null);
 
             Response::json([
                 'success' => true,
@@ -892,6 +899,8 @@ class AccessLogController
                 ],
             ]);
 
+            \RealtimePublisher::accessChanged($accessPointId > 0 ? $accessPointId : null);
+
             Response::json([
                 'success' => true,
                 'data' => [
@@ -1000,6 +1009,8 @@ class AccessLogController
                 ],
             ]);
 
+            \RealtimePublisher::accessChanged($accessPointId > 0 ? $accessPointId : null);
+
             Response::json([
                 'success' => true,
                 'data' => [
@@ -1095,9 +1106,7 @@ class AccessLogController
 
         $includeIncidents = isStaffRole($auth) && canViewModule($this->pdo, $auth, 'incidents');
 
-        $sqlMain = $this->historyRowsSelectSql($includeIncidents, $ap) . ' WHERE ' . implode(' AND ', $whereMain);
-        $sqlTemp = $this->historyTemporaryRowsSelectSql($includeIncidents, $ap) . ' WHERE ' . implode(' AND ', $whereTemp);
-        $this->respondHistoryUnion($sqlMain, $paramsMain, $sqlTemp, $paramsTemp, 'DESC');
+        $this->respondHistoryUnion($whereMain, $paramsMain, $whereTemp, $paramsTemp, $includeIncidents);
     }
 
     /** GET ?fecha_inicial=&fecha_final=&access_point=&limit=&offset= (opcional: vacío = todos los puntos). */
@@ -1126,10 +1135,13 @@ class AccessLogController
 
         $includeIncidents = isStaffRole($auth) && canViewModule($this->pdo, $auth, 'incidents');
 
-        $sqlMain = $this->historyRowsSelectSql($includeIncidents, $ap) . ' WHERE ' . implode(' AND ', $whereMain);
-        $sqlTemp = $this->historyTemporaryRowsSelectSql($includeIncidents, $ap) . ' WHERE ' . implode(' AND ', $whereTemp);
-        $this->respondHistoryUnion($sqlMain, $paramsMain, $sqlTemp, $paramsTemp, 'DESC');
+        $this->respondHistoryUnion($whereMain, $paramsMain, $whereTemp, $paramsTemp, $includeIncidents);
     }
+
+    // El detalle del día debe usar la misma identidad que la fila y su contador.
+    private const HISTORY_DOC = "COALESCE(NULLIF(TRIM(al.document_snapshot), ''), NULLIF(TRIM(al.doc_number), ''), TRIM(p.doc_number), '')";
+    private const HISTORY_TEMP_DOC = "COALESCE(NULLIF(TRIM(tal.document_snapshot), ''), TRIM(tv.temp_visit_doc), '')";
+    private const HISTORY_TEMP_PLATE = "COALESCE(NULLIF(TRIM(tal.license_plate_snapshot), ''), TRIM(tv.temp_visit_plate), '')";
 
     /** GET ?fecha=&access_point=&doc= — fecha YYYY-MM-DD. access_point vacío = todos. Incluye access_logs + temporary_access_logs. */
     public function historyByClient()
@@ -1150,8 +1162,7 @@ class AccessLogController
         $paramsMain = [$dayStart, $dayEndExclusive];
         $this->appendAccessPointFilter($ap, $whereMain, $paramsMain, 'al');
         if ($doc !== '') {
-            $whereMain[] = '(al.doc_number = ? OR p.doc_number = ?)';
-            $paramsMain[] = $doc;
+            $whereMain[] = self::HISTORY_DOC . ' = ?';
             $paramsMain[] = $doc;
         }
 
@@ -1159,16 +1170,14 @@ class AccessLogController
         $paramsTemp = [$dayStart, $dayEndExclusive];
         $this->appendAccessPointFilter($ap, $whereTemp, $paramsTemp, 'tal');
         if ($doc !== '') {
-            $whereTemp[] = '(tv.temp_visit_doc = ? OR tv.temp_visit_plate = ?)';
+            $whereTemp[] = '(' . self::HISTORY_TEMP_DOC . ' = ? OR ' . self::HISTORY_TEMP_PLATE . ' = ?)';
             $paramsTemp[] = $doc;
             $paramsTemp[] = $doc;
         }
 
         $this->appendHistoryNeighborHouseScope($auth, $whereMain, $paramsMain, $whereTemp, $paramsTemp);
 
-        $sqlMain = $this->historyRowsSelectSql(false, $ap) . ' WHERE ' . implode(' AND ', $whereMain);
-        $sqlTemp = $this->historyTemporaryRowsSelectSql(false, $ap) . ' WHERE ' . implode(' AND ', $whereTemp);
-        $this->respondHistoryUnion($sqlMain, $paramsMain, $sqlTemp, $paramsTemp, 'ASC');
+        $this->respondHistoryUnion($whereMain, $paramsMain, $whereTemp, $paramsTemp, false, 'ASC');
     }
 
     /**
@@ -1186,31 +1195,41 @@ class AccessLogController
 
     /**
      * Respuesta paginada { data, total } para UNION access_logs + temporary_access_logs.
-     *
-     * @param list<mixed> $paramsMain
-     * @param list<mixed> $paramsTemp
+     * La página y ambos conteos comparten los filtros de vivienda, punto y fechas.
      */
     private function respondHistoryUnion(
-        string $sqlMain,
+        array $whereMain,
         array $paramsMain,
-        string $sqlTemp,
+        array $whereTemp,
         array $paramsTemp,
+        bool $includeIncidents,
         string $orderDir = 'DESC'
     ): void {
         [$limit, $offset] = $this->historyPagination();
-        $orderDir = strtoupper($orderDir) === 'ASC' ? 'ASC' : 'DESC';
-        $unionSql = '((' . $sqlMain . ') UNION ALL (' . $sqlTemp . '))';
+        $orderDir = $orderDir === 'ASC' ? 'ASC' : 'DESC';
+        $main = ' WHERE ' . implode(' AND ', $whereMain);
+        $temp = ' WHERE ' . implode(' AND ', $whereTemp);
         $params = array_merge($paramsMain, $paramsTemp);
 
-        $countStmt = $this->pdo->prepare('SELECT COUNT(*) FROM ' . $unionSql . ' AS combined');
-        $countStmt->execute($params);
-        $total = (int) $countStmt->fetchColumn();
+        // Sin subconsultas de incidencias, fotos ni nombres para el total.
+        $fromMain = "FROM {$this->table} al
+            LEFT JOIN persons p ON p.id = al.person_id
+            LEFT JOIN vehicles v ON v.vehicle_id = al.vehicle_id
+            LEFT JOIN access_points ap ON ap.id = al.access_point_id" . $main;
+        $fromTemp = "FROM temporary_access_logs tal
+            LEFT JOIN temporary_visits tv ON tv.temp_visit_id = tal.temp_visit_id
+            LEFT JOIN access_points ap ON ap.id = tal.access_point_id" . $temp;
+        $count = $this->pdo->prepare("SELECT (SELECT COUNT(*) {$fromMain}) + (SELECT COUNT(*) {$fromTemp})");
+        $count->execute($params);
+        $total = (int) $count->fetchColumn();
 
-        $dataSql = 'SELECT * FROM ' . $unionSql . ' AS combined ORDER BY date_entry ' . $orderDir
-            . ' LIMIT ' . $limit . ' OFFSET ' . $offset;
-        $stmt = $this->pdo->prepare($dataSql);
+        $sqlMain = $this->historyRowsSelectSql($includeIncidents) . $main;
+        $sqlTemp = $this->historyTemporaryRowsSelectSql($includeIncidents) . $temp;
+        $stmt = $this->pdo->prepare("SELECT * FROM ({$sqlMain} UNION ALL {$sqlTemp}) AS combined
+            ORDER BY date_entry {$orderDir}, id {$orderDir} LIMIT {$limit} OFFSET {$offset}");
         $stmt->execute($params);
         $rows = $this->resolveHistoryMediaUrls($stmt->fetchAll(\PDO::FETCH_OBJ));
+        $this->attachSameDayCounts($rows, $fromMain, $paramsMain, $fromTemp, $paramsTemp);
 
         Response::json([
             'data' => $rows,
@@ -1220,74 +1239,55 @@ class AccessLogController
         ]);
     }
 
+    /** Cuenta solo los documentos de la página. Una visita puede coincidir por DNI o placa. */
+    private function attachSameDayCounts(
+        array $rows, string $fromMain, array $paramsMain, string $fromTemp, array $paramsTemp
+    ): void {
+        $docs = [];
+        foreach ($rows as $row) {
+            $doc = strtoupper(trim((string) $row->doc_number));
+            if ($doc !== '' && $doc !== '—') {
+                $docs[$doc] = $doc;
+            }
+        }
+        if (!$docs) {
+            return;
+        }
+
+        $values = array_values($docs);
+        $ph = implode(',', array_fill(0, count($values), '?'));
+        $docMain = $this->historyUnionStr(self::HISTORY_DOC);
+        $docTemp = $this->historyUnionStr(self::HISTORY_TEMP_DOC);
+        $plate = $this->historyUnionStr(self::HISTORY_TEMP_PLATE);
+
+        $sql = "SELECT doc_key, day_key, SUM(cnt) AS n FROM (
+            SELECT {$docMain} AS doc_key, DATE(al.created_at) AS day_key, COUNT(*) AS cnt
+            {$fromMain} AND {$docMain} IN ({$ph}) GROUP BY doc_key, day_key
+            UNION ALL
+            SELECT {$docTemp} AS doc_key, DATE(tal.temp_entry_time) AS day_key, COUNT(*) AS cnt
+            {$fromTemp} AND {$docTemp} IN ({$ph}) GROUP BY doc_key, day_key
+            UNION ALL
+            SELECT {$plate} AS doc_key, DATE(tal.temp_entry_time) AS day_key, COUNT(*) AS cnt
+            {$fromTemp} AND {$plate} IN ({$ph}) AND {$plate} <> {$docTemp} GROUP BY doc_key, day_key
+        ) counts_by_source GROUP BY doc_key, day_key";
+        $stmt = $this->pdo->prepare($sql);
+        $stmt->execute(array_merge($paramsMain, $values, $paramsTemp, $values, $paramsTemp, $values));
+        $map = [];
+        while ($r = $stmt->fetch(\PDO::FETCH_ASSOC)) {
+            $map[$r['day_key']][strtoupper($r['doc_key'])] = (int) $r['n'];
+        }
+        foreach ($rows as $row) {
+            $day = substr((string) $row->date_entry, 0, 10);
+            $row->same_day_count = $map[$day][strtoupper(trim((string) $row->doc_number))] ?? 1;
+        }
+    }
+
     /**
      * Unifica collation UTF-8 para columnas de texto en UNION ALL (MySQL 1271 Illegal mix of collations).
      */
     private function historyUnionStr(string $exprSql): string
     {
         return "CONVERT(($exprSql) USING utf8mb4) COLLATE utf8mb4_unicode_ci";
-    }
-
-    /**
-     * Filtro de punto para subconsultas de same_day_count (id interpolado o nombre quoted).
-     *
-     * @return array{0: string, 1: string} [filtro access_logs al2, filtro temporary tal2]
-     */
-    private function historySameDayAccessPointSql(string $ap): array
-    {
-        $ap = trim($ap);
-        if ($ap === '') {
-            return ['', ''];
-        }
-        if (ctype_digit($ap)) {
-            $id = (int) $ap;
-            return [" AND al2.access_point_id = {$id}", " AND tal2.access_point_id = {$id}"];
-        }
-        $quoted = $this->pdo->quote($ap);
-
-        return [
-            " AND EXISTS (SELECT 1 FROM access_points apx WHERE apx.id = al2.access_point_id AND apx.name = {$quoted})",
-            " AND EXISTS (SELECT 1 FROM access_points apx WHERE apx.id = tal2.access_point_id AND apx.name = {$quoted})",
-        ];
-    }
-
-    /**
-     * Conteos del mismo documento en el mismo día (access_logs + temporary_access_logs).
-     * Vacío o "—" → 1 para no mostrar el botón Día.
-     */
-    private function historySameDayCountSql(string $docExprSql, string $entryTsSql, string $ap = ''): string
-    {
-        [$apMain, $apTemp] = $this->historySameDayAccessPointSql($ap);
-        $docMatch = "COALESCE(NULLIF(TRIM(al2.document_snapshot), ''), NULLIF(TRIM(al2.doc_number), ''), NULLIF(TRIM(p2.doc_number), ''), '')";
-        $tempDoc = "COALESCE(NULLIF(TRIM(tal2.document_snapshot), ''), NULLIF(TRIM(tv2.temp_visit_doc), ''), '')";
-        $tempPlate = "NULLIF(TRIM(COALESCE(tal2.license_plate_snapshot, tv2.temp_visit_plate)), '')";
-
-        return "
-            CASE
-                WHEN NULLIF(TRIM({$docExprSql}), '') IS NULL THEN 1
-                ELSE (
-                    (
-                        SELECT COUNT(*)
-                        FROM {$this->table} al2
-                        LEFT JOIN persons p2 ON p2.id = al2.person_id
-                        WHERE al2.created_at >= CAST({$entryTsSql} AS DATE)
-                          AND al2.created_at < CAST({$entryTsSql} AS DATE) + INTERVAL 1 DAY
-                          AND {$docMatch} = {$docExprSql}
-                          {$apMain}
-                    )
-                    +
-                    (
-                        SELECT COUNT(*)
-                        FROM temporary_access_logs tal2
-                        LEFT JOIN temporary_visits tv2 ON tv2.temp_visit_id = tal2.temp_visit_id
-                        WHERE tal2.temp_entry_time >= CAST({$entryTsSql} AS DATE)
-                          AND tal2.temp_entry_time < CAST({$entryTsSql} AS DATE) + INTERVAL 1 DAY
-                          AND ({$tempDoc} = {$docExprSql} OR {$tempPlate} = {$docExprSql})
-                          {$apTemp}
-                    )
-                )
-            END
-        ";
     }
 
     /**
@@ -1339,12 +1339,10 @@ class AccessLogController
     /**
      * SELECT enriquecido para pantalla Historial (columnas alineadas al mat-table Angular).
      */
-    private function historyRowsSelectSql(bool $includeIncidentCount = false, string $accessPoint = ''): string
+    private function historyRowsSelectSql(bool $includeIncidentCount = false): string
     {
         $t = $this->table;
         $s = fn (string $e) => $this->historyUnionStr($e);
-        $docExpr = "COALESCE(NULLIF(TRIM(al.document_snapshot), ''), NULLIF(TRIM(al.doc_number), ''), NULLIF(TRIM(p.doc_number), ''), '')";
-        $sameDaySql = $this->historySameDayCountSql($docExpr, 'al.created_at', $accessPoint);
         [$incidentSelect, $incidentJoin] = $this->historyIncidentPreviewSql(
             $includeIncidentCount,
             'al.id',
@@ -1358,7 +1356,7 @@ class AccessLogController
                 NULL AS temp_visit_id,
                 al.person_id,
                 al.house_id,
-                {$s("COALESCE(NULLIF(TRIM(al.document_snapshot), ''), NULLIF(TRIM(al.doc_number), ''), NULLIF(TRIM(p.doc_number), ''), '')")} AS doc_number,
+                {$s(self::HISTORY_DOC)} AS doc_number,
                 al.vehicle_id,
                 {$s("COALESCE(al.entity_kind, CASE WHEN al.vehicle_id IS NOT NULL OR NULLIF(TRIM(al.license_plate_snapshot), '') IS NOT NULL OR al.observation REGEXP 'placa[[:space:]]+[[:alnum:]-]+' THEN 'VEHICLE' ELSE 'PERSON' END)")} AS entity_kind,
                 {$s('al.display_name_snapshot')} AS display_name_snapshot,
@@ -1437,7 +1435,7 @@ class AccessLogController
                     THEN 1
                     ELSE NULL
                 END AS session_open,
-                ({$sameDaySql}) AS same_day_count
+                1 AS same_day_count
                 {$incidentSelect}
             FROM {$t} al
             LEFT JOIN access_points ap ON ap.id = al.access_point_id
@@ -1455,11 +1453,9 @@ class AccessLogController
      * Misma forma de columnas que historyRowsSelectSql(), desde temporary_access_logs + temporary_visits.
      * id negativo para no chocar con access_logs.id.
      */
-    private function historyTemporaryRowsSelectSql(bool $includeIncidentCount = false, string $accessPoint = ''): string
+    private function historyTemporaryRowsSelectSql(bool $includeIncidentCount = false): string
     {
         $s = fn (string $e) => $this->historyUnionStr($e);
-        $docExpr = "COALESCE(NULLIF(TRIM(tal.document_snapshot), ''), NULLIF(TRIM(tv.temp_visit_doc), ''), '')";
-        $sameDaySql = $this->historySameDayCountSql($docExpr, 'tal.temp_entry_time', $accessPoint);
         [$incidentSelect, $incidentJoin] = $this->historyIncidentPreviewSql(
             $includeIncidentCount,
             'tal.temp_access_log_id',
@@ -1473,7 +1469,7 @@ class AccessLogController
                 tal.temp_visit_id,
                 NULL AS person_id,
                 tal.house_id,
-                {$s("COALESCE(NULLIF(TRIM(tal.document_snapshot), ''), NULLIF(TRIM(tv.temp_visit_doc), ''), '')")} AS doc_number,
+                {$s(self::HISTORY_TEMP_DOC)} AS doc_number,
                 NULL AS vehicle_id,
                 {$s("COALESCE(tal.entity_kind, CASE WHEN NULLIF(TRIM(COALESCE(tal.license_plate_snapshot, tv.temp_visit_plate)), '') IS NOT NULL THEN 'VEHICLE' ELSE 'PERSON' END)")} AS entity_kind,
                 {$s('tal.display_name_snapshot')} AS display_name_snapshot,
@@ -1550,7 +1546,7 @@ class AccessLogController
                     ELSE 0
                 END AS stay_exceeded,
                 IF(tal.temp_exit_time IS NULL, 1, 0) AS session_open,
-                ({$sameDaySql}) AS same_day_count
+                1 AS same_day_count
                 {$incidentSelect}
             FROM temporary_access_logs tal
             LEFT JOIN temporary_visits tv ON tv.temp_visit_id = tal.temp_visit_id
@@ -2043,6 +2039,8 @@ class AccessLogController
                 ],
             ]);
 
+            \RealtimePublisher::accessChanged($accessPointId > 0 ? $accessPointId : null);
+
             Response::json([
                 'success' => true,
                 'data' => [
@@ -2174,6 +2172,9 @@ class AccessLogController
                     ])),
                 ],
             ]);
+
+            $apFromRow = (int) ($updated['access_point_id'] ?? 0);
+            \RealtimePublisher::accessChanged($apFromRow > 0 ? $apFromRow : null);
 
             Response::json([
                 'success' => true,
@@ -2471,6 +2472,7 @@ class AccessLogController
                 ],
             ]);
 
+            \RealtimePublisher::accessChanged((int) ($attempt['access_point_id'] ?? 0) ?: null);
             Response::json([
                 'success' => true,
                 'data' => [
@@ -2490,6 +2492,7 @@ class AccessLogController
                          WHERE id = ? AND effective_entry_at IS NULL"
                     );
                     $retry->execute([$now, $attemptId]);
+                    \RealtimePublisher::accessChanged((int) ($attempt['access_point_id'] ?? 0) ?: null);
                     Response::json([
                         'success' => true,
                         'data' => [
@@ -2620,6 +2623,7 @@ class AccessLogController
                 ],
             ]);
 
+            \RealtimePublisher::accessChanged((int) ($attempt['access_point_id'] ?? 0) ?: null);
             Response::json([
                 'success' => true,
                 'data' => [

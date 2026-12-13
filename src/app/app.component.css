@@ -54,4 +54,10 @@
 }
 
 
-  
+
+.app-main-logged.sync-pending {
+  padding-top: calc(5.5rem + var(--license-banner-h, 0px));
+}
+@media (max-width: 1023.98px) {
+  .neighbor-view { padding-bottom: calc(4.5rem + env(safe-area-inset-bottom)); }
+}

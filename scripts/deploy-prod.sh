@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Despliegue en producción: backup BD → S3 → pull GHCR → reinicio API/frontend.
+# Despliegue en producción: backup BD → S3 → pull GHCR → reinicio API, WebSocket y frontend.
 #
 # Uso (en el servidor, desde ~/vc-ingreso):
 #   chmod +x scripts/deploy-prod.sh   # solo si Permission denied
@@ -13,7 +13,7 @@
 # Alternativa sin chmod:  bash scripts/deploy-prod.sh
 #
 # Por defecto, tras el git pull espera a que Actions publique
-# ghcr.io/...:main-<sha7> (API + frontend) y despliega ese tag (no el :main viejo).
+# ghcr.io/...:main-<sha7> (API, WebSocket y frontend) y despliega ese tag (no el :main viejo).
 #
 # Producción actual (RDS):
 #   - Compose: docker-compose.prod-rds.yml (auto si .env tiene DB_RDS_USER)
@@ -34,6 +34,7 @@ KEEP_BACKUPS="${VC_KEEP_BACKUPS:-3}"
 S3_BUCKET="${S3_BUCKET:-crearttech-storage}"
 S3_KEY_PREFIX="${S3_KEY_PREFIX:-vc-ingreso}"
 API_IMAGE_REPO="${VC_API_IMAGE_REPO:-ghcr.io/luisoscorima/vc-ingreso-api}"
+REALTIME_IMAGE_REPO="${VC_REALTIME_IMAGE_REPO:-ghcr.io/luisoscorima/vc-ingreso-realtime-ws}"
 FRONTEND_IMAGE_REPO="${VC_FRONTEND_IMAGE_REPO:-ghcr.io/luisoscorima/vc-ingreso-frontend}"
 WAIT_IMAGES="${VC_WAIT_IMAGES:-1}"
 WAIT_TIMEOUT="${VC_WAIT_TIMEOUT:-600}"
@@ -90,16 +91,18 @@ ghcr_image_ready() {
 wait_for_ghcr_tag() {
   local tag="$1"
   local api_ref="${API_IMAGE_REPO}:${tag}"
+  local ws_ref="${REALTIME_IMAGE_REPO}:${tag}"
   local fe_ref="${FRONTEND_IMAGE_REPO}:${tag}"
   local started elapsed
 
   echo "==> 5a. Esperando imágenes GHCR (:${tag}) — Actions suele tardar ~2–5 min"
   echo "    API:      ${api_ref}"
+  echo "    WebSocket: ${ws_ref}"
   echo "    Frontend: ${fe_ref}"
 
   started="$(date +%s)"
   while true; do
-    if ghcr_image_ready "$api_ref" && ghcr_image_ready "$fe_ref"; then
+    if ghcr_image_ready "$api_ref" && ghcr_image_ready "$ws_ref" && ghcr_image_ready "$fe_ref"; then
       elapsed=$(( $(date +%s) - started ))
       echo "    Listas (${elapsed}s). Desplegando tag ${tag}"
       return 0
@@ -212,8 +215,9 @@ fi
 git pull --ff-only origin main
 
 # Re-evaluar compose tras el pull (si el script viejo eligió prod.yml al inicio,
-# no arrastrar MySQL local en el up de API/frontend).
+# no arrastrar MySQL local en el up de API, WebSocket y frontend).
 resolve_compose_file
+docker compose -f "$COMPOSE_FILE" config --quiet
 
 echo "==> 4. Migraciones SQL"
 if [[ -x "$PROJECT_DIR/scripts/run-migrations.sh" ]]; then
@@ -242,10 +246,10 @@ fi
 
 export VC_IMAGE_TAG="${IMAGE_TAG}"
 echo "==> 5b. Descargar imágenes GHCR (tag: ${IMAGE_TAG})"
-docker compose -f "$COMPOSE_FILE" pull api frontend
+docker compose -f "$COMPOSE_FILE" pull api realtime-ws frontend
 
-echo "==> 6. Reiniciar API y frontend"
-docker compose -f "$COMPOSE_FILE" up -d api frontend --remove-orphans
+echo "==> 6. Reiniciar API, WebSocket y frontend"
+docker compose -f "$COMPOSE_FILE" up -d api realtime-ws frontend --remove-orphans
 
 # Si quedó el MySQL Docker de un deploy anterior con prod.yml, apagarlo (RDS no lo usa).
 if use_rds && docker ps --format '{{.Names}}' 2>/dev/null | grep -qx vc-ingreso-mysql; then

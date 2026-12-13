@@ -1,22 +1,24 @@
 <header class="brand-bar fixed left-0 right-0 z-30 flex h-14 overflow-visible shadow-sm"
   style="top: var(--license-banner-h, 0px)">
-  <div class="flex min-w-0 flex-1 items-center justify-between h-full px-4 sm:px-6">
-    <div class="flex min-w-0 flex-1 items-center gap-3 sm:flex-initial">
-      <button id="mobile-sidebar-toggle" type="button" aria-controls="logo-sidebar" (click)="onMobileSidebarToggle($event)"
-        hlmBtn variant="ghost" size="icon" class="brand-bar-btn lg:hidden shrink-0">
-        <span class="sr-only">Abrir menú</span>
-        <ng-icon name="lucideMenu" size="1.25rem" />
-      </button>
-      <a routerLink="/" class="flex flex-shrink-0 items-center gap-2 rounded-lg py-1 pr-2 hover:opacity-90">
-        <span class="flex size-9 shrink-0 items-center justify-center rounded-lg bg-white p-1 ring-1 ring-[var(--brand-bar-border)]"><img src="assets/logo_VC5.png" class="size-full object-contain" alt="Logo Villa Club 5" /></span>
-        <div class="min-w-0">
-          <span class="block truncate text-base font-semibold leading-tight tracking-wide">VILLA CLUB 5</span>
-          <span class="block text-xs leading-tight opacity-75">Control de Acceso</span>
+  <div class="flex min-w-0 flex-1 items-center justify-between h-full px-2 sm:px-6">
+    <div class="flex min-w-0 flex-1 items-center gap-1 sm:gap-3 sm:flex-initial">
+      @if (!auth.isNeighbor()) {
+        <button id="mobile-sidebar-toggle" type="button" aria-controls="logo-sidebar" (click)="onMobileSidebarToggle($event)"
+          hlmBtn variant="ghost" size="icon" class="brand-bar-btn lg:hidden shrink-0">
+          <span class="sr-only">Abrir menú</span>
+          <ng-icon name="lucideMenu" size="1.25rem" />
+        </button>
+      }
+      <a routerLink="/" class="flex min-w-0 items-center gap-2 rounded-lg py-1 pr-2 hover:opacity-90">
+        <span class="flex size-9 shrink-0 items-center justify-center rounded-lg bg-white p-1 ring-1 ring-[var(--brand-bar-border)]"><img src="assets/logo_VC5.webp" class="size-full object-contain" alt="Logo Villa Club 5" /></span>
+        <div class="min-w-0 min-[365px]:block" [class.hidden]="!auth.isNeighbor()">
+          <span class="block truncate text-sm min-[365px]:text-base font-semibold leading-tight tracking-wide">VILLA CLUB 5</span>
+          <span class="block truncate text-xs leading-tight opacity-75">Control de Acceso</span>
         </div>
       </a>
     </div>
 
-    <div class="flex items-center gap-2 sm:gap-3">
+    <div class="flex shrink-0 items-center gap-0 sm:gap-3">
       <button type="button" aria-label="Comunicados" (click)="onBellClick()" hlmBtn variant="ghost" size="icon" class="brand-bar-btn relative">
         <ng-icon name="lucideBell" size="1.25rem" />
         @if (hasBellAlerts()) {
@@ -29,7 +31,7 @@
       </button>
 
       <div class="relative flex items-center">
-        <button type="button" (click)="userMenuOpen = !userMenuOpen" hlmBtn variant="ghost" class="brand-bar-btn gap-2 rounded-full px-1.5">
+        <button type="button" (click)="userMenuOpen = !userMenuOpen" hlmBtn variant="ghost" aria-label="Menú de usuario" [attr.aria-expanded]="userMenuOpen" class="brand-bar-btn gap-2 rounded-full px-1.5">
           <span class="sr-only">Menú de usuario</span>
           <img class="w-8 h-8 rounded-full object-cover ring-2 ring-[var(--brand-bar-border)]" [src]="getUserAvatarUrl(user)" alt="Usuario" />
           <span class="hidden md:inline text-sm font-medium truncate max-w-[140px]">{{ getUserDisplayName(user) }}</span>
@@ -57,6 +59,35 @@
     </div>
   </div>
 </header>
+
+@if (realtime.reconnecting()) {
+  <div class="sync-notice" role="status">Reconectando actualizaciones en vivo…</div>
+}
+@if (auth.isNeighbor()) {
+  <nav class="neighbor-nav lg:hidden" aria-label="Navegación del vecino">
+    <a routerLink="/" routerLinkActive="selected" [routerLinkActiveOptions]="{ exact: true }" ariaCurrentWhenActive="page">
+      <ng-icon name="lucideLayoutGrid" />Inicio
+    </a>
+    @if (auth.isSessionRolePersonValid() && user.house_id) {
+      <a routerLink="/my-house" routerLinkActive="selected" ariaCurrentWhenActive="page">
+        <ng-icon name="lucideHouse" />Mi casa
+      </a>
+    }
+    @if (auth.canGenerateHouseAccessQr()) {
+      <a class="qr-link" routerLink="/codigo-qr" routerLinkActive="selected" ariaCurrentWhenActive="page">
+        <ng-icon name="lucideQrCode" />Mi QR
+      </a>
+    }
+    @if (auth.canAccessReservationsPage()) {
+      <a routerLink="/reservations" routerLinkActive="selected" ariaCurrentWhenActive="page">
+        <ng-icon name="lucideCalendarDays" />Reservas
+      </a>
+    }
+    <button type="button" aria-controls="logo-sidebar" (click)="onMobileSidebarToggle($event)">
+      <ng-icon name="lucideEllipsis" />Más
+    </button>
+  </nav>
+}
 
 @if (isAnnouncementModalOpen) {
   <div vcModalBackdrop class="fixed inset-0 z-40 flex items-center justify-center bg-black/45 p-4"

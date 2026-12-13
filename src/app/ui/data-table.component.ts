@@ -14,6 +14,8 @@ import {
 } from '@angular/core';
 import { NgIcon, provideIcons } from '@ng-icons/core';
 import {
+  lucideChevronLeft,
+  lucideChevronRight,
   lucideArrowDown,
   lucideArrowUp,
   lucideChevronsUpDown,
@@ -71,6 +73,8 @@ export class TableMetaDirective {}
       lucideSearch,
       lucideFilter,
       lucideArrowUp,
+      lucideChevronLeft,
+      lucideChevronRight,
       lucideArrowDown,
       lucideChevronsUpDown,
     }),
@@ -164,7 +168,7 @@ export class TableMetaDirective {}
                 }
                 <dl class="grid min-w-0 flex-1 grid-cols-[minmax(0,6.5rem)_minmax(0,1fr)] items-baseline gap-x-3 gap-y-1.5 text-sm">
                   @for (cell of dataCells(row); track cell.id) {
-                    <dt class="truncate text-xs text-muted-foreground">{{ cellLabel(cell) }}</dt>
+                    <dt class="break-words text-xs text-muted-foreground">{{ cellLabel(cell) }}</dt>
                     <dd class="min-w-0 break-words text-foreground">
                       <ng-container *flexRenderCell="cell; let value">{{ value }}</ng-container>
                     </dd>
@@ -178,7 +182,7 @@ export class TableMetaDirective {}
               }
             </li>
           } @empty {
-            <li class="rounded-lg border border-border bg-card px-3 py-10 text-center text-sm text-muted-foreground">
+            <li role="status" class="rounded-xl border border-dashed border-border bg-card px-4 py-7 text-center text-sm text-muted-foreground">
               {{ emptyMessage() }}
             </li>
           }
@@ -253,7 +257,7 @@ export class TableMetaDirective {}
         </div>
       }
 
-      @if (showPagination()) {
+      @if (showPagination() && (filteredCount() > 0 || pageIndex() > 0)) {
         <div
           class="flex flex-col gap-3 text-sm text-muted-foreground sm:flex-row sm:items-center sm:justify-between"
         >
@@ -278,24 +282,26 @@ export class TableMetaDirective {}
               hlmBtn
               variant="outline"
               type="button"
-              class="h-11 min-w-24"
+              class="h-11 min-w-11 sm:min-w-24"
               [disabled]="!canPreviousPage()"
               (click)="previousPage()"
             >
-              Anterior
+              <ng-icon class="sm:hidden" aria-hidden="true" name="lucideChevronLeft" size="1.25rem" />
+              <span class="max-sm:sr-only">Anterior</span>
             </button>
-            <span class="min-w-24 text-center tabular-nums">
+            <span class="min-w-16 text-center tabular-nums">
               {{ pageIndex() + 1 }} / {{ pageCount() }}
             </span>
             <button
               hlmBtn
               variant="outline"
               type="button"
-              class="h-11 min-w-24"
+              class="h-11 min-w-11 sm:min-w-24"
               [disabled]="!canNextPage()"
               (click)="nextPage()"
             >
-              Siguiente
+              <ng-icon class="sm:hidden" aria-hidden="true" name="lucideChevronRight" size="1.25rem" />
+              <span class="max-sm:sr-only">Siguiente</span>
             </button>
           </div>
         </div>

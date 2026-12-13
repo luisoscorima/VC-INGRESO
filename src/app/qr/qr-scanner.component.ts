@@ -729,6 +729,16 @@ import {
       .scanner-controls__movement {
         flex: 0 0 auto;
       }
+      @media (max-width: 539px) {
+        .scanner-controls {
+          flex-direction: column;
+          align-items: stretch;
+        }
+        .scanner-controls__point { flex: auto; }
+        .scanner-controls .movement-toggle { display: flex; width: 100%; }
+        .scanner-controls .movement-toggle__btn { flex: 1; min-height: 44px; font-size: .875rem; }
+        .scanner-controls .scanner-controls__select { min-height: 44px; font-size: 1rem; }
+      }
       .scanner-controls__label {
         display: block;
         margin-bottom: 0.25rem;
@@ -804,7 +814,7 @@ import {
           padding: 0.5rem 0.875rem;
         }
       }
-      :host-context(.dark) .movement-toggle__btn {
+      :host-context(.dark) .movement-toggle__btn:not(.movement-toggle__btn--active-in):not(.movement-toggle__btn--active-out) {
         color: #9ca3af;
       }
       .movement-toggle__btn:hover:not(.movement-toggle__btn--active-in):not(.movement-toggle__btn--active-out) {
@@ -817,12 +827,12 @@ import {
         color: #e5e7eb;
       }
       .movement-toggle__btn--active-in {
-        background-color: #0d9488;
+        background-color: #0f766e;
         color: #ffffff;
         box-shadow: 0 1px 3px rgba(13, 148, 136, 0.35);
       }
       .movement-toggle__btn--active-out {
-        background-color: #d97706;
+        background-color: #aa480c;
         color: #ffffff;
         box-shadow: 0 1px 3px rgba(217, 119, 6, 0.35);
       }

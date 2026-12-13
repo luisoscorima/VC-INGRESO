@@ -1,6 +1,6 @@
 <app-page-shell
   title="Historial de accesos"
-  subtitle="Por defecto se muestran todos los registros (accesos normales y temporales) en todos los puntos."
+  subtitle="Por defecto: ayer y hoy, todos los puntos (accesos normales y temporales)."
 >
   <div pageActions class="flex flex-wrap gap-2">
     <button
@@ -80,15 +80,32 @@
   </div>
 
   <div class="relative">
-    @if (loading()) {
-      <div class="absolute inset-0 z-10 flex items-center justify-center rounded-lg bg-background/80">
-        <svg class="h-10 w-10 animate-spin text-primary" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" aria-hidden="true">
-          <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
-          <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z"></path>
-        </svg>
+    @if (loading() && !allRows().length) {
+      <div
+        class="pointer-events-none absolute inset-x-0 top-28 z-10 space-y-2 rounded-lg border border-border bg-background/95 p-3 sm:top-24"
+        aria-busy="true"
+        aria-label="Cargando historial"
+      >
+        @for (i of [1,2,3,4,5,6,7,8]; track i) {
+          <div class="flex items-center gap-3">
+            <hlm-skeleton class="h-10 w-10 shrink-0 rounded-md" />
+            <div class="flex min-w-0 flex-1 flex-col gap-2">
+              <hlm-skeleton class="h-4 w-40 max-w-full" />
+              <hlm-skeleton class="h-3 w-56 max-w-full" />
+            </div>
+            <hlm-skeleton class="hidden h-4 w-24 sm:block" />
+            <hlm-skeleton class="hidden h-4 w-20 md:block" />
+          </div>
+        }
       </div>
     }
 
+    @if (loadFailed()) {
+      <div role="alert" class="mb-3 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-border bg-card px-4 py-2 text-sm">
+        <span>No se pudo actualizar el historial.</span>
+        <button hlmBtn variant="outline" type="button" (click)="fetchHistory()">Reintentar</button>
+      </div>
+    }
     <app-data-table
       [table]="table"
       [globalFilter]="filterQuery()"

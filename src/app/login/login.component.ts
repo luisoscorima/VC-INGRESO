@@ -11,12 +11,11 @@ import { ModalBackdropDirective } from '../ui/modal-backdrop.directive';
 import { User } from "../user"
 import { ActivatedRoute, Router } from '@angular/router';
 import { ToastService as ToastrService } from '../ui/toast.service';
-import jsPDF from 'jspdf';
-import html2canvas from 'html2canvas';
 import { animate, state, style, transition, trigger } from '@angular/animations';
 import { UsersService } from '../users.service';
 import { AuthService } from '../auth.service';
 
+const REMEMBER_USERNAME_KEY = 'vc_remember_username';
 
 @Component({
     selector: 'app-login',
@@ -48,6 +47,7 @@ export class LoginComponent implements OnInit {
  
   username_system='';
   password_system='';
+  rememberUser = false;
 
   hide = true;
   isloading=false;
@@ -72,25 +72,14 @@ export class LoginComponent implements OnInit {
     private auth: AuthService,
   ) { }
 
-  searchItem(){
-
-  }
-
-
-
-  dateChange(value){
-
-  }
-
-
-  onKeyup(e){
-
-  }
-
-  login(){
-    this.isloading=true;
+  login(): void {
+    if (this.isloading) return;
     this.username_system=this.username_system.trim();
-    this.password_system=this.password_system.trim();
+    if (!this.username_system || !this.password_system) {
+      this.toastr.warning('Ingresa un usuario y contraseña');
+      return;
+    }
+    this.isloading = true;
 
     this.auth.login(this.username_system, this.password_system).subscribe({
       next: (user: User) => {
@@ -115,17 +104,18 @@ export class LoginComponent implements OnInit {
       },
       error: (err) => {
         this.isloading = false;
-        if (this.username_system === '' || this.password_system === '') {
-          this.toastr.warning('Ingresa un usuario y contraseña');
-        } else {
-          this.toastr.error(err?.message || 'Usuario y/o contraseña incorrecto(s)');
-        }
+        this.toastr.error(err?.message || 'Usuario y/o contraseña incorrecto(s)');
       }
     });
   }
 
 
   ngOnInit() {
+    const remembered = localStorage.getItem(REMEMBER_USERNAME_KEY);
+    if (remembered) {
+      this.username_system = remembered;
+      this.rememberUser = true;
+    }
     this.route.queryParams.subscribe(q => {
       if (q['username']) this.username_system = q['username'];
     });
@@ -142,6 +132,11 @@ export class LoginComponent implements OnInit {
   }
 
   proceedAfterLogin(): void {
+    if (this.rememberUser && this.username_system) {
+      localStorage.setItem(REMEMBER_USERNAME_KEY, this.username_system);
+    } else {
+      localStorage.removeItem(REMEMBER_USERNAME_KEY);
+    }
     this.isloading = false;
     this.toastr.success('Inicio de sesión exitoso');
     this.router.navigateByUrl('/', { replaceUrl: true });

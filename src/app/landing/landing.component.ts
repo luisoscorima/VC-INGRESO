@@ -1,3 +1,6 @@
+import { RouterLink } from '@angular/router';
+import { NgIcon, provideIcons } from '@ng-icons/core';
+import { lucideX, lucideMenu, lucideShieldCheck, lucideArrowRight, lucideTriangleAlert, lucideZap, lucideQrCode, lucideLayoutDashboard, lucideCalendarCheck, lucideCar, lucideUserCog, lucideChartColumn } from '@ng-icons/lucide';
 import {
   AfterViewInit,
   Component,
@@ -14,16 +17,18 @@ import {
     selector: 'app-landing',
     templateUrl: './landing.component.html',
     styleUrls: ['./landing.component.css'],
-    standalone: false
+    standalone: true,
+    imports: [RouterLink, NgIcon],
+    providers: [provideIcons({ lucideX, lucideMenu, lucideShieldCheck, lucideArrowRight, lucideTriangleAlert, lucideZap, lucideQrCode, lucideLayoutDashboard, lucideCalendarCheck, lucideCar, lucideUserCog, lucideChartColumn })]
 })
 export class LandingComponent implements OnInit, AfterViewInit, OnDestroy {
   private readonly doc = inject(DOCUMENT);
   private readonly host = inject(ElementRef<HTMLElement>);
 
-  /** Misma imagen institucional que el login (`src/assets/BG-INGRESO-VC5.png`). */
-  readonly condoBackgroundUrl = 'assets/BG-INGRESO-VC5.png';
+  /** Misma imagen institucional que el login (`src/assets/BG-INGRESO-VC5.webp`). */
+  readonly condoBackgroundUrl = 'assets/BG-INGRESO-VC5.webp';
 
-  readonly logoUrl = 'assets/logo_VC5.png';
+  readonly logoUrl = 'assets/logo_VC5.webp';
 
   menuOpen = false;
   impactWord = 'SEGURIDAD';

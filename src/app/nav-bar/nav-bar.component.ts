@@ -1,9 +1,10 @@
 import { CommonModule } from '@angular/common';
-import { Component, HostListener, OnInit } from '@angular/core';
+import { Component, HostListener, OnInit, inject } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { RouterLink } from '@angular/router';
+import { RealtimeService } from '../realtime/realtime.service';
+import { RouterLink, RouterLinkActive } from '@angular/router';
 import { NgIcon, provideIcons } from '@ng-icons/core';
-import { lucideBell, lucideLogOut, lucideMenu, lucideMoon, lucideSun, lucideX } from '@ng-icons/lucide';
+import { lucideBell, lucideLogOut, lucideMenu, lucideHouse, lucideLayoutGrid, lucideQrCode, lucideCalendarDays, lucideEllipsis, lucideMoon, lucideSun, lucideX } from '@ng-icons/lucide';
 import { HlmBadgeImports } from '@spartan-ng/helm/badge';
 import { HlmButtonImports } from '@spartan-ng/helm/button';
 import { HlmCardImports } from '@spartan-ng/helm/card';
@@ -43,6 +44,7 @@ interface SurveyItem {
         CommonModule,
         FormsModule,
         RouterLink,
+        RouterLinkActive,
         NgIcon,
         ModalBackdropDirective,
         ...HlmButtonImports,
@@ -51,10 +53,11 @@ interface SurveyItem {
         ...HlmInputImports,
     ],
     providers: [
-        provideIcons({ lucideMenu, lucideBell, lucideSun, lucideMoon, lucideLogOut, lucideX }),
+        provideIcons({ lucideMenu, lucideHouse, lucideLayoutGrid, lucideQrCode, lucideCalendarDays, lucideEllipsis, lucideBell, lucideSun, lucideMoon, lucideLogOut, lucideX }),
     ],
 })
 export class NavBarComponent extends AppShellBase implements OnInit {
+  readonly realtime = inject(RealtimeService);
   announcements: AnnouncementItem[] = [];
   activeAnnouncements: AnnouncementItem[] = [];
   announcementQueue: AnnouncementItem[] = [];
@@ -97,6 +100,7 @@ export class NavBarComponent extends AppShellBase implements OnInit {
       return;
     }
     if (!this.currentAnnouncement) {
+      this.toastr.info('No hay comunicados ni encuestas pendientes.');
       return;
     }
     this.isAnnouncementModalOpen = true;

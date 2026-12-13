@@ -2,12 +2,11 @@ import { AfterViewInit, Component, OnDestroy, OnInit, inject } from '@angular/co
 import { NgClass } from '@angular/common';
 import { NavigationEnd, NavigationStart, RouterOutlet } from '@angular/router';
 import { AppShellBase } from './app-shell.base';
-import { VersionCheckService } from './version-check.service';
+import { RealtimeService } from './realtime/realtime.service';
 import { NavBarComponent } from './nav-bar/nav-bar.component';
 import { SideNavComponent } from './side-nav/side-nav.component';
 import { LicenseAlertBannerComponent } from './license-alert-banner/license-alert-banner.component';
 import { AppToasterComponent } from './ui/app-toaster.component';
-import { AppSharedModule } from './app-shared.module';
 import { SwUpdateService } from './ui/sw-update.service';
 
 import {
@@ -27,7 +26,6 @@ import {
         SideNavComponent,
         LicenseAlertBannerComponent,
         AppToasterComponent,
-        AppSharedModule,
     ],
 })
 export class AppComponent extends AppShellBase implements OnInit, AfterViewInit, OnDestroy {
@@ -37,10 +35,9 @@ export class AppComponent extends AppShellBase implements OnInit, AfterViewInit,
 
   private focusGuardObserver: MutationObserver | null = null;
   private readonly swUpdate = inject(SwUpdateService);
-  private readonly versionCheck = inject(VersionCheckService);
+  protected readonly realtime = inject(RealtimeService);
 
   ngOnInit() {
-    this.versionCheck.start();
     this.swUpdate.start();
     this.initThemeFromStorage();
     // Reflect auth state changes (login/logout) without reload
@@ -49,6 +46,9 @@ export class AppComponent extends AppShellBase implements OnInit, AfterViewInit,
       if (user) {
         this.user = user;
         this.usersService.setUsr(user);
+        this.realtime.start();
+      } else {
+        this.realtime.stop();
       }
     });
 

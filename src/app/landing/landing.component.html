@@ -11,7 +11,7 @@
             <img [src]="logoUrl" alt="" class="vl-logo-img vl-logo-img--sm" />
           </span>
           <button type="button" class="vl-icon-btn" (click)="closeMenu()" aria-label="Cerrar menú">
-            <i class="ri-close-line" aria-hidden="true"></i>
+            <ng-icon name="lucideX" aria-hidden="true" />
           </button>
         </div>
 
@@ -22,7 +22,7 @@
       </div>
 
       <button type="button" class="vl-icon-btn vl-menu-toggle" (click)="openMenu()" aria-label="Abrir menú" [attr.aria-expanded]="menuOpen">
-        <i class="ri-menu-line" aria-hidden="true"></i>
+        <ng-icon name="lucideMenu" aria-hidden="true" />
       </button>
     </div>
   </nav>
@@ -36,7 +36,7 @@
 
         <div class="vl-hero-content" data-reveal>
           <div class="vl-Badge">
-            <i class="ri-shield-check-line" aria-hidden="true"></i>
+            <ng-icon name="lucideShieldCheck" aria-hidden="true" />
             Acceso inteligente
           </div>
           <p class="vl-hero-kicker">Sistema VC-Ingreso</p>
@@ -52,7 +52,7 @@
           </p>
           <div class="vl-button-group">
             <a routerLink="/login" class="vl-Button vl-Button--primary">
-              Iniciar sesión <i class="ri-arrow-right-line" aria-hidden="true"></i>
+              Iniciar sesión <ng-icon name="lucideArrowRight" aria-hidden="true" />
             </a>
             <a routerLink="/registro" class="vl-Button vl-Button--outline">Registro de propietarios</a>
           </div>
@@ -72,7 +72,7 @@
         <div class="vl-table-grid">
           <div class="vl-table-wrapper">
             <h2 id="vl-problematica-title" class="vl-section-heading">
-              <i class="ri-alert-line" aria-hidden="true"></i> Problemática actual
+              <ng-icon name="lucideTriangleAlert" aria-hidden="true" /> Problemática actual
             </h2>
             <table>
               <thead>
@@ -112,7 +112,7 @@
 
           <div class="vl-table-wrapper">
             <h2 class="vl-section-heading">
-              <i class="ri-flashlight-line" aria-hidden="true"></i> Consecuencias
+              <ng-icon name="lucideZap" aria-hidden="true" /> Consecuencias
             </h2>
             <table>
               <thead>
@@ -160,7 +160,7 @@
       <h2 id="vl-ventajas-title" class="vl-sr-only">Ventajas del sistema</h2>
       <div class="vl-cards-container" data-reveal>
         <article class="vl-Card">
-          <i class="ri-qr-code-line vl-Card-icon" aria-hidden="true"></i>
+          <ng-icon name="lucideQrCode" class="vl-Card-icon" aria-hidden="true" />
           <div>
             <h3 class="vl-Card-title">QR dinámicos</h3>
             <ul class="vl-Card-list">
@@ -172,7 +172,7 @@
         </article>
 
         <article class="vl-Card">
-          <i class="ri-dashboard-line vl-Card-icon" aria-hidden="true"></i>
+          <ng-icon name="lucideLayoutDashboard" class="vl-Card-icon" aria-hidden="true" />
           <div>
             <h3 class="vl-Card-title">Aforo en tiempo real</h3>
             <ul class="vl-Card-list">
@@ -184,7 +184,7 @@
         </article>
 
         <article class="vl-Card">
-          <i class="ri-calendar-check-line vl-Card-icon" aria-hidden="true"></i>
+          <ng-icon name="lucideCalendarCheck" class="vl-Card-icon" aria-hidden="true" />
           <div>
             <h3 class="vl-Card-title">Reservas inteligentes</h3>
             <ul class="vl-Card-list">
@@ -196,7 +196,7 @@
         </article>
 
         <article class="vl-Card">
-          <i class="ri-car-line vl-Card-icon" aria-hidden="true"></i>
+          <ng-icon name="lucideCar" class="vl-Card-icon" aria-hidden="true" />
           <div>
             <h3 class="vl-Card-title">Control vehicular</h3>
             <ul class="vl-Card-list">
@@ -208,7 +208,7 @@
         </article>
 
         <article class="vl-Card">
-          <i class="ri-user-settings-line vl-Card-icon" aria-hidden="true"></i>
+          <ng-icon name="lucideUserCog" class="vl-Card-icon" aria-hidden="true" />
           <div>
             <h3 class="vl-Card-title">Autonomía vecinal</h3>
             <ul class="vl-Card-list">
@@ -220,7 +220,7 @@
         </article>
 
         <article class="vl-Card">
-          <i class="ri-bar-chart-2-line vl-Card-icon" aria-hidden="true"></i>
+          <ng-icon name="lucideChartColumn" class="vl-Card-icon" aria-hidden="true" />
           <div>
             <h3 class="vl-Card-title">Reportes</h3>
             <ul class="vl-Card-list">

@@ -99,6 +99,7 @@ const actionIcons = {
 };
 
 import { PhotoPreviewService } from '../ui/photo-preview.service';
+import { finalize } from 'rxjs';
 @Component({
   selector: 'app-my-house-person-photo',
   standalone: true,
@@ -577,6 +578,8 @@ export class MyHouseExternalActionsCell {
     providers: [provideIcons({ lucidePlus, lucideX })],
 })
 export class MyHouseComponent implements OnInit {
+  /** Petición de guardado en curso: evita doble envío mientras el modal sigue abierto. */
+  readonly myHouseSaving = signal(false);
   private readonly photoPreview = inject(PhotoPreviewService);
 
   private readonly cdr = inject(ChangeDetectorRef);
@@ -1762,8 +1765,8 @@ export class MyHouseComponent implements OnInit {
       status_reason: this.userToAdd.status_reason || ''
     };
 
-    this.closeMyHouseModals(); // validación OK: cerrar antes de enviar
-    this.usersService.createPerson(newVisitPerson).subscribe({
+    this.myHouseSaving.set(true);
+    this.usersService.createPerson(newVisitPerson).pipe(finalize(() => this.myHouseSaving.set(false))).subscribe({
       next: () => {
         this.toastr.success('Visita creada correctamente');
         this.handleSuccess();
@@ -1804,8 +1807,8 @@ export class MyHouseComponent implements OnInit {
       status_system: this.userToEdit.status_system || 'ACTIVO'
     };
 
-    this.closeMyHouseModals(); // validación OK: cerrar antes de enviar
-    this.usersService.updatePerson(personId, updateVisitPayload).subscribe({
+    this.myHouseSaving.set(true);
+    this.usersService.updatePerson(personId, updateVisitPayload).pipe(finalize(() => this.myHouseSaving.set(false))).subscribe({
       next: () => {
         this.toastr.success('Visita actualizada correctamente');
         this.handleSuccess();
@@ -1910,8 +1913,8 @@ export class MyHouseComponent implements OnInit {
     if (!petPayload.photo_url?.trim()) {
       delete petPayload.photo_url;
     }
-    this.closeMyHouseModals(); // validación OK: cerrar antes de enviar
-    this.petsService.createPet(petPayload).subscribe({
+    this.myHouseSaving.set(true);
+    this.petsService.createPet(petPayload).pipe(finalize(() => this.myHouseSaving.set(false))).subscribe({
       next: () => {
         this.toastr.success('Mascota registrada correctamente.');
         this.handleSuccess();
@@ -1942,8 +1945,8 @@ export class MyHouseComponent implements OnInit {
         (this.petToEdit as any).owner_id = pid;
       }
     }
-    this.closeMyHouseModals(); // validación OK: cerrar antes de enviar
-    this.petsService.updatePet(id, this.petToEdit).subscribe({
+    this.myHouseSaving.set(true);
+    this.petsService.updatePet(id, this.petToEdit).pipe(finalize(() => this.myHouseSaving.set(false))).subscribe({
       next: () => {
         this.toastr.success('Mascota actualizada correctamente.');
         this.handleSuccess();
@@ -1955,6 +1958,8 @@ export class MyHouseComponent implements OnInit {
   }
 
   private handleSuccess() {
+    // Cerrar solo cuando el servidor confirmó: ante un error el formulario conserva lo escrito.
+    this.closeMyHouseModals();
     this.clean();
     this.ngOnInit();
   }
@@ -2015,8 +2020,8 @@ export class MyHouseComponent implements OnInit {
       }
     }
 
-    this.closeMyHouseModals(); // validación OK: cerrar antes de enviar
-    this.usersService.createPerson(newPerson).subscribe({
+    this.myHouseSaving.set(true);
+    this.usersService.createPerson(newPerson).pipe(finalize(() => this.myHouseSaving.set(false))).subscribe({
       next: (resCreate: any) => {
         const personId = Number(resCreate?.data?.id || resCreate?.id || 0);
         if (!this.enableSystemAccessNew) {
@@ -2071,7 +2076,6 @@ export class MyHouseComponent implements OnInit {
   }
 
   saveEditUser(){
-    this.closeMyHouseModals(); // validación OK: cerrar antes de enviar
     const personId = (this.userToEdit as any).person_id || (this.userToEdit as any).id;
     if (personId) {
       const updatePersonPayload: any = {
@@ -2091,7 +2095,8 @@ export class MyHouseComponent implements OnInit {
         status_reason: this.userToEdit.status_reason || '',
         status_system: this.userToEdit.status_system || 'ACTIVO'
       };
-      this.usersService.updatePerson(personId, updatePersonPayload).subscribe({
+      this.myHouseSaving.set(true);
+      this.usersService.updatePerson(personId, updatePersonPayload).pipe(finalize(() => this.myHouseSaving.set(false))).subscribe({
         next: () => {
           if (!this.enableSystemAccessEdit) {
             this.toastr.success('Persona actualizada correctamente');
@@ -2163,7 +2168,8 @@ export class MyHouseComponent implements OnInit {
     }
 
     // Fallback: actualizar usuario si no tiene person_id
-    this.usersService.updateUser(this.userToEdit).subscribe(resUpdateUser=>{
+    this.myHouseSaving.set(true);
+    this.usersService.updateUser(this.userToEdit).pipe(finalize(() => this.myHouseSaving.set(false))).subscribe(resUpdateUser=>{
       if(resUpdateUser){
         this.toastr.success('Usuario actualizado correctamente');
         this.handleSuccess();
@@ -2298,8 +2304,8 @@ saveEditVehicle(){
   } else {
     (payloadEdit as any).license_plate = null;
   }
-  this.closeMyHouseModals(); // validación OK: cerrar antes de enviar
-  this.entranceService.updateVehicle(payloadEdit).subscribe({
+  this.myHouseSaving.set(true);
+  this.entranceService.updateVehicle(payloadEdit).pipe(finalize(() => this.myHouseSaving.set(false))).subscribe({
     next:(resUpdate:any)=>{
       if(resUpdate.success){
         this.toastr.success(resUpdate.message);
@@ -2360,8 +2366,8 @@ saveNewVehicle(): void {
   } else {
     (payloadNew as any).license_plate = null;
   }
-  this.closeMyHouseModals(); // validación OK: cerrar antes de enviar
-  this.entranceService.addVehicle(payloadNew).subscribe({
+  this.myHouseSaving.set(true);
+  this.entranceService.addVehicle(payloadNew).pipe(finalize(() => this.myHouseSaving.set(false))).subscribe({
     next:(res:any)=>{
       if(res.success){
         this.toastr.success(res.message);
@@ -2508,8 +2514,8 @@ saveNewVehicle(): void {
       return;
     }
   
-    this.closeMyHouseModals(); // validación OK: cerrar antes de enviar
-    this.entranceService.updateExternalVehicle(this.externalVehicleToEdit).subscribe({
+    this.myHouseSaving.set(true);
+    this.entranceService.updateExternalVehicle(this.externalVehicleToEdit).pipe(finalize(() => this.myHouseSaving.set(false))).subscribe({
       next: (resUpdateExternalVehicle: any) => {
         if (resUpdateExternalVehicle.success) {
           this.toastr.success(resUpdateExternalVehicle.message);
@@ -2546,8 +2552,8 @@ saveNewVehicle(): void {
       duration_minutes: this.externalDurationMinutes,
     } as ExternalVehicle;
 
-    this.closeMyHouseModals(); // validación OK: cerrar antes de enviar
-    this.entranceService.addExternalVehicle(payload).subscribe({
+    this.myHouseSaving.set(true);
+    this.entranceService.addExternalVehicle(payload).pipe(finalize(() => this.myHouseSaving.set(false))).subscribe({
       next: (res: any) => {
         if (res.success) {
           this.toastr.success(res.message);

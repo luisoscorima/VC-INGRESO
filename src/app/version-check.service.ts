@@ -1,4 +1,4 @@
-import { Injectable, OnDestroy } from '@angular/core';
+import { Injectable, OnDestroy, isDevMode } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { toast } from '@spartan-ng/brain/sonner';
 import { Subscription, interval } from 'rxjs';
@@ -12,40 +12,35 @@ interface DeployVersionInfo {
 }
 
 /**
- * Detecta cuando hay un despliegue nuevo y pide recargar la app.
- * Evita que usuarios queden con JS en caché (p. ej. pantallas de licencia ya eliminadas).
+ * Respaldo para navegadores sin service worker. La recarga siempre es voluntaria.
  */
 @Injectable({ providedIn: 'root' })
 export class VersionCheckService implements OnDestroy {
   private pollSub: Subscription | null = null;
+  private started = false;
   private notified = false;
   private readonly onFocus = () => this.checkNow();
 
   constructor(private http: HttpClient) {}
 
   start(): void {
-    if (typeof window === 'undefined') {
+    if (isDevMode() || typeof window === 'undefined' || this.started) {
       return;
     }
+    this.started = true;
     this.checkNow();
     this.pollSub = interval(CHECK_INTERVAL_MS).subscribe(() => this.checkNow());
     window.addEventListener('focus', this.onFocus);
-    document.addEventListener('visibilitychange', this.onVisibility);
   }
 
   ngOnDestroy(): void {
     this.pollSub?.unsubscribe();
+    this.pollSub = null;
+    this.started = false;
     if (typeof window !== 'undefined') {
       window.removeEventListener('focus', this.onFocus);
-      document.removeEventListener('visibilitychange', this.onVisibility);
     }
   }
-
-  private readonly onVisibility = (): void => {
-    if (document.visibilityState === 'visible') {
-      this.checkNow();
-    }
-  };
 
   private checkNow(): void {
     const url = `version.json?_=${Date.now()}`;
@@ -66,11 +61,13 @@ export class VersionCheckService implements OnDestroy {
       sessionStorage.setItem(STORAGE_KEY, remoteVersion);
       return;
     }
-    if (stored === remoteVersion || this.notified) {
-      return;
-    }
+    if (stored !== remoteVersion) this.notifyUpdate();
+  }
+
+  notifyUpdate(): void {
+    if (this.notified) return;
     this.notified = true;
-    toast.info('Actualización disponible: pulse para recargar.', {
+    toast.info('Actualización disponible. Guarda tus cambios antes de recargar.', {
       duration: Number.POSITIVE_INFINITY,
       action: {
         label: 'Recargar',
@@ -82,7 +79,7 @@ export class VersionCheckService implements OnDestroy {
     });
   }
 
-  reloadApp(): void {
+  private reloadApp(): void {
     sessionStorage.removeItem(STORAGE_KEY);
     window.location.reload();
   }

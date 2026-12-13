@@ -1,3 +1,8 @@
+import { RouterLink } from '@angular/router';
+import { NgIcon, provideIcons } from '@ng-icons/core';
+import { lucideHouse, lucideBuilding2, lucideStore, lucideCamera, lucideChevronLeft } from '@ng-icons/lucide';
+import { CommonModule } from '@angular/common';
+import { FormsModule, ReactiveFormsModule } from '@angular/forms';
 import { Component, OnInit } from '@angular/core';
 import { AbstractControl, FormArray, FormBuilder, FormGroup, Validators } from '@angular/forms';
 import { Router } from '@angular/router';
@@ -33,14 +38,14 @@ const DOC_TYPES: readonly IdentityDocumentType[] = IDENTITY_DOCUMENT_TYPES;
 /** Estado civil (guardado en mayúsculas en BD, alineado con apidev/Nuevo Residente) */
 const CIVIL_STATUS_OPTIONS = ['SOLTERO', 'CASADO', 'CONVIVIENTE', 'VIUDO', 'DIVORCIADO', 'OTRO'];
 /** Categoría de mascota (plan: PERRO, GATO, AVE, pequeño mamífero, Acuático, EXÓTICO, OTROS) */
-const PET_CATEGORY_OPTIONS: { value: string; label: string; icon: string }[] = [
-  { value: 'PERRO', label: 'Perro', icon: '🐕' },
-  { value: 'GATO', label: 'Gato', icon: '🐈' },
-  { value: 'AVE', label: 'Ave', icon: '🐦' },
-  { value: 'PEQUEÑO MAMÍFERO', label: 'Pequeño mamífero', icon: '🐹' },
-  { value: 'ACUÁTICO', label: 'Acuático', icon: '🐠' },
-  { value: 'EXÓTICO', label: 'Exótico', icon: '🦎' },
-  { value: 'OTRO', label: 'Otros', icon: '📝' }
+const PET_CATEGORY_OPTIONS: { value: string; label: string }[] = [
+  { value: 'PERRO', label: 'Perro' },
+  { value: 'GATO', label: 'Gato' },
+  { value: 'AVE', label: 'Ave' },
+  { value: 'PEQUEÑO MAMÍFERO', label: 'Pequeño mamífero' },
+  { value: 'ACUÁTICO', label: 'Acuático' },
+  { value: 'EXÓTICO', label: 'Exótico' },
+  { value: 'OTRO', label: 'Otros' }
 ];
 /** Colores comunes vehículos (para círculos de selección rápida) */
 const VEHICLE_COLOR_PRESETS = ['Blanco', 'Negro', 'Plata', 'Gris', 'Rojo', 'Azul', 'Verde', 'Beige', 'Otro'];
@@ -49,16 +54,18 @@ const PET_COLOR_PRESETS = ['Blanco', 'Negro', 'Café', 'Gris', 'Crema', 'Atigrad
 
 /** Opciones para "Tipo de vivienda": botones con ícono + texto */
 const HOUSE_TYPE_OPTIONS: { value: string; label: string; icon: string }[] = [
-  { value: 'CASA', label: 'Casa', icon: '🏠' },
-  { value: 'DEPARTAMENTO', label: 'Departamento', icon: '🏢' },
-  { value: 'LOCAL COMERCIAL', label: 'Comercio', icon: '🏪' }
+  { value: 'CASA', label: 'Casa', icon: 'lucideHouse' },
+  { value: 'DEPARTAMENTO', label: 'Departamento', icon: 'lucideBuilding2' },
+  { value: 'LOCAL COMERCIAL', label: 'Comercio', icon: 'lucideStore' }
 ];
 
 @Component({
     selector: 'app-public-registration',
     templateUrl: './public-registration.component.html',
     styleUrls: ['./public-registration.component.css'],
-    standalone: false
+    standalone: true,
+    imports: [CommonModule, FormsModule, ReactiveFormsModule, RouterLink, NgIcon],
+    providers: [provideIcons({ lucideHouse, lucideBuilding2, lucideStore, lucideCamera, lucideChevronLeft })]
 })
 export class PublicRegistrationComponent implements OnInit {
   step = 1;
@@ -109,7 +116,10 @@ export class PublicRegistrationComponent implements OnInit {
     this.loadHouses();
   }
 
-  private loadHouses(): void {
+  housesFailed = false;
+
+  loadHouses(): void {
+    this.housesFailed = false;
     this.loadingHouses = true;
     this.publicReg.getHouses().subscribe({
       next: (res) => {
@@ -119,7 +129,7 @@ export class PublicRegistrationComponent implements OnInit {
       },
       error: () => {
         this.loadingHouses = false;
-        this.toastr.error('No se pudo cargar la lista de domicilios.');
+        this.housesFailed = true;
       }
     });
   }

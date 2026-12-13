@@ -4,6 +4,7 @@ import {
   Component,
   EventEmitter,
   Input,
+  OnDestroy,
   OnInit,
   Output,
   computed,
@@ -40,7 +41,7 @@ import {
   buildScanContextFromHistoryRow,
 } from '../incidents/access-incident.service';
 import { ApiService } from '../api.service';
-import { todayYmdInAppTimeZone } from '../app-date.util';
+import { addDaysYmd, todayYmdInAppTimeZone } from '../app-date.util';
 import { operatorDecisionLabel, OperatorDecision } from '../shared/operator-decision';
 import {
   accessDetailsActionLabel,
@@ -50,7 +51,6 @@ import {
   parseAccessLogScanStatus,
 } from '../shared/access-details.util';
 import { AccessDetailsDialogData } from '../qr/access-details-dialog.component';
-import * as XLSX from 'xlsx';
 import {
   ExpandableRowId,
   isExpandableRowOpen,
@@ -60,7 +60,8 @@ import {
   extractDocAndPlateFromPhotos,
   PhotoOcrExtractResult,
 } from '../shared/photo-ocr';
-import { firstValueFrom } from 'rxjs';
+import { Subscription, firstValueFrom } from 'rxjs';
+import { RealtimeService } from '../realtime/realtime.service';
 
 type HistoryTableCol =
   | 'ocr'
@@ -176,7 +177,7 @@ function parseResultNotes(row: HistoryRow): string[] {
     return [];
   }
 
-  return observation
+  const notes = observation
     .split('|')
     .map((part) => part.trim())
     .filter(Boolean)
@@ -204,6 +205,10 @@ function parseResultNotes(row: HistoryRow): string[] {
       return part;
     })
     .filter((note): note is string => Boolean(note));
+  if (hasEffectiveEntry(row) && parseResultStatus(row) === 'DENEGADO') {
+    notes.unshift('Ingreso autorizado después');
+  }
+  return notes;
 }
 
 import { ConfirmService } from '../ui/confirm.service';
@@ -967,8 +972,10 @@ export class HistoryRowCell {
     ],
     providers: [provideIcons({ lucideDownload, lucideColumns3, lucideScanLine })],
 })
-export class HistoryComponent implements OnInit {
+export class HistoryComponent implements OnInit, OnDestroy {
   private readonly confirmDlg = inject(ConfirmService);
+  private readonly realtime = inject(RealtimeService);
+  private realtimeSub: Subscription | null = null;
   expandedElement!: Item;
 
   fechaInicial = signal<Date | null>(null);
@@ -979,6 +986,7 @@ export class HistoryComponent implements OnInit {
   readonly accessPointOptions = signal<HistoryAccessPointOption[]>([]);
 
   readonly loading = signal(false);
+  readonly loadFailed = signal(false);
   /** Ignora respuestas obsoletas si el usuario cambia filtros mientras carga. */
   private historyRequestSeq = 0;
 
@@ -1216,6 +1224,8 @@ export class HistoryComponent implements OnInit {
   );
 
   readonly emptyMessage = computed(() => {
+    if (this.loading()) return 'Cargando historial…';
+    if (this.loadFailed()) return 'Historial no disponible.';
     const q = this.filterQuery().trim();
     return q
       ? `No hay filas que coincidan con «${q}».`
@@ -1292,6 +1302,8 @@ export class HistoryComponent implements OnInit {
     columns: this.buildColumns(),
     data: this.manualPage() ? this.allRows() : this.filteredRows(),
     manualPagination: this.manualPage(),
+    // Con paginación de servidor el orden en cliente solo afectaría a la página actual.
+    enableSorting: !this.manualPage(),
     rowCount: this.manualPage() ? this.serverTotal() : undefined,
     autoResetPageIndex: false,
     getRowId: (row) => this.getHistoryRowId(row),
@@ -1392,7 +1404,7 @@ export class HistoryComponent implements OnInit {
     );
   }
 
-  exportExcel(): void {
+  async exportExcel(): Promise<void> {
     const rows = this.hasLocalFilter()
       ? this.filteredRows()
       : this.serverPagingActive() && this.serverTotal() > this.allRows().length
@@ -1441,6 +1453,7 @@ export class HistoryComponent implements OnInit {
         : {}),
       ...(this.showDayColumn ? { MOVIMIENTOS_DIA: this.sameDayCount(r) } : {}),
     }));
+    const XLSX = await import('xlsx');
     const ws = XLSX.utils.json_to_sheet(data);
     const wb = XLSX.utils.book_new();
     XLSX.utils.book_append_sheet(wb, ws, 'Historial');
@@ -1901,6 +1914,7 @@ export class HistoryComponent implements OnInit {
     if (!silent) {
       this.loading.set(true);
     }
+    this.loadFailed.set(false);
     const requestSeq = ++this.historyRequestSeq;
     const point = this.accessPointId();
     const ap = point != null && point > 0 ? String(point) : undefined;
@@ -1927,7 +1941,7 @@ export class HistoryComponent implements OnInit {
         }
         console.error('Error al obtener el historial:', err);
         this.loading.set(false);
-        this.toastr.error('No se pudo cargar el historial.');
+        this.loadFailed.set(true);
       },
     });
   }
@@ -1943,12 +1957,13 @@ export class HistoryComponent implements OnInit {
     const ymd = todayYmdInAppTimeZone();
     const [y, m, d] = ymd.split('-').map((n) => Number(n));
     const today = new Date(y, m - 1, d);
-    // Últimos 7 días inclusive (hoy y 6 anteriores).
+    // Ayer + hoy (rango corto para carga rápida).
     const from = new Date(today);
-    from.setDate(from.getDate() - 6);
+    from.setDate(from.getDate() - 1);
     this.fechaInicial.set(from);
     this.fechaFinal.set(today);
 
+    this.fetchHistory();
     this.entranceService.getAllAccessPoints({ includeInactive: true }).subscribe({
       next: (raw: unknown) => {
         const list = Array.isArray(raw) ? raw : [];
@@ -1964,14 +1979,31 @@ export class HistoryComponent implements OnInit {
         if (!this.accessPointOptions().length) {
           this.toastr.warning('No hay puntos de acceso configurados.');
         }
-
-        this.fetchHistory();
       },
       error: () => {
         this.toastr.error('No se pudieron cargar los puntos de acceso.');
-        this.loading.set(false);
       },
     });
+
+    this.realtimeSub = this.realtime.onAccessChanged(this.accessPointId).subscribe(() => {
+      const today = todayYmdInAppTimeZone();
+      const yesterday = addDaysYmd(today, -1);
+      const fi = this.toYmd(this.fechaInicial());
+      const ff = this.toYmd(this.fechaFinal());
+      if (!fi || !ff) {
+        return;
+      }
+      // Solo refresca si el rango cubre hoy o ayer (eventos nuevos).
+      if (ff < yesterday || fi > today) {
+        return;
+      }
+      this.fetchHistory({ silent: true });
+    });
+  }
+
+  ngOnDestroy(): void {
+    this.realtimeSub?.unsubscribe();
+    this.realtimeSub = null;
   }
 
   viewDetail(row: HistoryRow): void {
@@ -2342,7 +2374,7 @@ export class HistoryComponent implements OnInit {
 
     const status = this.resultStatus(row);
     if (status === 'DENEGADO') {
-      lines.push('Nota: acceso denegado — no ingresó al condominio');
+      lines.push(hasEffectiveEntry(row) ? 'Ingreso autorizado después del rechazo inicial' : 'Acceso denegado sin ingreso');
     }
 
     return lines.join('\n');

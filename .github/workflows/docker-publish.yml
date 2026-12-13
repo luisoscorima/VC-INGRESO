@@ -13,6 +13,7 @@ permissions:
 env:
   REGISTRY: ghcr.io
   API_IMAGE: ghcr.io/luisoscorima/vc-ingreso-api
+  REALTIME_IMAGE: ghcr.io/luisoscorima/vc-ingreso-realtime-ws
   FRONTEND_IMAGE: ghcr.io/luisoscorima/vc-ingreso-frontend
 
 jobs:
@@ -52,6 +53,26 @@ jobs:
           labels: ${{ steps.meta_api.outputs.labels }}
           cache-from: type=gha,scope=vc-ingreso-api
           cache-to: type=gha,mode=max,scope=vc-ingreso-api
+
+      - name: Docker metadata (REALTIME)
+        id: meta_realtime
+        uses: docker/metadata-action@v5
+        with:
+          images: ${{ env.REALTIME_IMAGE }}
+          tags: |
+            type=raw,value=main,enable={{is_default_branch}}
+            type=sha,prefix=main-
+
+      - name: Build and push REALTIME
+        uses: docker/build-push-action@v6
+        with:
+          context: ./realtime-ws
+          platforms: linux/arm64
+          push: true
+          tags: ${{ steps.meta_realtime.outputs.tags }}
+          labels: ${{ steps.meta_realtime.outputs.labels }}
+          cache-from: type=gha,scope=vc-ingreso-realtime-ws
+          cache-to: type=gha,mode=max,scope=vc-ingreso-realtime-ws
 
       - name: Docker metadata (frontend)
         id: meta_frontend

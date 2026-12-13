@@ -4,7 +4,7 @@
     Ir a hoy
   </button>
 
-  <div class="space-y-8">
+  <div class="space-y-4 sm:space-y-6">
     @if (!canRequest && !isAdmin) {
       <div class="rounded-lg border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900 dark:border-amber-800 dark:bg-amber-900/20 dark:text-amber-200">
         Tu usuario no tiene una casa asignada: no puedes crear solicitudes. Si eres residente, contacta a administración.
@@ -41,100 +41,117 @@
       </div>
     </div>
 
-    <div class="overflow-x-auto">
-      <div class="min-w-0 overflow-hidden rounded-xl border border-border bg-card/60">
-      <div class="grid grid-cols-7 gap-px bg-border">
-        @for (wd of weekDayLabels; track wd) {
-          <div class="bg-muted py-2 text-center text-[11px] font-semibold uppercase text-muted-foreground sm:text-xs sm:tracking-wide">
-            {{ wd }}
-          </div>
-        }
-      </div>
-      <div class="grid grid-cols-7 gap-px bg-border">
-        @for (cell of monthCells(); track trackCell($index, cell)) {
-          <button
-            type="button"
-            (click)="onDayClick(cell)"
-            [ngClass]="dayCellClasses(cell)"
-            class="min-h-16 min-w-0 overflow-hidden bg-card p-1 text-left transition-colors hover:bg-muted/60 focus:outline-none focus:ring-2 focus:ring-inset focus:ring-primary sm:min-h-[6.5rem] sm:p-2"
-          >
-            <span
-              class="text-sm font-medium"
-              [class.text-muted-foreground]="!cell.inMonth"
-              [class.text-foreground]="cell.inMonth && !cell.holidaySummary"
-              [class.text-rose-600]="cell.inMonth && !!cell.holidaySummary"
-              [class.dark:text-rose-300]="cell.inMonth && !!cell.holidaySummary"
-            >
-              {{ cell.date.getDate() }}
-            </span>
-            @if (cell.holidaySummary && cell.inMonth) {
-              <p
-                class="mt-0.5 line-clamp-2 break-words text-[9px] font-medium leading-tight text-rose-800 hyphens-auto dark:text-rose-200"
-                [attr.title]="cell.holidaySummary"
-              >
-                {{ cell.holidaySummary }}
-              </p>
-            }
-            <div class="mt-1 flex flex-wrap items-center gap-0.5">
-              @for (tag of cell.tags; track tag) {
-                <span
-                  class="inline-flex shrink-0 rounded px-1 py-0.5 text-[9px] font-semibold leading-tight"
-                  [ngClass]="tag.badgeClass"
-                >{{ tag.short }}</span>
-              }
-              @if (cell.extraCount > 0) {
-                <span class="text-[10px] text-muted-foreground">+{{ cell.extraCount }}</span>
-              }
-            </div>
-          </button>
-        }
-      </div>
-    </div>
-    </div>
-
-    <p class="text-xs text-muted-foreground">
-      Los días Festivos en Perú son informativos; no limitan las reservas.
-    </p>
-
     @if (loading()) {
-      <div class="py-2 text-center text-sm text-muted-foreground">Cargando reservas del mes…</div>
-    }
+      <div role="status" class="rounded-xl border border-border bg-card p-4">
+        <p class="mb-4 text-center text-sm text-muted-foreground">Cargando reservas del mes…</p>
+        <div class="grid grid-cols-7 gap-1" aria-hidden="true">
+          @for (day of weekDayLabels; track day) {
+            <div class="h-48 animate-pulse rounded-md bg-muted"></div>
+          }
+        </div>
+      </div>
+    } @else if (monthFailed()) {
+      <div role="alert" class="space-y-3 rounded-xl border border-border bg-card p-5 text-center">
+        <p>No se pudieron cargar las reservas del mes.</p>
+        <button hlmBtn variant="outline" type="button" (click)="loadMonth()">Reintentar</button>
+      </div>
+    } @else {
+      <div class="overflow-x-auto">
+        <div class="min-w-0 overflow-hidden rounded-xl border border-border bg-card/60">
+        <div class="grid grid-cols-7 gap-px bg-border">
+          @for (wd of weekDayLabels; track wd) {
+            <div class="bg-muted py-2 text-center text-[11px] font-semibold uppercase text-muted-foreground sm:text-xs sm:tracking-wide">
+              {{ wd }}
+            </div>
+          }
+        </div>
+        <div class="grid grid-cols-7 gap-px bg-border">
+          @for (cell of monthCells(); track trackCell($index, cell)) {
+            <button
+              type="button"
+              (click)="onDayClick(cell)"
+              [ngClass]="dayCellClasses(cell)"
+              class="min-h-16 min-w-0 overflow-hidden bg-card p-1 text-left transition-colors hover:bg-muted/60 focus:outline-none focus:ring-2 focus:ring-inset focus:ring-primary sm:min-h-[6.5rem] sm:p-2"
+            >
+              <span
+                class="text-sm font-medium"
+                [class.text-muted-foreground]="!cell.inMonth"
+                [class.text-foreground]="cell.inMonth && !cell.holidaySummary"
+                [class.text-rose-600]="cell.inMonth && !!cell.holidaySummary"
+                [class.dark:text-rose-300]="cell.inMonth && !!cell.holidaySummary"
+              >
+                {{ cell.date.getDate() }}
+              </span>
+              @if (cell.holidaySummary && cell.inMonth) {
+                <p
+                  class="max-sm:sr-only sm:mt-0.5 sm:line-clamp-2 break-words text-xs font-medium leading-tight text-rose-800 hyphens-auto dark:text-rose-200"
+                  [attr.title]="cell.holidaySummary"
+                >
+                  {{ cell.holidaySummary }}
+                </p>
+              }
+              <div class="mt-1 flex flex-wrap items-center gap-0.5">
+                @for (tag of cell.tags; track tag) {
+                  <span
+                    class="inline-flex shrink-0 rounded px-1 py-0.5 text-[9px] font-semibold leading-tight"
+                    [ngClass]="tag.badgeClass"
+                  >{{ tag.short }}</span>
+                }
+                @if (cell.extraCount > 0) {
+                  <span class="text-[10px] text-muted-foreground">+{{ cell.extraCount }}</span>
+                }
+              </div>
+            </button>
+          }
+        </div>
+      </div>
+      </div>
 
-    <div>
-      <h3 class="mb-3 text-sm font-semibold text-foreground">Solicitudes de este mes</h3>
-      <app-data-table
-        [table]="requestsTable"
-        [globalFilter]="tableSearch()"
-        (globalFilterChange)="onTableSearch($event)"
-        [emptyMessage]="reservationsEmptyMessage()"
-        searchPlaceholder="Área, estado, fechas, observación, teléfono, domicilio…"
-      >
-        <ng-template tableFilters>
-          <select
-            class="h-11 w-full min-w-[9rem] rounded-md border border-input bg-background px-3 text-sm sm:w-auto"
-            [value]="selectedBlock()"
-            (change)="onReservationBlockFilterChange($any($event.target).value)"
-            aria-label="Filtrar manzana"
-          >
-            <option value="">Mz: Todas</option>
-            @for (block of uniqueBlocks; track block) {
-              <option [value]="block">Mz: {{ block }}</option>
-            }
-          </select>
-          <select
-            class="h-11 w-full min-w-[9rem] rounded-md border border-input bg-background px-3 text-sm sm:w-auto"
-            [value]="selectedLot()"
-            (change)="onReservationLotFilterChange($any($event.target).value)"
-            aria-label="Filtrar lote"
-          >
-            <option value="">Lt: Todos</option>
-            @for (lot of uniqueLots; track lot) {
-              <option [value]="lot">Lt: {{ lot }}</option>
-            }
-          </select>
-        </ng-template>
-      </app-data-table>
-    </div>
+      <div class="space-y-1 text-sm text-muted-foreground">
+        @for (cell of monthCells(); track trackCell($index, cell)) {
+          @if (cell.inMonth && cell.holidaySummary) {
+            <p class="sm:hidden"><strong class="text-foreground">{{ cell.date.getDate() }}</strong> · {{ cell.holidaySummary }}</p>
+          }
+        }
+        <p class="text-xs">Puedes reservar también en días festivos.</p>
+      </div>
+
+      <div>
+        <h3 class="mb-3 text-sm font-semibold text-foreground">Solicitudes de este mes</h3>
+        <app-data-table
+          [table]="requestsTable"
+          [globalFilter]="tableSearch()"
+          (globalFilterChange)="onTableSearch($event)"
+          [emptyMessage]="reservationsEmptyMessage()"
+          searchPlaceholder="Área, estado, fechas, observación, teléfono, domicilio…"
+        >
+          <ng-template tableFilters>
+            <select
+              class="h-11 w-full min-w-[9rem] rounded-md border border-input bg-background px-3 text-sm sm:w-auto"
+              [value]="selectedBlock()"
+              (change)="onReservationBlockFilterChange($any($event.target).value)"
+              aria-label="Filtrar manzana"
+            >
+              <option value="">Mz: Todas</option>
+              @for (block of uniqueBlocks; track block) {
+                <option [value]="block">Mz: {{ block }}</option>
+              }
+            </select>
+            <select
+              class="h-11 w-full min-w-[9rem] rounded-md border border-input bg-background px-3 text-sm sm:w-auto"
+              [value]="selectedLot()"
+              (change)="onReservationLotFilterChange($any($event.target).value)"
+              aria-label="Filtrar lote"
+            >
+              <option value="">Lt: Todos</option>
+              @for (lot of uniqueLots; track lot) {
+                <option [value]="lot">Lt: {{ lot }}</option>
+              }
+            </select>
+          </ng-template>
+        </app-data-table>
+      </div>
+    }
   </div>
 </app-page-shell>
 

@@ -16,12 +16,12 @@ import { HlmCardImports } from '@spartan-ng/helm/card';
   template: `
     <ng-template #header>
       <div class="min-w-0">
-        <h1 class="text-xl font-semibold tracking-tight text-foreground sm:text-2xl">{{ title() }}</h1>
+        <h1 class="text-2xl leading-tight text-balance font-semibold tracking-tight text-foreground">{{ title() }}</h1>
         @if (subtitle()) {
-          <p class="mt-0.5 text-sm text-muted-foreground">{{ subtitle() }}</p>
+          <p class="mt-1 max-w-prose text-sm leading-5 text-muted-foreground">{{ subtitle() }}</p>
         }
       </div>
-      <div class="flex flex-wrap items-center gap-2">
+      <div class="flex min-w-0 flex-wrap items-center gap-2 empty:hidden">
         <ng-content select="[pageActions]" />
       </div>
     </ng-template>

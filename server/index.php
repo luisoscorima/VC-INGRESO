@@ -102,6 +102,13 @@ if (str_starts_with($uri, '/api/v1/')) {
 
     // ==================== AUTH (login sin token) ====================
     if (str_starts_with($path, 'auth/')) {
+        if ($path === 'auth/realtime' && $method === 'GET') {
+            $auth = requireAuth();
+            require_once __DIR__ . '/helpers/house_permissions.php';
+            header('Cache-Control: no-store');
+            echo json_encode(['expires' => (int) ($auth['exp'] ?? 0), 'staff' => isStaffRole($auth)]);
+            exit;
+        }
         if ($path === 'auth/login' && $method === 'POST') {
             require_once __DIR__ . '/controllers/AuthController.php';
             \Controllers\AuthController::login();

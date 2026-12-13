@@ -34,7 +34,7 @@
 
     @if (showDocuments) {
       <ul class="flex flex-col gap-2" role="list">
-        @for (doc of documents; track doc.url + doc.title; let i = $index) {
+        @for (doc of documents; track $index; let i = $index) {
           <li class="flex items-center gap-1 rounded-lg border border-border bg-card pr-1 hover:bg-muted/40">
             <a [href]="doc.url" target="_blank" rel="noopener noreferrer" class="flex min-h-16 min-w-0 flex-1 items-center gap-3 p-3">
               @if (isImageUrl(doc.url)) {
@@ -43,8 +43,8 @@
                 <span class="icon-chip tone-sky"><ng-icon [name]="getUrlIcon(doc.url)" size="1.25rem" /></span>
               }
               <div class="min-w-0 flex-1">
-                <p class="truncate font-medium text-foreground">{{ doc.title }}</p>
-                <p class="truncate text-xs text-muted-foreground">
+                <p class="break-words font-medium text-foreground">{{ doc.title }}</p>
+                <p class="break-words text-xs text-muted-foreground">
                   {{ doc.date || '' }}{{ doc.date && doc.description ? ' · ' : '' }}{{ doc.description || '' }}
                 </p>
               </div>

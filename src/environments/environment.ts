@@ -10,6 +10,8 @@ export const environment = {
   baseUrl: "http://localhost:8080",
   /** Origen donde se sirve la SPA (assets estáticos); sin barra final. */
   publicAppUrl: "http://localhost:4200",
+  /** Sidecar realtime-ws (WebSocket). */
+  wsUrl: 'ws://localhost:3001',
 };
 
 /*

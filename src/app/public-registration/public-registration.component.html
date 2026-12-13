@@ -1,11 +1,12 @@
 <div class="public-registration">
   <div class="container">
     <header class="header-container">
+      <a routerLink="/login" class="mb-2 inline-flex min-h-11 items-center gap-2 text-sm font-medium text-primary">
+        <ng-icon name="lucideChevronLeft" size="1.25rem" /> Iniciar sesión
+      </a>
       <div class="logo-container">
-        <div class="logo"><span class="logo-icon">1</span></div>
         <div>
           <h1>Registro de propietarios y vehículos</h1>
-          <p class="subtitle">Gestión integral de propiedad horizontal</p>
         </div>
       </div>
       <div class="progress-bar">
@@ -13,7 +14,7 @@
       </div>
       <div class="step-counter">
         <span class="current-step">Paso {{ step }} de {{ maxStep }}</span>
-        <span>• Complete los campos obligatorios</span>
+        <span>* Campos obligatorios</span>
       </div>
     </header>
 
@@ -31,10 +32,10 @@
                 <label class="required">Tipo de vivienda</label>
                 <div class="choice-buttons" [class.disabled]="loadingHouses">
                   @for (t of houseTypeOptions; track t) {
-                    <button type="button" [class.selected]="selectedHouseType === t.value"
+                    <button type="button" [class.selected]="selectedHouseType === t.value" [attr.aria-pressed]="selectedHouseType === t.value"
                       [disabled]="loadingHouses" (click)="selectedHouseType = t.value; onHouseTypeChange()"
                       class="choice-btn">
-                      <span class="choice-icon">{{ t.icon }}</span>
+                      <ng-icon [name]="t.icon" size="1.25rem" />
                       <span class="choice-label">{{ t.label }}</span>
                     </button>
                   }
@@ -70,7 +71,12 @@
                 </div>
               }
             </div>
-            @if (loadingHouses) {
+            @if (housesFailed) {
+              <div role="alert" class="mt-3 text-sm">
+                No se pudieron cargar los domicilios.
+                <button type="button" class="min-h-11 px-2 font-semibold text-primary underline" (click)="loadHouses()">Reintentar</button>
+              </div>
+            } @else if (loadingHouses) {
               <p class="text-sm text-muted-foreground">Cargando domicilios...</p>
             }
             <div class="section-header mt-6">
@@ -243,7 +249,6 @@
                   @for (t of vehicleTypeOptions; track t) {
                     <button type="button" [class.selected]="v.get('type_vehicle')?.value === t.value"
                       (click)="v.patchValue({ type_vehicle: t.value }); onVehicleTypeChange(i)" class="choice-btn">
-                      <span class="choice-icon">{{ t.icon }}</span>
                       <span class="choice-label">{{ t.label }}</span>
                     </button>
                   }
@@ -283,7 +288,7 @@
             <input type="file" #vehiclePhotoInput accept="image/jpeg,image/png,image/gif" (change)="onVehiclePhotoSelect(i, $event)" [attr.id]="'vehicle-photo-' + i" class="hidden" />
             <div class="flex items-center gap-2 flex-wrap">
               <label [attr.for]="'vehicle-photo-' + i" class="btn-photo-placeholder cursor-pointer inline-flex items-center gap-2" [class.opacity-50]="uploadingVehicleIndex === i">
-                <span class="photo-icon">📷</span>
+                <ng-icon name="lucideCamera" size="1.25rem" />
                 <span>{{ uploadingVehicleIndex === i ? 'Subiendo...' : (v.get('photo_url')?.value ? 'Foto cargada' : 'Subir o tomar foto') }}</span>
               </label>
               @if (v.get('photo_url')?.value) {
@@ -336,7 +341,6 @@
                   @for (opt of petCategoryOptions; track opt) {
                     <button type="button" [class.selected]="p.get('species')?.value === opt.value"
                       (click)="p.patchValue({ species: opt.value })" class="choice-btn">
-                      <span class="choice-icon">{{ opt.icon }}</span>
                       <span class="choice-label">{{ opt.label }}</span>
                     </button>
                   }
@@ -366,7 +370,7 @@
           <input type="file" #petPhotoInput accept="image/jpeg,image/png,image/gif" (change)="onPetPhotoSelect(i, $event)" [attr.id]="'pet-photo-' + i" class="hidden" />
           <div class="flex items-center gap-2 flex-wrap">
             <label [attr.for]="'pet-photo-' + i" class="btn-photo-placeholder cursor-pointer inline-flex items-center gap-2" [class.opacity-50]="uploadingPetIndex === i">
-              <span class="photo-icon">📷</span>
+              <ng-icon name="lucideCamera" size="1.25rem" />
               <span>{{ uploadingPetIndex === i ? 'Subiendo...' : (p.get('photo_url')?.value ? 'Foto cargada' : 'Subir o tomar foto') }}</span>
             </label>
             @if (p.get('photo_url')?.value) {

@@ -62,7 +62,7 @@
           <a routerLink="/" routerLinkActive="nav-item-active" [routerLinkActiveOptions]="{ exact: true }"
             class="nav-item flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium text-sidebar-foreground hover:bg-sidebar-accent hover:text-sidebar-accent-foreground">
             <ng-icon class="nav-item-icon" name="lucideLayoutDashboard" size="1.25rem" />
-            <span>Dashboard</span>
+            <span>{{ isStaffUser() ? 'Panel de control' : 'Mi resumen' }}</span>
           </a>
         </li>
         <li>

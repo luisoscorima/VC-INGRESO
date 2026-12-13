@@ -43,6 +43,8 @@ services:
       - CORS_ALLOW_ORIGIN=${CORS_ALLOW_ORIGIN:-*}
       - PHP_OPCACHE_ENABLE=1
       - PHP_OPCACHE_VALIDATE_TIMESTAMPS=1
+      - REALTIME_WS_PUBLISH_URL=http://realtime-ws:3001/publish
+      - REALTIME_PUBLISH_SECRET=${REALTIME_PUBLISH_SECRET:?Define REALTIME_PUBLISH_SECRET en .env}
     ports:
       - "8089:80"
     volumes:
@@ -67,6 +69,22 @@ services:
       - CHOKIDAR_USEPOLLING=true
       - CI=1
       - NG_CLI_ANALYTICS=false
+    depends_on:
+      - api
+    restart: unless-stopped
+
+  realtime-ws:
+    build:
+      context: ./realtime-ws
+      dockerfile: Dockerfile
+    container_name: vc-ingreso-realtime-ws
+    environment:
+      - TZ=America/Lima
+      - PORT=3001
+      - API_BASE_URL=http://api
+      - REALTIME_PUBLISH_SECRET=${REALTIME_PUBLISH_SECRET:?Define REALTIME_PUBLISH_SECRET en .env}
+    ports:
+      - "3001:3001"
     depends_on:
       - api
     restart: unless-stopped

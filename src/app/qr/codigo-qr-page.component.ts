@@ -1,5 +1,5 @@
 import { SpartanSharedModule } from '../ui/spartan-shared.module';
-import { Component } from '@angular/core';
+import { Component, OnInit } from '@angular/core';
 
 import { NgIcon, provideIcons } from '@ng-icons/core';
 import { lucideQrCode } from '@ng-icons/lucide';
@@ -16,13 +16,35 @@ import { QrScannerComponent } from './qr-scanner.component';
     imports: [SpartanSharedModule, NgIcon, ...HlmButtonImports, ...HlmCardImports, QrScannerComponent],
     providers: [provideIcons({ lucideQrCode })],
     template: `
-    <div class="codigo-qr-page min-h-screen bg-muted px-4 pb-8 pt-2 sm:pt-3">
+    <div class="codigo-qr-page px-4 pb-6 pt-2 sm:pt-3">
       <div class="mx-auto max-w-4xl">
         @if (auth.isStaff()) {
-          <app-qr-scanner />
+          @defer (when auth.isStaff()) {
+            <app-qr-scanner />
+          } @placeholder {
+            <div role="status" class="py-6 text-center text-muted-foreground">Cargando lector…</div>
+          }
         }
     
-        @if (auth.canGenerateHouseAccessQr()) {
+        @if (auth.isNeighbor() && auth.canGenerateHouseAccessQr()) {
+          <section class="mx-auto mt-4 max-w-sm text-center">
+            <h1 class="text-2xl font-semibold tracking-tight">Mi QR de ingreso</h1>
+            <p class="mt-2 text-muted-foreground">Muéstralo en la garita para ingresar.</p>
+            <div class="mt-5 flex aspect-square items-center justify-center rounded-2xl border border-border bg-card shadow-sm" aria-live="polite">
+              @if (myQrDataUrl) {
+                <img [src]="myQrDataUrl" alt="Código QR personal de ingreso" class="w-full rounded-2xl" />
+              } @else if (myQrLoading) {
+                <p class="text-muted-foreground">Generando tu código…</p>
+              } @else {
+                <div class="space-y-4 p-4">
+                  <p>No se pudo generar tu código.</p>
+                  <button hlmBtn type="button" (click)="openMyQr()">Reintentar</button>
+                </div>
+              }
+            </div>
+            <p class="mt-4 text-sm text-muted-foreground">Este código es personal. Evita publicarlo o compartirlo.</p>
+          </section>
+        } @else if (auth.canGenerateHouseAccessQr()) {
           <div hlmCard class="mt-4 sm:mt-6">
             <header hlmCardHeader>
               <h2 hlmCardTitle class="flex items-center gap-2">
@@ -59,7 +81,7 @@ import { QrScannerComponent } from './qr-scanner.component';
               <button
                 type="button"
                 (click)="closeMyQrDialog()"
-                class="text-muted-foreground hover:text-foreground">
+                aria-label="Cerrar código QR" class="grid size-11 place-items-center text-muted-foreground hover:text-foreground">
                 <svg class="w-5 h-5" fill="currentColor" viewBox="0 0 20 20">
                   <path
                     fill-rule="evenodd"
@@ -119,7 +141,7 @@ import { QrScannerComponent } from './qr-scanner.component';
     `,
     ]
 })
-export class CodigoQrPageComponent {
+export class CodigoQrPageComponent implements OnInit {
   showMyQrDialog = false;
   myQrDataUrl: string | null = null;
   myQrLoading = false;
@@ -130,6 +152,10 @@ export class CodigoQrPageComponent {
     private qrAccess: QrAccessService,
     private toastr: ToastrService
   ) {}
+
+  ngOnInit(): void {
+    if (this.auth.isNeighbor() && this.auth.canGenerateHouseAccessQr()) this.openMyQr();
+  }
 
   openMyQr(): void {
     const u = this.auth.getUser() as any;
@@ -146,10 +172,10 @@ export class CodigoQrPageComponent {
     this.myQrLoading = true;
     this.qrAccess.generatePersonQr(personId).subscribe({
       next: (res) => {
-        QRCode.toDataURL(res.token, { width: 280, margin: 2, errorCorrectionLevel: 'M' })
+        QRCode.toDataURL(res.token, { width: 640, margin: 4, errorCorrectionLevel: 'M' })
           .then((url) => {
             this.myQrDataUrl = url;
-            this.showMyQrDialog = true;
+            this.showMyQrDialog = !this.auth.isNeighbor();
             this.myQrLoading = false;
           })
           .catch(() => {

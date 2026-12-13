@@ -11,7 +11,6 @@ import { FormsModule } from '@angular/forms';
 import { NgIcon, provideIcons } from '@ng-icons/core';
 import { lucideCheck, lucideDownload, lucidePencil, lucidePlus, lucideX } from '@ng-icons/lucide';
 import { flexRenderComponent } from '@tanstack/angular-table';
-import * as XLSX from 'xlsx';
 import { AuthService } from '../auth.service';
 import { EntranceService } from '../entrance.service';
 import { House } from '../house';
@@ -354,7 +353,7 @@ export class HousesComponent implements OnInit {
     return v === true || v === 1 || v === '1';
   }
 
-  exportHousesExcel(): void {
+  async exportHousesExcel(): Promise<void> {
     const rows = this.filteredHouses().map((h) => ({
       Manzana: h.block_house,
       Lote: h.lot,
@@ -367,6 +366,7 @@ export class HousesComponent implements OnInit {
       this.toastr.warning('No hay viviendas para exportar con el filtro actual');
       return;
     }
+    const XLSX = await import('xlsx');
     const ws = XLSX.utils.json_to_sheet(rows);
     const wb = XLSX.utils.book_new();
     XLSX.utils.book_append_sheet(wb, ws, 'Viviendas');

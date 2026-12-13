@@ -139,6 +139,8 @@ export class ReservationsComponent implements OnInit {
   readonly areas = signal<AccessPoint[]>([]);
   readonly houses = signal<House[]>([]);
   readonly loading = signal(false);
+  readonly monthFailed = signal(false);
+  private monthRequest = 0;
   readonly saving = signal(false);
 
   modalOpen = false;
@@ -471,6 +473,8 @@ export class ReservationsComponent implements OnInit {
   }
 
   loadMonth(): void {
+    const request = ++this.monthRequest;
+    this.monthFailed.set(false);
     const y = this.viewMonth.getFullYear();
     const mo = this.viewMonth.getMonth();
     const start = this.formatYmd(new Date(y, mo, 1));
@@ -486,6 +490,7 @@ export class ReservationsComponent implements OnInit {
       ),
     }).subscribe({
       next: ({ calendar, table, holidays }) => {
+        if (request !== this.monthRequest) return;
         this.monthCalendarReservations.set(calendar);
         this.monthTableReservations.set(table);
         this.holidaysByDate.clear();
@@ -498,10 +503,9 @@ export class ReservationsComponent implements OnInit {
         this.rebuildMonthCells();
       },
       error: () => {
+        if (request !== this.monthRequest) return;
         this.loading.set(false);
-        this.holidaysByDate.clear();
-        this.toastr.error('No se pudieron cargar las reservas del mes.');
-        this.rebuildMonthCells();
+        this.monthFailed.set(true);
       },
     });
   }

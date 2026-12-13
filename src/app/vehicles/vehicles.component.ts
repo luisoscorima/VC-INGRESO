@@ -493,7 +493,7 @@ export class VehiclesComponent implements OnInit {
   });
 
   readonly pageTitle = computed(() =>
-    this.currentSection() === 'external' ? 'Visitas externas' : 'Vehiculos'
+    this.currentSection() === 'external' ? 'Visitas externas' : 'Vehículos'
   );
 
   readonly pageDescription = computed(() =>

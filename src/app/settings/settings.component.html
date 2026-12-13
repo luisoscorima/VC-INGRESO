@@ -1,6 +1,6 @@
 <app-page-shell title="Configuración" subtitle="Tu perfil y, si eres administrador, permisos del sistema.">
     @if (user) {
-      <div class="vc-tabs mb-2" role="tablist">
+      <div class="vc-tabs mb-2 max-sm:flex-wrap" role="tablist">
         <button type="button" role="tab" (click)="onSettingsTabChange(0)"
           class="vc-tab" [class.vc-tab--active]="settingsTab === 0" [attr.aria-selected]="settingsTab === 0">
           Mi perfil
@@ -12,7 +12,7 @@
           </button>
           <button type="button" role="tab" (click)="onSettingsTabChange(2)"
             class="vc-tab" [class.vc-tab--active]="settingsTab === 2" [attr.aria-selected]="settingsTab === 2">
-            Registro de eventos
+            <span class="max-sm:sr-only">Registro de </span>Eventos
           </button>
         }
       </div>
