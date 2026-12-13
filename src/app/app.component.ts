@@ -1,11 +1,7 @@
-import { Component, OnInit, OnDestroy, AfterViewInit, inject } from '@angular/core';
+import { AfterViewInit, Component, OnDestroy, OnInit, inject } from '@angular/core';
 import { NgClass } from '@angular/common';
-import { NavigationEnd, NavigationStart, Router, RouterOutlet } from '@angular/router';
-import { AuthService } from './auth.service';
-import { User } from './user';
-import { UsersService } from './users.service';
-import { ToastService as ToastrService } from './ui/toast.service';
-import { ApiService } from './api.service';
+import { NavigationEnd, NavigationStart, RouterOutlet } from '@angular/router';
+import { AppShellBase } from './app-shell.base';
 import { VersionCheckService } from './version-check.service';
 import { NavBarComponent } from './nav-bar/nav-bar.component';
 import { SideNavComponent } from './side-nav/side-nav.component';
@@ -34,43 +30,19 @@ import {
         AppSharedModule,
     ],
 })
-export class AppComponent implements OnInit, AfterViewInit, OnDestroy {
+export class AppComponent extends AppShellBase implements OnInit, AfterViewInit, OnDestroy {
 
   title = 'web-app';
-
-  //user: User = new User('','','','','','',0,0,'','');
-
-  user: User = new User('','','','','','','','','','','','','','',0,'','','','','','','','','','',0,'',0);
-
-  user_id;
-  logged;
+  user_id: string | undefined;
 
   private focusGuardObserver: MutationObserver | null = null;
   private readonly swUpdate = inject(SwUpdateService);
-
-  constructor(
-    private router: Router,
-    protected auth: AuthService,
-    private usersService: UsersService,
-    protected toastr: ToastrService,
-    protected api: ApiService,
-    private versionCheck: VersionCheckService,
-  ){}
-
-  logout(){
-    this.auth.deleteToken('user_id');
-    this.auth.deleteToken('user_role');
-    this.auth.deleteToken('userOnSes');
-    this.auth.logout();
-    this.logged = false;
-  }
+  private readonly versionCheck = inject(VersionCheckService);
 
   ngOnInit() {
     this.versionCheck.start();
     this.swUpdate.start();
-    const saved = localStorage.getItem('theme');
-    this.isDark = saved === 'dark';
-    this.applyTheme();
+    this.initThemeFromStorage();
     // Reflect auth state changes (login/logout) without reload
     this.auth.user$.subscribe((user) => {
       this.logged = !!user;
@@ -210,110 +182,5 @@ export class AppComponent implements OnInit, AfterViewInit, OnDestroy {
 
     this.setMobileSidebarOpen(false);
     this.ensureMobileSidebarToggleVisible();
-  }
-
-  onMobileSidebarToggle(event: Event): void {
-    if (window.innerWidth >= 640) {
-      return;
-    }
-
-    event.preventDefault();
-    event.stopPropagation();
-
-    const sidebar = document.getElementById('logo-sidebar');
-    const isOpen = !!sidebar && !sidebar.classList.contains('-translate-x-full');
-    this.setMobileSidebarOpen(!isOpen);
-    this.ensureMobileSidebarToggleVisible();
-  }
-
-  protected setMobileSidebarOpen(open: boolean): void {
-    if (window.innerWidth >= 640) {
-      return;
-    }
-
-    const sidebar = document.getElementById('logo-sidebar');
-    if (sidebar) {
-      if (open) {
-        sidebar.classList.remove('-translate-x-full');
-        sidebar.classList.add('translate-x-0');
-        sidebar.setAttribute('aria-hidden', 'false');
-      } else {
-        sidebar.classList.remove('translate-x-0');
-        sidebar.classList.remove('transform-none');
-        sidebar.classList.add('-translate-x-full');
-        sidebar.setAttribute('aria-hidden', 'true');
-      }
-    }
-
-    document.body.classList.remove('overflow-hidden');
-  }
-
-  private ensureMobileSidebarToggleVisible(): void {
-    const toggleBtn = document.getElementById('mobile-sidebar-toggle');
-    if (!toggleBtn) {
-      return;
-    }
-
-    toggleBtn.classList.remove('hidden', 'invisible');
-    (toggleBtn as HTMLElement).style.removeProperty('display');
-    (toggleBtn as HTMLElement).style.removeProperty('visibility');
-    toggleBtn.removeAttribute('hidden');
-  }
-
-  dropdownOpen = false;
-
-  toggleDropdown() {
-    this.dropdownOpen = !this.dropdownOpen;
-  }
-
-  /** Tema claro/oscuro: se aplica con clase 'dark' en <html> para Tailwind dark: */
-  isDark = false;
-
-  toggleTheme(): void {
-    this.isDark = !this.isDark;
-    this.applyTheme();
-  }
-
-  private applyTheme(): void {
-    const html = document.documentElement;
-    if (this.isDark) {
-      html.classList.add('dark');
-      localStorage.setItem('theme', 'dark');
-    } else {
-      html.classList.remove('dark');
-      localStorage.setItem('theme', 'light');
-    }
-  }
-
-  /** URL del avatar del usuario: photo_url (con baseUrl si es ruta) si existe, o asset por género. */
-  getUserAvatarUrl(user: User | null): string {
-    if (!user) return 'assets/user-male.png';
-    const url = (user as any).photo_url;
-    if (url && typeof url === 'string' && url.trim().length > 0) {
-      const full = this.api.getPhotoUrl(url);
-      return full || 'assets/user-male.png';
-    }
-    const g = ((user as any).gender || '').toString().toUpperCase();
-    return (g === 'FEMENINO' || g === 'F') ? 'assets/user-female.png' : 'assets/user-male.png';
-  }
-
-  /** Nombre completo para mostrar (maneja undefined). */
-  getUserDisplayName(user: User | null): string {
-    if (!user) return '—';
-    const first = (user as any).first_name ?? '';
-    const paternal = (user as any).paternal_surname ?? '';
-    const maternal = (user as any).maternal_surname ?? '';
-    const parts = [first, paternal, maternal].filter(Boolean);
-    return parts.length ? parts.join(' ') : '—';
-  }
-
-  /** Domicilio Mz/Lt (y Dpto si aplica) para mostrar en side-nav y nav-bar. */
-  getUserDomicilio(user: User | null): string {
-    if (!user) return '—';
-    const mz = (user as any).block_house ?? '—';
-    const lt = (user as any).lot ?? '—';
-    const apt = (user as any).apartment;
-    const base = `Mz:${mz} Lt:${lt}`;
-    return apt != null && String(apt).trim() !== '' ? `${base} Dpto:${apt}` : base;
   }
 }

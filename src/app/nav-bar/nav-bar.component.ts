@@ -1,19 +1,14 @@
 import { CommonModule } from '@angular/common';
 import { Component, HostListener, OnInit } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { Router, RouterLink } from '@angular/router';
+import { RouterLink } from '@angular/router';
 import { NgIcon, provideIcons } from '@ng-icons/core';
 import { lucideBell, lucideLogOut, lucideMenu, lucideMoon, lucideSun, lucideX } from '@ng-icons/lucide';
 import { HlmBadgeImports } from '@spartan-ng/helm/badge';
 import { HlmButtonImports } from '@spartan-ng/helm/button';
 import { HlmCardImports } from '@spartan-ng/helm/card';
 import { HlmInputImports } from '@spartan-ng/helm/input';
-import { AppComponent } from '../app.component';
-import { ApiService } from '../api.service';
-import { AuthService } from '../auth.service';
-import { ToastService as ToastrService } from '../ui/toast.service';
-import { UsersService } from '../users.service';
-import { VersionCheckService } from '../version-check.service';
+import { AppShellBase } from '../app-shell.base';
 
 interface AnnouncementItem {
   id?: string | null;
@@ -57,7 +52,7 @@ interface SurveyItem {
         provideIcons({ lucideMenu, lucideBell, lucideSun, lucideMoon, lucideLogOut, lucideX }),
     ],
 })
-export class NavBarComponent extends AppComponent implements OnInit {
+export class NavBarComponent extends AppShellBase implements OnInit {
   announcements: AnnouncementItem[] = [];
   activeAnnouncements: AnnouncementItem[] = [];
   announcementQueue: AnnouncementItem[] = [];
@@ -75,21 +70,19 @@ export class NavBarComponent extends AppComponent implements OnInit {
   submittingSurvey = false;
   userMenuOpen = false;
 
-  constructor(
-    router: Router,
-    auth: AuthService,
-    usersService: UsersService,
-    toastr: ToastrService,
-    api: ApiService,
-    versionCheck: VersionCheckService,
-  ) {
-    super(router, auth, usersService, toastr, api, versionCheck);
-  }
-
-  override ngOnInit(): void {
-    super.ngOnInit();
+  ngOnInit(): void {
+    this.initThemeFromStorage();
+    this.syncUserFromAuth(this.auth.getUser());
+    this.auth.user$.subscribe((u) => this.syncUserFromAuth(u));
     this.loadAnnouncements();
     this.loadSurveys();
+  }
+
+  private syncUserFromAuth(u: typeof this.user | null): void {
+    if (u) {
+      this.user = u;
+      this.logged = true;
+    }
   }
 
   onBellClick(): void {

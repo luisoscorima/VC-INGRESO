@@ -1,6 +1,6 @@
 import { CommonModule } from '@angular/common';
-import { Component, OnInit } from '@angular/core';
-import { Router, RouterLink, RouterLinkActive } from '@angular/router';
+import { Component, OnInit, inject } from '@angular/core';
+import { RouterLink, RouterLinkActive } from '@angular/router';
 import { NgIcon, provideIcons } from '@ng-icons/core';
 import {
   lucideAlertTriangle,
@@ -28,13 +28,8 @@ import {
   lucideUser,
   lucideX,
 } from '@ng-icons/lucide';
-import { AppComponent } from '../app.component';
-import { AuthService } from '../auth.service';
-import { ApiService } from '../api.service';
-import { UsersService } from '../users.service';
-import { ToastService as ToastrService } from '../ui/toast.service';
+import { AppShellBase } from '../app-shell.base';
 import { NavPermissionService } from '../nav-permission.service';
-import { VersionCheckService } from '../version-check.service';
 import { NavModuleDef } from '../nav-modules.config';
 import { User } from '../user';
 import { compressImageFile, MOBILE_PHOTO_COMPRESS } from '../shared/compress-image';
@@ -99,7 +94,7 @@ const NAV_ICONS: Record<string, string> = {
         }),
     ],
 })
-export class SideNavComponent extends AppComponent implements OnInit {
+export class SideNavComponent extends AppShellBase implements OnInit {
   uploadingPhoto = false;
   compressingProfilePhoto = false;
   showProfilePhotoPicker = false;
@@ -107,17 +102,7 @@ export class SideNavComponent extends AppComponent implements OnInit {
   gestionModules: NavModuleDef[] = [];
   adminModules: NavModuleDef[] = [];
 
-  constructor(
-    router: Router,
-    auth: AuthService,
-    usersService: UsersService,
-    toastr: ToastrService,
-    api: ApiService,
-    versionCheck: VersionCheckService,
-    private navPerm: NavPermissionService
-  ) {
-    super(router, auth, usersService, toastr, api, versionCheck);
-  }
+  private readonly navPerm = inject(NavPermissionService);
 
   ngOnInit(): void {
     this.syncUserFromAuth(this.auth.getUser());
@@ -130,7 +115,6 @@ export class SideNavComponent extends AppComponent implements OnInit {
     }
   }
 
-  /** Side-nav es instancia aparte de AppComponent; hay que sincronizar user desde AuthService. */
   private syncUserFromAuth(u: User | null): void {
     if (u) {
       this.user = u;
