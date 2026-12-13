@@ -29,6 +29,7 @@ import {
   lucideX,
 } from '@ng-icons/lucide';
 import { AppShellBase } from '../app-shell.base';
+import { ModalBackdropDirective } from '../ui/modal-backdrop.directive';
 import { NavPermissionService } from '../nav-permission.service';
 import { NavModuleDef } from '../nav-modules.config';
 import { User } from '../user';
@@ -64,7 +65,7 @@ const NAV_ICONS: Record<string, string> = {
     templateUrl: './side-nav.component.html',
     styleUrls: ['./side-nav.component.css'],
     standalone: true,
-    imports: [CommonModule, RouterLink, RouterLinkActive, NgIcon, PhotoSourcePickerComponent],
+    imports: [CommonModule, RouterLink, RouterLinkActive, NgIcon, ModalBackdropDirective, PhotoSourcePickerComponent],
     providers: [
         provideIcons({
             lucideAlertTriangle,
@@ -300,8 +301,8 @@ export class SideNavComponent extends AppShellBase implements OnInit {
       '[drawer-backdrop]',
       '[data-drawer-backdrop]',
       '.drawer-backdrop',
-      'div.fixed.inset-0.z-30.bg-gray-900\\/50',
-      'div.fixed.inset-0.z-30.dark\\:bg-gray-900\\/80'
+      'div.fixed.inset-0.z-30.bg-black\\/50',
+      'div.fixed.inset-0.z-30[class*=\"bg-black/\"]'
     ];
 
     backdropSelectors.forEach((selector) => {

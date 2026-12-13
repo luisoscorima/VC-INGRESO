@@ -1,105 +1,145 @@
-<div class="vc-page min-h-screen">
-  <div class="vc-page-inner vc-card bg-white dark:bg-gray-800/90 p-4 sm:p-6">
-    <h2 class="text-xl font-semibold text-gray-900 dark:text-white mb-1">Gestión de encuestas</h2>
-    <p class="text-sm text-gray-500 dark:text-gray-400 mb-6">CRUD de encuestas para administrador (sin borrado físico).</p>
+<app-page-shell title="Encuestas" subtitle="Preguntas que responden los vecinos desde la app.">
+  @if (canManageSurveys) {
+    <button pageActions hlmBtn type="button" class="h-11 w-full sm:w-auto" (click)="openCreate()">
+      <ng-icon name="lucidePlus" size="1.1rem" />
+      Nueva encuesta
+    </button>
+  } @else {
+    <p class="mb-4 rounded-lg border border-border bg-muted/50 p-3 text-sm text-muted-foreground">
+      Solo lectura: no tienes permiso para crear o editar encuestas.
+    </p>
+  }
 
-    @if (!canManageSurveys) {
-      <div class="rounded-lg border border-amber-200 dark:border-amber-800 p-4 mb-6 text-amber-800 dark:text-amber-200 text-sm">
-        Solo lectura: no tienes permiso para crear o editar encuestas.
-      </div>
-    }
-
-    @if (canManageSurveys) {
-      <section class="rounded-xl border border-gray-200 dark:border-gray-700 bg-gray-50/70 dark:bg-gray-900/20 p-4 mb-6">
-        <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
-          <label class="block md:col-span-2">
-            <span class="text-xs font-medium text-gray-600 dark:text-gray-400">Título</span>
-            <input hlmInput[(ngModel)]="form.title" type="text" />
-          </label>
-          <label class="block md:col-span-2">
-            <span class="text-xs font-medium text-gray-600 dark:text-gray-400">Pregunta / descripción</span>
-            <textarea hlmTextarea [(ngModel)]="form.description" rows="3" ></textarea>
-          </label>
-          <label class="block">
-            <span class="text-xs font-medium text-gray-600 dark:text-gray-400">Tipo</span>
-            <select [(ngModel)]="form.question_type" class="vc-field">
-              <option value="CLOSED">Cerrada (Si / No / Tal vez)</option>
-              <option value="OPEN">Abierta</option>
-              <option value="MULTIPLE">Opción múltiple (una sola respuesta)</option>
-              <option value="CHECKBOX">Casillas de verificación (múltiples respuestas)</option>
-            </select>
-          </label>
-          <label class="block">
-            <span class="text-xs font-medium text-gray-600 dark:text-gray-400">Inicio (opcional)</span>
-            <input hlmInput[(ngModel)]="form.start_at" type="datetime-local" />
-          </label>
-          <label class="block">
-            <span class="text-xs font-medium text-gray-600 dark:text-gray-400">Fin (opcional)</span>
-            <input hlmInput[(ngModel)]="form.end_at" type="datetime-local" />
-          </label>
-          @if (form.question_type === 'MULTIPLE' || form.question_type === 'CHECKBOX') {
-            <label class="block md:col-span-2">
-              <span class="text-xs font-medium text-gray-600 dark:text-gray-400">Opciones (una por línea)</span>
-              <textarea hlmTextarea [(ngModel)]="optionsText" rows="4" ></textarea>
-            </label>
-          }
-        </div>
-        <label class="mt-3 inline-flex items-center gap-2 text-sm text-gray-700 dark:text-gray-300">
-          <input type="checkbox" [(ngModel)]="form.is_active" />
-          Activa
-        </label>
-        <div class="mt-4 flex gap-2">
-          <button hlmBtn type="button" [disabled]="saving" (click)="save()" class="inline-flex items-center gap-2 disabled:opacity-60">
-            <ng-icon name="lucideSave" class="!text-lg !w-5 !h-5" />
-            {{ editingId ? 'Actualizar' : 'Crear' }}
-          </button>
-          @if (editingId) {
-            <button type="button" (click)="startCreate()" class="rounded-lg border border-gray-300 px-4 py-2 text-sm text-gray-700 dark:border-gray-600 dark:text-gray-200">
-              Cancelar
-            </button>
-          }
-        </div>
-      </section>
-    }
-
-    <section>
-      <h3 class="text-sm font-semibold text-gray-700 dark:text-gray-300 mb-3">Encuestas registradas</h3>
-      @if (loading) {
-        <div class="text-sm text-gray-500 dark:text-gray-400">Cargando...</div>
+  @if (loading) {
+    <p class="py-10 text-center text-sm text-muted-foreground">Cargando…</p>
+  } @else if (surveys.length === 0) {
+    <div class="flex flex-col items-center gap-3 rounded-lg border border-border px-4 py-10 text-center">
+      <span class="icon-chip tone-violet"><ng-icon name="lucideClipboardList" size="1.25rem" /></span>
+      <p class="text-sm text-muted-foreground">Aún no hay encuestas.</p>
+      @if (canManageSurveys) {
+        <button hlmBtn variant="outline" type="button" class="h-11" (click)="openCreate()">Crear la primera</button>
       }
-      @if (!loading) {
-        <ul class="space-y-3">
-          @for (s of surveys; track s) {
-            <li class="rounded-xl border border-gray-200 dark:border-gray-600 p-4 bg-gray-50/70 dark:bg-gray-700/30">
-              <div class="flex items-start justify-between gap-3">
-                <div>
-                  <p class="font-semibold text-gray-900 dark:text-white">{{ s.title }}</p>
-                  <p class="text-sm text-gray-600 dark:text-gray-400 mt-1">{{ s.description }}</p>
-                  <p class="text-xs text-gray-500 dark:text-gray-400 mt-2">
-                    Tipo: {{ s.question_type }} | Respuestas: {{ s.answers_count ?? 0 }} | Estado: {{ s.is_active ? 'Activa' : 'Inactiva' }}
-                  </p>
-                  <p class="text-xs text-gray-500 dark:text-gray-400 mt-1">
-                    {{ optionCountsText(s) }}
-                  </p>
-                </div>
-                @if (canManageSurveys) {
-                  <div class="flex items-center gap-3">
-                    <button type="button" (click)="editRow(s)" class="inline-flex items-center gap-1 rounded-lg border border-gray-300 dark:border-gray-600 px-3 py-1.5 text-xs text-gray-700 dark:text-gray-200">
-                      <ng-icon name="lucidePencil" class="!text-base !w-4 !h-4" />
-                      Editar
-                    </button>
-                    <label class="inline-flex items-center gap-2 text-xs font-medium text-gray-700 dark:text-gray-300">
-                      <input type="checkbox" [checked]="s.is_active" (change)="removeRow(s)" />
-                      {{ s.is_active ? 'Activa' : 'Inactiva' }}
-                    </label>
+    </div>
+  } @else {
+    <ul class="flex flex-col gap-3" role="list">
+      @for (s of surveys; track s.id) {
+        <li class="rounded-lg border border-border bg-card p-4" [class.opacity-70]="!s.is_active">
+          <div class="flex flex-wrap items-center gap-2">
+            <h3 class="font-semibold text-foreground">{{ s.title }}</h3>
+            <span hlmBadge [variant]="s.is_active ? 'default' : 'secondary'">{{ s.is_active ? 'Activa' : 'Inactiva' }}</span>
+          </div>
+          <p class="mt-1 text-sm text-muted-foreground">{{ s.description }}</p>
+          <p class="mt-2 text-xs text-muted-foreground">
+            {{ questionTypeLabel(s.question_type) }} · {{ s.answers_count ?? 0 }} respuesta{{ (s.answers_count ?? 0) === 1 ? '' : 's' }}
+          </p>
+
+          @if (optionResults(s); as results) {
+            @if (results.length) {
+              <div class="mt-3 flex flex-col gap-2">
+                @for (r of results; track r.label) {
+                  <div>
+                    <div class="mb-1 flex justify-between gap-3 text-xs">
+                      <span class="min-w-0 truncate text-foreground">{{ r.label }}</span>
+                      <span class="shrink-0 tabular-nums text-muted-foreground">{{ r.count }} · {{ r.pct }}%</span>
+                    </div>
+                    <div class="h-2 overflow-hidden rounded-full bg-muted">
+                      <div class="tone-violet tone-bg h-full rounded-full" [style.width.%]="r.pct"></div>
+                    </div>
                   </div>
                 }
               </div>
-            </li>
+            }
           }
-        </ul>
-      }
-    </section>
-  </div>
-</div>
 
+          @if (canManageSurveys) {
+            <div class="mt-3 flex justify-end gap-2 border-t border-border pt-3">
+              <button hlmBtn variant="ghost" type="button" class="h-11" (click)="pendingToggle = s">
+                {{ s.is_active ? 'Inhabilitar' : 'Activar' }}
+              </button>
+              <button hlmBtn variant="outline" type="button" class="h-11" (click)="editRow(s)">
+                <ng-icon name="lucidePencil" size="1rem" />
+                Editar
+              </button>
+            </div>
+          }
+        </li>
+      }
+    </ul>
+  }
+</app-page-shell>
+
+@if (formOpen) {
+  <app-form-sheet
+    [title]="editingId ? 'Editar encuesta' : 'Nueva encuesta'"
+    description="Título y pregunta son obligatorios."
+    (closed)="closeForm()"
+  >
+    <div class="flex flex-col gap-6">
+      <section class="flex flex-col gap-3">
+        <div class="flex flex-col gap-1.5">
+          <label hlmLabel for="sv-title">Título</label>
+          <input id="sv-title" hlmInput class="h-11" [(ngModel)]="form.title" type="text" />
+        </div>
+        <div class="flex flex-col gap-1.5">
+          <label hlmLabel for="sv-desc">Pregunta</label>
+          <textarea id="sv-desc" hlmTextarea [(ngModel)]="form.description" rows="3"></textarea>
+        </div>
+      </section>
+
+      <section class="flex flex-col gap-3">
+        <div class="flex flex-col gap-1.5">
+          <label hlmLabel for="sv-type">Tipo de respuesta</label>
+          <select id="sv-type" hlmInput class="h-11" [(ngModel)]="form.question_type">
+            <option value="CLOSED">Cerrada (Sí / No / Tal vez)</option>
+            <option value="OPEN">Abierta (texto libre)</option>
+            <option value="MULTIPLE">Opción múltiple (una respuesta)</option>
+            <option value="CHECKBOX">Casillas (varias respuestas)</option>
+          </select>
+        </div>
+        @if (form.question_type === 'MULTIPLE' || form.question_type === 'CHECKBOX') {
+          <div class="flex flex-col gap-1.5">
+            <label hlmLabel for="sv-options">Opciones</label>
+            <textarea id="sv-options" hlmTextarea [(ngModel)]="optionsText" rows="4" placeholder="Una opción por línea"></textarea>
+            <p class="text-xs text-muted-foreground">Mínimo 2 opciones, una por línea.</p>
+          </div>
+        }
+      </section>
+
+      <section class="flex flex-col gap-3">
+        <h3 class="text-sm font-semibold text-foreground">Cuándo se muestra <span class="font-normal text-muted-foreground">(opcional)</span></h3>
+        <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
+          <div class="flex flex-col gap-1.5">
+            <label hlmLabel for="sv-start">Desde</label>
+            <input id="sv-start" hlmInput class="h-11" [(ngModel)]="form.start_at" type="datetime-local" />
+          </div>
+          <div class="flex flex-col gap-1.5">
+            <label hlmLabel for="sv-end">Hasta</label>
+            <input id="sv-end" hlmInput class="h-11" [(ngModel)]="form.end_at" type="datetime-local" />
+          </div>
+        </div>
+      </section>
+
+      <label class="flex min-h-11 items-center justify-between gap-3 rounded-lg border border-border px-3">
+        <span class="text-sm font-medium text-foreground">Abierta para responder</span>
+        <input type="checkbox" class="size-5 accent-[var(--primary)]" [(ngModel)]="form.is_active" />
+      </label>
+    </div>
+
+    <button sheetFooter hlmBtn variant="outline" type="button" class="h-11" (click)="closeForm()">Cancelar</button>
+    <button vcValidate sheetFooter hlmBtn type="button" class="h-11" [disabled]="saving" (click)="save()">
+      {{ saving ? 'Guardando…' : (editingId ? 'Guardar cambios' : 'Publicar') }}
+    </button>
+  </app-form-sheet>
+}
+
+@if (pendingToggle) {
+  <app-confirm-dialog
+    [title]="pendingToggle.is_active ? '¿Inhabilitar encuesta?' : '¿Activar encuesta?'"
+    [description]="pendingToggle.is_active ? '«' + pendingToggle.title + '» dejará de mostrarse a los vecinos.' : '«' + pendingToggle.title + '» se mostrará a los vecinos.'"
+    [confirmLabel]="pendingToggle.is_active ? 'Inhabilitar' : 'Activar'"
+    [destructive]="pendingToggle.is_active"
+    (confirmed)="confirmToggle()"
+    (cancelled)="pendingToggle = null"
+    (click)="pendingToggle = null"
+  />
+}

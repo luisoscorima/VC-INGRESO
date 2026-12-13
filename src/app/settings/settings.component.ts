@@ -23,12 +23,13 @@ export interface MyPersonForm {
   civil_status: string;
 }
 
+import { PageShellComponent } from '../ui/page-shell.component';
 @Component({
     selector: 'app-settings',
     templateUrl: './settings.component.html',
     styleUrls: ['./settings.component.css'],
     standalone: true,
-    imports: [CommonModule, FormsModule, RouterLink, SpartanSharedModule, EventLogsComponent]
+    imports: [CommonModule, FormsModule, RouterLink, SpartanSharedModule, EventLogsComponent, PageShellComponent]
 })
 export class SettingsComponent implements OnInit {
   user: User | null = null;

@@ -5,6 +5,9 @@ import { Component, OnInit } from '@angular/core';
 import { ToastService as ToastrService } from '../ui/toast.service';
 import { ApiService } from '../api.service';
 import { AuthService } from '../auth.service';
+import { PageShellComponent } from '../ui/page-shell.component';
+import { FormSheetComponent } from '../ui/form-sheet.component';
+import { ConfirmDialogComponent } from '../ui/confirm-dialog.component';
 
 export interface DocumentLink {
   title: string;
@@ -18,7 +21,7 @@ export interface DocumentLink {
     templateUrl: './documents.component.html',
     styleUrls: ['./documents.component.css'],
     standalone: true,
-    imports: [CommonModule, FormsModule, SpartanSharedModule]
+    imports: [CommonModule, FormsModule, SpartanSharedModule, PageShellComponent, FormSheetComponent, ConfirmDialogComponent]
 })
 export class DocumentsComponent implements OnInit {
   documents: DocumentLink[] = [];
@@ -29,6 +32,10 @@ export class DocumentsComponent implements OnInit {
   authEditorOpen = false;
   addUrlOpen = false;
   uploadOpen = false;
+  /** Hoja abierta: subir archivo, agregar enlace o editar enlace de autorización. */
+  sheet: 'file' | 'url' | 'auth' | null = null;
+  /** Índice del documento pendiente de confirmar para quitar. */
+  pendingRemove: number | null = null;
 
   draftTitle = '';
   draftUrl = '';
@@ -105,7 +112,8 @@ export class DocumentsComponent implements OnInit {
     this.draftUrl = '';
     this.draftDescription = '';
     this.draftDate = '';
-    this.persistDocuments('URL agregada.');
+    this.sheet = null;
+    this.persistDocuments('Enlace agregado.');
   }
 
   onUploadFileSelected(event: Event): void {
@@ -149,6 +157,7 @@ export class DocumentsComponent implements OnInit {
         this.uploadTitle = '';
         this.uploadDescription = '';
         this.uploadDate = '';
+        this.sheet = null;
         this.persistDocuments('Archivo agregado al listado.');
       },
       error: (e) => {
@@ -158,12 +167,35 @@ export class DocumentsComponent implements OnInit {
     });
   }
 
+  openSheet(kind: 'file' | 'url' | 'auth'): void {
+    if (kind === 'auth') {
+      this.draftAuthorizationUrl = this.authorizationUrl;
+    }
+    this.sheet = kind;
+  }
+
+  closeSheet(): void {
+    if (this.uploadingFile || this.saving) {
+      return;
+    }
+    this.sheet = null;
+  }
+
+  confirmRemove(): void {
+    const i = this.pendingRemove;
+    this.pendingRemove = null;
+    if (i !== null) {
+      this.removeDoc(i);
+    }
+  }
+
   removeDoc(i: number): void {
     this.documents = this.documents.filter((_, idx) => idx !== i);
     this.persistDocuments('URL quitada del listado.');
   }
 
   saveAuthorizationUrl(): void {
+    this.sheet = null;
     this.persistDocuments('URL de autorización actualizada.');
   }
 

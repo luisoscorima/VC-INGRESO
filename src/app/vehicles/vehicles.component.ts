@@ -62,6 +62,7 @@ import {
   TableFiltersDirective,
 } from '../ui/data-table.component';
 import { PageShellComponent } from '../ui/page-shell.component';
+import { FormSheetComponent } from '../ui/form-sheet.component';
 import { createAppColumnHelper, injectAppTable, injectTableCellContext } from '../ui/table/app-table';
 
 type VehiclesPageSection = 'residents' | 'external';
@@ -69,6 +70,7 @@ type VehiclesPageSection = 'residents' | 'external';
 const residentHelper = createAppColumnHelper<Vehicle>();
 const externalHelper = createAppColumnHelper<ExternalVehicle>();
 
+import { PhotoPreviewService } from '../ui/photo-preview.service';
 @Component({
   selector: 'app-vehicle-photo-cell',
   standalone: true,
@@ -76,9 +78,9 @@ const externalHelper = createAppColumnHelper<ExternalVehicle>();
   imports: [NgIcon, SpartanSharedModule],
   template: `
     @if (photo()) {
-      <div class="h-10 w-10 overflow-hidden rounded-full">
-        <img [src]="photo()" alt="Foto" class="h-full w-full object-cover" />
-      </div>
+      <button type="button" class="block size-11 overflow-hidden rounded-full border border-border focus:outline-none focus-visible:ring-2 focus-visible:ring-ring" aria-label="Ver foto" (click)="$event.stopPropagation(); preview.open(photo())">
+        <img [src]="photo()" alt="" class="h-full w-full object-cover" />
+      </button>
     } @else {
       <div class="flex h-10 w-10 items-center justify-center rounded-full bg-muted text-muted-foreground">
         <ng-icon [name]="icon()" size="1.15rem" />
@@ -87,6 +89,7 @@ const externalHelper = createAppColumnHelper<ExternalVehicle>();
   `,
 })
 export class VehiclePhotoCell {
+  readonly preview = inject(PhotoPreviewService);
   private readonly cell = injectTableCellContext<unknown, Vehicle>();
   private readonly host = inject(VehiclesComponent);
   readonly photo = computed(() => {
@@ -189,9 +192,9 @@ export class VehicleActionsCell {
   imports: [NgIcon, SpartanSharedModule],
   template: `
     @if (photo()) {
-      <div class="h-10 w-10 overflow-hidden rounded-full">
-        <img [src]="photo()" alt="Foto" class="h-full w-full object-cover" />
-      </div>
+      <button type="button" class="block size-11 overflow-hidden rounded-full border border-border focus:outline-none focus-visible:ring-2 focus-visible:ring-ring" aria-label="Ver foto" (click)="$event.stopPropagation(); preview.open(photo())">
+        <img [src]="photo()" alt="" class="h-full w-full object-cover" />
+      </button>
     } @else {
       <div class="flex h-10 w-10 items-center justify-center rounded-full bg-muted text-muted-foreground">
         <ng-icon [name]="icon()" size="1.15rem" />
@@ -200,6 +203,7 @@ export class VehicleActionsCell {
   `,
 })
 export class ExternalPhotoCell {
+  readonly preview = inject(PhotoPreviewService);
   private readonly cell = injectTableCellContext<unknown, ExternalVehicle>();
   private readonly host = inject(VehiclesComponent);
   readonly photo = computed(() => {
@@ -377,10 +381,12 @@ export class ExternalAssignmentsCell {
     TableFiltersDirective,
     TableActionsDirective,
     SpartanSharedModule,
+    FormSheetComponent,
     PhotoSourcePickerComponent,
   ],
 })
 export class VehiclesComponent implements OnInit {
+  private readonly photoPreview = inject(PhotoPreviewService);
   private readonly entranceService = inject(EntranceService);
   private readonly toastr = inject(ToastrService);
   private readonly api = inject(ApiService);
@@ -971,7 +977,7 @@ export class VehiclesComponent implements OnInit {
     this.viewPhotoUrl.set(this.api.getPhotoUrl(vehicle.photo_url!));
     const pl = (vehicle.license_plate ?? '').toString().trim();
     this.viewPhotoTitle.set(pl ? `Vehículo ${pl}` : `Vehículo (${vehicle.type_vehicle || '—'})`);
-    this.showViewPhotoDialog.set(true);
+    this.photoPreview.open(this.viewPhotoUrl(), this.viewPhotoTitle());
   }
 
   openExternalVisitPhoto(ev: ExternalVehicle): void {
@@ -984,7 +990,7 @@ export class VehiclesComponent implements OnInit {
     this.viewPhotoTitle.set(
       plate ? `Visita externa ${plate}` : name ? `Visita externa — ${name}` : 'Visita externa'
     );
-    this.showViewPhotoDialog.set(true);
+    this.photoPreview.open(this.viewPhotoUrl(), this.viewPhotoTitle());
   }
 
   closeViewPhoto(): void {

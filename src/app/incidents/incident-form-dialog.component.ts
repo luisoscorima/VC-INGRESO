@@ -1,4 +1,5 @@
 import { SpartanSharedModule } from '../ui/spartan-shared.module';
+import { ModalBackdropDirective } from '../ui/modal-backdrop.directive';
 import { Component, EventEmitter, Input, OnDestroy, OnInit, Output } from '@angular/core';
 
 import { FormsModule } from '@angular/forms';
@@ -49,6 +50,7 @@ interface PendingPhoto {
         PhotoSourcePickerComponent,
     ],
     providers: [provideIcons({ lucideX })],
+    hostDirectives: [ModalBackdropDirective],
     host: {
         class: 'fixed inset-0 z-[80] flex items-center justify-center bg-black/50 p-4',
     },
@@ -113,7 +115,7 @@ interface PendingPhoto {
             </div>
           </div>
           @if (data.mode === 'scan') {
-            <p class="text-xs text-gray-500 dark:text-gray-400">
+            <p class="text-xs text-muted-foreground">
               Queda ligada a este acceso (escáner o historial). En denegados o visitas sin casa puede indicar Mz/Lote.
             </p>
           }
@@ -148,7 +150,7 @@ interface PendingPhoto {
             @if (photos.length) {
               <div class="mt-2 grid grid-cols-2 gap-2 sm:grid-cols-3">
                 @for (ph of photos; track ph.id; let i = $index) {
-                  <div class="relative overflow-hidden rounded-lg border border-gray-200 dark:border-gray-600">
+                  <div class="relative overflow-hidden rounded-lg border border-border">
                     <img [src]="ph.preview" [alt]="'Foto ' + (i + 1)" class="h-28 w-full object-cover" />
                     <button
                       type="button"
@@ -177,7 +179,7 @@ interface PendingPhoto {
                 />
             }
             @if (photos.length >= maxPhotos) {
-              <p class="mt-1 text-xs text-gray-500">
+              <p class="mt-1 text-xs text-muted-foreground">
                 Límite de {{ maxPhotos }} fotos alcanzado.
               </p>
             }
@@ -186,7 +188,7 @@ interface PendingPhoto {
       </div>
       <div hlmCardFooter class="justify-end gap-2">
         <button type="button" hlmBtn variant="outline" (click)="close()" [disabled]="saving">Cancelar</button>
-        <button
+        <button vcValidate
           type="button"
           hlmBtn
           (click)="submit()"

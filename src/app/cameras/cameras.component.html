@@ -1,217 +1,192 @@
-<div class="vc-page">
-  <div class="vc-page-inner vc-card bg-white p-4 dark:bg-gray-800/90 sm:p-6">
-    <div class="mb-5 flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
-      <div>
-        <h2 class="mb-1 text-xl font-semibold text-gray-900 dark:text-white">Cámaras LPR</h2>
-        <p class="text-sm text-gray-600 dark:text-gray-400">
-          Configura los dispositivos y revisa sus lecturas OCR sin mezclarlas con incidencias.
-        </p>
-      </div>
-      @if (canManage && activeTab === 'cameras') {
-        <button hlmBtn type="button" (click)="openCreate()">
-          Nueva cámara
-        </button>
-      }
-    </div>
+<app-page-shell title="Cámaras LPR" subtitle="Dispositivos de lectura de placas y sus lecturas.">
+  @if (canManage && activeTab === 'cameras') {
+    <button pageActions hlmBtn type="button" class="h-11 w-full sm:w-auto" (click)="openCreate()">
+      <ng-icon name="lucidePlus" size="1.1rem" />
+      Nueva cámara
+    </button>
+  }
 
-    <div class="mb-5 flex border-b border-gray-200 dark:border-gray-700">
-      <button type="button" class="camera-tab" [class.camera-tab--active]="activeTab === 'cameras'" (click)="changeTab('cameras')">
-        Configuración
-      </button>
-      <button type="button" class="camera-tab" [class.camera-tab--active]="activeTab === 'events'" (click)="changeTab('events')">
-        Lecturas
-      </button>
-    </div>
-
-    @if (activeTab === 'cameras') {
-      <div class="vc-table-wrap">
-        <table class="vc-table text-gray-600 dark:text-gray-300">
-          <thead>
-            <tr class="vc-thead-row">
-              <th class="vc-th">Cámara</th>
-              <th class="vc-th">Punto de acceso</th>
-              <th class="vc-th">Clave</th>
-              <th class="vc-th">Antirepetición</th>
-              <th class="vc-th">Última conexión</th>
-              <th class="vc-th">Estado</th>
-              @if (canManage) {
-                <th class="vc-th text-right">Acciones</th>
-              }
-            </tr>
-          </thead>
-          <tbody>
-            @for (camera of cameras; track camera) {
-              <tr class="vc-tbody-row bg-white dark:bg-gray-900/40">
-                <td class="vc-td font-medium">{{ camera.name }}</td>
-                <td class="vc-td">{{ camera.access_point_name }}</td>
-                <td class="vc-td font-mono text-xs">{{ camera.api_key_prefix }}…</td>
-                <td class="vc-td">{{ camera.debounce_seconds }} s</td>
-                <td class="vc-td">{{ camera.last_seen_at ? (camera.last_seen_at | date:'dd/MM/yyyy HH:mm') : 'Nunca' }}</td>
-                <td class="vc-td">
-                  <span class="camera-status" [class.camera-status--inactive]="camera.is_active !== 1 && camera.is_active !== true">
-                    {{ camera.is_active === 1 || camera.is_active === true ? 'Activa' : 'Inactiva' }}
-                  </span>
-                </td>
-                @if (canManage) {
-                  <td class="vc-td text-right">
-                    <button hlmBtn variant="outline" type="button" class="mr-2" (click)="rotateKey(camera)">Rotar clave</button>
-                    <button hlmBtn variant="outline" type="button" (click)="openEdit(camera)">Editar</button>
-                  </td>
-                }
-              </tr>
-            }
-            @if (!cameras.length) {
-              <tr>
-                <td [attr.colspan]="canManage ? 7 : 6" class="px-6 py-10 text-center text-gray-500">No hay cámaras configuradas.</td>
-              </tr>
-            }
-          </tbody>
-        </table>
-      </div>
-    }
-
-    @if (activeTab === 'events') {
-      <div class="mb-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-6">
-        <div>
-          <label class="camera-label">Desde</label>
-          <input hlmInputtype="date" class="w-full" [(ngModel)]="fechaInicial" />
-        </div>
-        <div>
-          <label class="camera-label">Hasta</label>
-          <input hlmInputtype="date" class="w-full" [(ngModel)]="fechaFinal" />
-        </div>
-        <div>
-          <label class="camera-label">Cámara</label>
-          <select class="vc-field w-full" [(ngModel)]="cameraFilter">
-            <option [ngValue]="0">Todas</option>
-            @for (camera of cameras; track camera) {
-              <option [ngValue]="camera.camera_id">{{ camera.name }}</option>
-            }
-          </select>
-        </div>
-        <div>
-          <label class="camera-label">Resultado</label>
-          <select class="vc-field w-full" [(ngModel)]="resultFilter">
-            <option value="">Todos</option>
-            <option value="ALLOWED">Permitido</option>
-            <option value="DENIED">Denegado</option>
-            <option value="IGNORED_DUPLICATE">Duplicado</option>
-          </select>
-        </div>
-        <div>
-          <label class="camera-label">Placa</label>
-          <input hlmInputtype="search" class="w-full uppercase" [(ngModel)]="plateFilter" placeholder="ABC123" />
-        </div>
-        <div class="flex items-end">
-          <button hlmBtn type="button" class="w-full" [disabled]="loading" (click)="loadEvents()">Buscar</button>
-        </div>
-      </div>
-      <div class="vc-table-wrap">
-        <table class="vc-table text-gray-600 dark:text-gray-300">
-          <thead>
-            <tr class="vc-thead-row">
-              <th class="vc-th">Captura</th>
-              <th class="vc-th">Placa</th>
-              <th class="vc-th">Confianza</th>
-              <th class="vc-th">Cámara / punto</th>
-              <th class="vc-th">Coincidencia</th>
-              <th class="vc-th">Resultado</th>
-              <th class="vc-th">Foto</th>
-            </tr>
-          </thead>
-          <tbody>
-            @for (event of events; track event) {
-              <tr class="vc-tbody-row bg-white dark:bg-gray-900/40">
-                <td class="vc-td whitespace-nowrap">{{ event.captured_at | date:'dd/MM/yyyy HH:mm:ss' }}</td>
-                <td class="vc-td font-mono text-base font-semibold">{{ event.license_plate_norm }}</td>
-                <td class="vc-td">{{ event.confidence != null ? ((event.confidence * 100) | number:'1.0-1') + '%' : '—' }}</td>
-                <td class="vc-td">
-                  <span class="block font-medium">{{ event.camera_name }}</span>
-                  <span class="text-xs text-gray-500">{{ event.access_point_name }}</span>
-                </td>
-                <td class="vc-td">{{ matchLabel(event.match_type) }}</td>
-                <td class="vc-td">
-                  <span class="camera-result" [attr.data-result]="event.result">{{ resultLabel(event.result) }}</span>
-                </td>
-                <td class="vc-td">
-                  @if (event.photo_url) {
-                    <button hlmBtn variant="outline" type="button" (click)="showPhoto(event)">Ver</button>
-                  }
-                  @if (!event.photo_url) {
-                    <span>—</span>
-                  }
-                </td>
-              </tr>
-            }
-            @if (!events.length) {
-              <tr>
-                <td colspan="7" class="px-6 py-10 text-center text-gray-500">
-                  {{ loading ? 'Cargando lecturas…' : 'No hay lecturas para los filtros seleccionados.' }}
-                </td>
-              </tr>
-            }
-          </tbody>
-        </table>
-      </div>
-      <div class="vc-pagination">
-        <span class="vc-pagination-meta">{{ eventTotal }} lecturas</span>
-        <div class="vc-pagination-nav">
-          <button hlmBtn variant="outline" type="button" [disabled]="eventPage <= 1" (click)="loadEvents(eventPage - 1)">Anterior</button>
-          <span>Página {{ eventPage }} de {{ eventTotalPages || 1 }}</span>
-          <button hlmBtn variant="outline" type="button" [disabled]="eventPage>= eventTotalPages" (click)="loadEvents(eventPage + 1)">Siguiente</button>
-        </div>
-      </div>
-    }
+  <div class="vc-tabs mb-4" role="tablist">
+    <button type="button" role="tab" class="vc-tab" [class.vc-tab--active]="activeTab === 'cameras'" [attr.aria-selected]="activeTab === 'cameras'" (click)="changeTab('cameras')">Cámaras</button>
+    <button type="button" role="tab" class="vc-tab" [class.vc-tab--active]="activeTab === 'events'" [attr.aria-selected]="activeTab === 'events'" (click)="changeTab('events')">Lecturas</button>
   </div>
-</div>
+
+  @if (activeTab === 'cameras') {
+    @if (!cameras.length) {
+      <div class="flex flex-col items-center gap-2 rounded-lg border border-border px-4 py-10 text-center">
+        <span class="icon-chip tone-sky"><ng-icon name="lucideCamera" size="1.25rem" /></span>
+        <p class="text-sm text-muted-foreground">No hay cámaras configuradas.</p>
+      </div>
+    } @else {
+      <ul class="grid grid-cols-1 gap-3 md:grid-cols-2" role="list">
+        @for (camera of cameras; track camera.camera_id) {
+          <li class="flex flex-col gap-3 rounded-xl border border-border bg-card p-4 shadow-xs">
+            <div class="flex items-start gap-3">
+              <span class="icon-chip tone-sky"><ng-icon name="lucideCamera" size="1.25rem" /></span>
+              <div class="min-w-0 flex-1">
+                <p class="truncate font-medium text-foreground">{{ camera.name }}</p>
+                <p class="truncate text-sm text-muted-foreground">{{ camera.access_point_name }}</p>
+              </div>
+              <span hlmBadge [variant]="isActive(camera) ? 'default' : 'secondary'">{{ isActive(camera) ? 'Activa' : 'Inactiva' }}</span>
+            </div>
+            <dl class="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 text-sm">
+              <dt class="text-muted-foreground">Clave</dt>
+              <dd class="font-mono text-xs leading-5 text-foreground">{{ camera.api_key_prefix }}…</dd>
+              <dt class="text-muted-foreground">Antirepetición</dt>
+              <dd class="text-foreground">{{ camera.debounce_seconds }} s</dd>
+              <dt class="text-muted-foreground">Última conexión</dt>
+              <dd class="text-foreground">{{ camera.last_seen_at ? (camera.last_seen_at | date:'dd/MM/yyyy HH:mm') : 'Nunca' }}</dd>
+            </dl>
+            @if (canManage) {
+              <div class="flex justify-end gap-2 border-t border-border pt-3">
+                <button hlmBtn variant="ghost" type="button" class="h-11" (click)="pendingRotate = camera">Rotar clave</button>
+                <button hlmBtn variant="outline" type="button" class="h-11" (click)="openEdit(camera)">
+                  <ng-icon name="lucidePencil" size="1rem" />
+                  Editar
+                </button>
+              </div>
+            }
+          </li>
+        }
+      </ul>
+    }
+  }
+
+  @if (activeTab === 'events') {
+    <div class="mb-4 grid grid-cols-2 gap-3 lg:grid-cols-6">
+      <div class="flex flex-col gap-1.5">
+        <label hlmLabel for="cam-from">Desde</label>
+        <input id="cam-from" hlmInput type="date" class="h-11 w-full" [(ngModel)]="fechaInicial" />
+      </div>
+      <div class="flex flex-col gap-1.5">
+        <label hlmLabel for="cam-to">Hasta</label>
+        <input id="cam-to" hlmInput type="date" class="h-11 w-full" [(ngModel)]="fechaFinal" />
+      </div>
+      <div class="flex flex-col gap-1.5">
+        <label hlmLabel for="cam-filter">Cámara</label>
+        <select id="cam-filter" hlmInput class="h-11 w-full" [(ngModel)]="cameraFilter">
+          <option [ngValue]="0">Todas</option>
+          @for (camera of cameras; track camera.camera_id) {
+            <option [ngValue]="camera.camera_id">{{ camera.name }}</option>
+          }
+        </select>
+      </div>
+      <div class="flex flex-col gap-1.5">
+        <label hlmLabel for="cam-result">Resultado</label>
+        <select id="cam-result" hlmInput class="h-11 w-full" [(ngModel)]="resultFilter">
+          <option value="">Todos</option>
+          <option value="ALLOWED">Permitido</option>
+          <option value="DENIED">Denegado</option>
+          <option value="IGNORED_DUPLICATE">Duplicado</option>
+        </select>
+      </div>
+      <div class="flex flex-col gap-1.5">
+        <label hlmLabel for="cam-plate">Placa</label>
+        <input id="cam-plate" hlmInput type="search" class="h-11 w-full uppercase" [(ngModel)]="plateFilter" placeholder="ABC123" />
+      </div>
+      <div class="flex items-end">
+        <button hlmBtn type="button" class="h-11 w-full" [disabled]="loading" (click)="loadEvents()">
+          <ng-icon name="lucideSearch" size="1rem" />
+          Buscar
+        </button>
+      </div>
+    </div>
+
+    @if (!events.length) {
+      <div class="rounded-lg border border-border px-4 py-10 text-center text-sm text-muted-foreground">
+        {{ loading ? 'Cargando lecturas…' : 'No hay lecturas para los filtros seleccionados.' }}
+      </div>
+    } @else {
+      <ul class="flex flex-col gap-2" role="list">
+        @for (event of events; track event) {
+          <li class="flex items-center gap-3 rounded-xl border border-border bg-card p-3 shadow-xs">
+            @if (event.photo_url) {
+              <button type="button" class="size-14 shrink-0 overflow-hidden rounded-lg border border-border bg-muted" aria-label="Ver foto de la lectura" (click)="showPhoto(event)">
+                <img [src]="photoSrc(event)" alt="" class="size-full object-cover" loading="lazy" />
+              </button>
+            } @else {
+              <span class="flex size-14 shrink-0 items-center justify-center rounded-lg border border-border bg-muted text-muted-foreground"><ng-icon name="lucideCamera" size="1.25rem" /></span>
+            }
+            <div class="min-w-0 flex-1">
+              <div class="flex flex-wrap items-center gap-2">
+                <span class="font-mono text-base font-semibold text-foreground">{{ event.license_plate_norm }}</span>
+                <span hlmBadge [variant]="event.result === 'ALLOWED' ? 'default' : event.result === 'DENIED' ? 'destructive' : 'secondary'">{{ resultLabel(event.result) }}</span>
+              </div>
+              <p class="truncate text-xs text-muted-foreground">
+                {{ event.captured_at | date:'dd/MM HH:mm:ss' }} · {{ event.camera_name }} · {{ event.access_point_name }}
+              </p>
+              <p class="truncate text-xs text-muted-foreground">
+                {{ matchLabel(event.match_type) }}@if (event.confidence != null) { · {{ (event.confidence * 100) | number:'1.0-1' }}% confianza }
+              </p>
+            </div>
+          </li>
+        }
+      </ul>
+    }
+    <div class="mt-4 flex flex-col items-center justify-between gap-2 text-sm text-muted-foreground sm:flex-row">
+      <span>{{ eventTotal }} lecturas</span>
+      <div class="flex items-center gap-2">
+        <button hlmBtn variant="outline" type="button" class="h-11" [disabled]="eventPage <= 1" (click)="loadEvents(eventPage - 1)">Anterior</button>
+        <span class="px-2">{{ eventPage }} / {{ eventTotalPages || 1 }}</span>
+        <button hlmBtn variant="outline" type="button" class="h-11" [disabled]="eventPage >= eventTotalPages" (click)="loadEvents(eventPage + 1)">Siguiente</button>
+      </div>
+    </div>
+  }
+</app-page-shell>
 
 @if (formOpen) {
-  <div class="fixed inset-0 z-50 flex items-center justify-center overflow-y-auto bg-black/50 p-4" (click)="formOpen = false">
-    <section hlmCard class="camera-modal w-full max-w-lg max-h-[90vh] overflow-y-auto p-4" (click)="$event.stopPropagation()">
-      <h3>{{ editing ? 'Editar cámara' : 'Nueva cámara' }}</h3>
-      <label class="camera-label mt-4">Nombre *</label>
-      <input hlmInputclass="w-full" [(ngModel)]="form.name" placeholder="Ej. Cámara ingreso principal" />
-      <label class="camera-label mt-4">Punto de acceso *</label>
-      <select class="vc-field w-full" [(ngModel)]="form.access_point_id">
-        <option [ngValue]="null">Seleccione</option>
-        @for (point of accessPoints; track point) {
-          <option [ngValue]="point.id">{{ point.name }}</option>
-        }
-      </select>
-      <label class="camera-label mt-4">Antirepetición (segundos)</label>
-      <input hlmInputtype="number" min="5" max="600" class="w-full" [(ngModel)]="form.debounce_seconds" />
-      <label class="mt-4 flex items-center gap-2 text-sm dark:text-white">
-        <input type="checkbox" [(ngModel)]="form.is_active" /> Cámara activa
-      </label>
-      <div class="mt-6 flex justify-end gap-2">
-        <button hlmBtn variant="outline" type="button" (click)="formOpen = false">Cancelar</button>
-        <button hlmBtn type="button" (click)="saveCamera()">Guardar</button>
+  <app-form-sheet size="md" [title]="editing ? 'Editar cámara' : 'Nueva cámara'" (closed)="formOpen = false">
+    <div class="flex flex-col gap-4">
+      <div class="flex flex-col gap-1.5">
+        <label hlmLabel for="cam-name">Nombre</label>
+        <input id="cam-name" hlmInput class="h-11" [(ngModel)]="form.name" placeholder="Ej. Cámara ingreso principal" required />
       </div>
-    </section>
-  </div>
+      <div class="flex flex-col gap-1.5">
+        <label hlmLabel for="cam-ap">Punto de acceso</label>
+        <select id="cam-ap" hlmInput class="h-11" [(ngModel)]="form.access_point_id" required>
+          <option [ngValue]="null">Seleccione</option>
+          @for (point of accessPoints; track point.id) {
+            <option [ngValue]="point.id">{{ point.name }}</option>
+          }
+        </select>
+      </div>
+      <div class="flex flex-col gap-1.5">
+        <label hlmLabel for="cam-debounce">Antirepetición (segundos)</label>
+        <input id="cam-debounce" hlmInput type="number" min="5" max="600" inputmode="numeric" class="h-11" [(ngModel)]="form.debounce_seconds" />
+        <p class="text-xs text-muted-foreground">Ignora la misma placa leída de nuevo dentro de este tiempo.</p>
+      </div>
+      <label class="flex min-h-11 items-center gap-3 text-sm text-foreground">
+        <input type="checkbox" class="size-5 accent-[var(--primary)]" [(ngModel)]="form.is_active" />
+        Cámara activa
+      </label>
+    </div>
+    <button sheetFooter hlmBtn variant="outline" type="button" class="h-11" (click)="formOpen = false">Cancelar</button>
+    <button sheetFooter vcValidate hlmBtn type="button" class="h-11" (click)="saveCamera()">Guardar</button>
+  </app-form-sheet>
 }
 
 @if (secretOpen) {
-  <div class="fixed inset-0 z-50 flex items-center justify-center overflow-y-auto bg-black/50 p-4" (click)="secretOpen = false">
-    <section hlmCard class="camera-modal w-full max-w-lg max-h-[90vh] overflow-y-auto p-4" (click)="$event.stopPropagation()">
-      <h3>{{ issuedKeyTitle }}</h3>
-      <p class="my-3 text-sm text-amber-700 dark:text-amber-300">Guarde esta clave ahora. Por seguridad no volverá a mostrarse.</p>
-      <textarea hlmTextarea  class="h-24 w-full font-mono text-xs" readonly [value]="issuedKey"></textarea>
-      <div class="mt-4 flex justify-end gap-2">
-        <button hlmBtn variant="outline" type="button" (click)="copyKey()">Copiar</button>
-        <button hlmBtn type="button" (click)="secretOpen = false">Entendido</button>
-      </div>
-    </section>
-  </div>
+  <app-form-sheet size="md" [title]="issuedKeyTitle" description="Guárdela ahora: por seguridad no volverá a mostrarse." (closed)="secretOpen = false">
+    <textarea hlmTextarea class="h-24 w-full font-mono text-xs" readonly [value]="issuedKey"></textarea>
+    <button sheetFooter hlmBtn variant="outline" type="button" class="h-11" (click)="copyKey()">
+      <ng-icon name="lucideCopy" size="1rem" />
+      Copiar
+    </button>
+    <button sheetFooter hlmBtn type="button" class="h-11" (click)="secretOpen = false">Entendido</button>
+  </app-form-sheet>
+}
+
+@if (pendingRotate) {
+  <app-confirm-dialog
+    title="¿Rotar la clave?"
+    [description]="'La clave actual de «' + pendingRotate.name + '» dejará de funcionar y tendrá que configurar la nueva en el dispositivo.'"
+    confirmLabel="Rotar clave"
+    [destructive]="true"
+    (confirmed)="confirmRotate()"
+    (cancelled)="pendingRotate = null"
+  />
 }
 
 @if (photoOpen) {
-  <div class="fixed inset-0 z-50 flex items-center justify-center overflow-y-auto bg-black/50 p-4" (click)="photoOpen = false">
-    <section class="camera-photo" (click)="$event.stopPropagation()">
-      @if (selectedPhotoUrl) {
-        <img [src]="selectedPhotoUrl" alt="Captura de lectura LPR" />
-      }
-      <button hlmBtn type="button" class="mt-3" (click)="photoOpen = false">Cerrar</button>
-    </section>
-  </div>
+  <app-photo-preview [src]="selectedPhotoUrl" alt="Captura de lectura LPR" (closed)="photoOpen = false" />
 }

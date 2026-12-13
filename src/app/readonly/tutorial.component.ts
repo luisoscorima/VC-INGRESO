@@ -1,4 +1,7 @@
 import { SpartanSharedModule } from '../ui/spartan-shared.module';
+import { PageShellComponent } from '../ui/page-shell.component';
+import { FormSheetComponent } from '../ui/form-sheet.component';
+import { ConfirmDialogComponent } from '../ui/confirm-dialog.component';
 import { FormsModule } from '@angular/forms';
 import { CommonModule } from '@angular/common';
 import { Component, OnInit } from '@angular/core';
@@ -23,13 +26,15 @@ interface TutorialTopic {
     templateUrl: './tutorial.component.html',
     styleUrls: ['./tutorial.component.css'],
     standalone: true,
-    imports: [CommonModule, FormsModule, SpartanSharedModule]
+    imports: [CommonModule, FormsModule, SpartanSharedModule, PageShellComponent, FormSheetComponent, ConfirmDialogComponent]
 })
 export class TutorialComponent implements OnInit {
   topics: TutorialTopic[] = [];
   loading = false;
   saving = false;
   editorOpen = false;
+  sheet: 'topic' | 'video' | null = null;
+  pendingRemove: { topic: number; video?: number } | null = null;
 
   draftTopicTitle = '';
   draftTopicDescription = '';
@@ -95,7 +100,16 @@ export class TutorialComponent implements OnInit {
     ];
     this.draftTopicTitle = '';
     this.draftTopicDescription = '';
+    this.sheet = null;
     this.persist('Tema agregado.');
+  }
+
+  confirmRemove(): void {
+    const p = this.pendingRemove;
+    this.pendingRemove = null;
+    if (!p) return;
+    if (p.video === undefined) this.removeTopic(p.topic);
+    else this.removeVideo(p.topic, p.video);
   }
 
   removeTopic(index: number): void {
@@ -124,6 +138,7 @@ export class TutorialComponent implements OnInit {
     this.topics = [...this.topics];
     this.draftVideoTitle = '';
     this.draftYoutubeId = '';
+    this.sheet = null;
     this.persist('Video agregado.');
   }
 

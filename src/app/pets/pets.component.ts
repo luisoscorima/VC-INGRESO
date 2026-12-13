@@ -28,6 +28,7 @@ import {
 import { User } from '../user';
 import { UsersService } from '../users.service';
 import { DataTableComponent, TableActionsDirective, TableFiltersDirective } from '../ui/data-table.component';
+import { FormSheetComponent } from '../ui/form-sheet.component';
 import { PageShellComponent } from '../ui/page-shell.component';
 import { SpartanSharedModule } from '../ui/spartan-shared.module';
 import { createAppColumnHelper, injectAppTable, injectTableCellContext } from '../ui/table/app-table';
@@ -35,6 +36,8 @@ import { ToastService as ToastrService } from '../ui/toast.service';
 
 const helper = createAppColumnHelper<Pet>();
 
+import { ConfirmService } from '../ui/confirm.service';
+import { PhotoPreviewService } from '../ui/photo-preview.service';
 @Component({
   selector: 'app-pet-photo-cell',
   standalone: true,
@@ -43,9 +46,9 @@ const helper = createAppColumnHelper<Pet>();
   providers: [provideIcons({ lucidePawPrint })],
   template: `
     @if (src()) {
-      <div class="h-10 w-10 overflow-hidden rounded-full">
-        <img [src]="src()" alt="Foto" class="h-full w-full object-cover" />
-      </div>
+      <button type="button" class="block size-11 overflow-hidden rounded-full border border-border focus:outline-none focus-visible:ring-2 focus-visible:ring-ring" aria-label="Ver foto" (click)="$event.stopPropagation(); preview.open(src())">
+        <img [src]="src()" alt="" class="h-full w-full object-cover" />
+      </button>
     } @else {
       <div class="flex h-10 w-10 items-center justify-center rounded-full bg-muted text-muted-foreground">
         <ng-icon name="lucidePawPrint" size="1.15rem" />
@@ -54,6 +57,7 @@ const helper = createAppColumnHelper<Pet>();
   `,
 })
 export class PetPhotoCell {
+  readonly preview = inject(PhotoPreviewService);
   private readonly cell = injectTableCellContext<unknown, Pet>();
   private readonly host = inject(PetsComponent);
   readonly src = computed(() => this.host.getPhotoUrl(this.cell().row.original.photo_url) ?? '');
@@ -157,6 +161,7 @@ export class PetActionsCell {
     FormsModule,
     NgIcon,
     PageShellComponent,
+    FormSheetComponent,
     DataTableComponent,
     TableFiltersDirective,
     TableActionsDirective,
@@ -165,6 +170,8 @@ export class PetActionsCell {
   providers: [provideIcons({ lucidePlus, lucideX })],
 })
 export class PetsComponent implements OnInit {
+  private readonly photoPreview = inject(PhotoPreviewService);
+  private readonly confirmDlg = inject(ConfirmService);
   private readonly api = inject(ApiService);
   private readonly petsService = inject(PetsService);
   private readonly usersService = inject(UsersService);
@@ -427,7 +434,7 @@ export class PetsComponent implements OnInit {
   openViewPhoto(pet: Pet): void {
     this.viewPhotoUrl.set(this.api.getPhotoUrl(pet.photo_url));
     this.viewPhotoTitle.set(pet.name || 'Foto');
-    this.showViewPhotoDialog.set(true);
+    this.photoPreview.open(this.viewPhotoUrl(), this.viewPhotoTitle());
   }
 
   closeViewPhoto(): void {
@@ -471,8 +478,9 @@ export class PetsComponent implements OnInit {
     });
   }
 
-  deletePet(pet: Pet): void {
-    if (!confirm(`¿Está seguro de eliminar a ${pet.name}?`)) return;
+  async deletePet(pet: Pet): Promise<void> {
+    const ok = await this.confirmDlg.ask({ title: '¿Eliminar mascota?', description: `Se eliminará a ${pet.name}. Esta acción no se puede deshacer.`, confirmLabel: 'Eliminar', destructive: true });
+    if (!ok) return;
 
     this.petsService.deletePet(pet.id!).subscribe({
       next: () => {

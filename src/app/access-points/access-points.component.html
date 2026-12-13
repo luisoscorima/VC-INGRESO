@@ -23,22 +23,8 @@
 </app-page-shell>
 
 @if (showNewAccessPointModal()) {
-  <div
-    class="fixed inset-0 z-50 flex items-end justify-center bg-black/50 p-0 sm:items-center sm:p-4"
-    (click)="closeAccessPointModals()"
-  >
-    <div
-      hlmCard
-      class="max-h-[92dvh] w-full overflow-y-auto rounded-b-none sm:max-w-lg sm:rounded-xl"
-      (click)="$event.stopPropagation()"
-    >
-      <header hlmCardHeader class="flex flex-row items-center justify-between">
-        <h3 hlmCardTitle>Nuevo punto de acceso</h3>
-        <button type="button" hlmBtn variant="ghost" size="icon" class="h-11 w-11" (click)="closeAccessPointModals()" aria-label="Cerrar">
-          <ng-icon name="lucideX" size="1.1rem" />
-        </button>
-      </header>
-      <div hlmCardContent class="space-y-4">
+  <app-form-sheet size="md" title="Nuevo punto de acceso" (closed)="closeAccessPointModals()">
+      <div class="space-y-4">
         <div>
           <label hlmLabel for="ap-new-name">Nombre *</label>
           <input hlmInput id="ap-new-name" [(ngModel)]="pointToAdd.name" type="text" class="mt-1 h-11 w-full" placeholder="Ej. Garita principal" />
@@ -145,31 +131,14 @@
           <span class="text-sm font-medium">Activo</span>
         </label>
       </div>
-      <div hlmCardFooter class="gap-2 pb-[max(1rem,env(safe-area-inset-bottom))] sm:pb-4">
-        <button hlmBtn variant="outline" class="h-11 flex-1" type="button" (click)="closeAccessPointModals()">Cancelar</button>
-        <button hlmBtn class="h-11 flex-1" type="button" (click)="saveNewPoint()">Guardar</button>
-      </div>
-    </div>
-  </div>
+      <button sheetFooter hlmBtn variant="outline" class="h-11" type="button" (click)="closeAccessPointModals()">Cancelar</button>
+      <button sheetFooter vcValidate hlmBtn class="h-11" type="button" (click)="saveNewPoint()">Guardar</button>
+  </app-form-sheet>
 }
 
 @if (showEditAccessPointModal()) {
-  <div
-    class="fixed inset-0 z-50 flex items-end justify-center bg-black/50 p-0 sm:items-center sm:p-4"
-    (click)="closeAccessPointModals()"
-  >
-    <div
-      hlmCard
-      class="max-h-[92dvh] w-full overflow-y-auto rounded-b-none sm:max-w-lg sm:rounded-xl"
-      (click)="$event.stopPropagation()"
-    >
-      <header hlmCardHeader class="flex flex-row items-center justify-between">
-        <h3 hlmCardTitle>Editar punto de acceso</h3>
-        <button type="button" hlmBtn variant="ghost" size="icon" class="h-11 w-11" (click)="closeAccessPointModals()" aria-label="Cerrar">
-          <ng-icon name="lucideX" size="1.1rem" />
-        </button>
-      </header>
-      <div hlmCardContent class="space-y-4">
+  <app-form-sheet size="md" title="Editar punto de acceso" (closed)="closeAccessPointModals()">
+      <div class="space-y-4">
         <div>
           <span class="mb-1 block text-xs text-muted-foreground">ID</span>
           <span class="font-mono text-sm">{{ pointToEdit.id }}</span>
@@ -282,10 +251,7 @@
           <span class="text-sm font-medium">Activo</span>
         </label>
       </div>
-      <div hlmCardFooter class="gap-2 pb-[max(1rem,env(safe-area-inset-bottom))] sm:pb-4">
-        <button hlmBtn variant="outline" class="h-11 flex-1" type="button" (click)="closeAccessPointModals()">Cancelar</button>
-        <button hlmBtn class="h-11 flex-1" type="button" (click)="saveEditPoint()">Guardar cambios</button>
-      </div>
-    </div>
-  </div>
+      <button sheetFooter hlmBtn variant="outline" class="h-11" type="button" (click)="closeAccessPointModals()">Cancelar</button>
+      <button sheetFooter vcValidate hlmBtn class="h-11" type="button" (click)="saveEditPoint()">Guardar cambios</button>
+  </app-form-sheet>
 }

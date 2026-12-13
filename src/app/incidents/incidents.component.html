@@ -78,7 +78,7 @@
 
 @if (selected(); as detail) {
   <div
-    class="fixed inset-0 z-[60] flex items-end justify-center bg-black/50 p-0 sm:items-center sm:p-4"
+    vcModalBackdrop class="fixed inset-0 z-[60] flex items-end justify-center bg-black/50 p-0 sm:items-center sm:p-4"
     (click)="closeDetail()"
   >
     <div
@@ -160,7 +160,7 @@
 }
 
 @if (showViewPhotoDialog()) {
-  <div class="fixed inset-0 z-[70] flex items-end justify-center bg-black/65 p-0 sm:items-center sm:p-4" (click)="closeViewPhoto()">
+  <div vcModalBackdrop class="fixed inset-0 z-[70] flex items-end justify-center bg-black/65 p-0 sm:items-center sm:p-4" (click)="closeViewPhoto()">
     <div hlmCard class="flex max-h-[92dvh] w-full flex-col overflow-hidden rounded-b-none sm:w-[min(920px,96vw)] sm:rounded-xl" (click)="$event.stopPropagation()">
       <header hlmCardHeader class="flex flex-row items-center justify-between gap-3">
         <h3 hlmCardTitle class="min-w-0 truncate">{{ viewPhotoTitle() }}</h3>

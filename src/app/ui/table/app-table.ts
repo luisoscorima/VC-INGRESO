@@ -1,17 +1,31 @@
 import {
   columnFilteringFeature,
+  createFilteredRowModel,
+  createPaginatedRowModel,
+  createSortedRowModel,
   createTableHook,
+  filterFns,
+  sortFns,
   rowPaginationFeature,
   rowSortingFeature,
   tableFeatures,
   type AngularTable,
 } from '@tanstack/angular-table';
 
-/** Features compartidas: filtros de columna, orden y paginación. */
+/**
+ * Features compartidas: filtros de columna, orden y paginación.
+ * En TanStack v9 los modelos de filas se registran aquí: sin `paginatedRowModel`
+ * `getRowModel()` devuelve todas las filas y el paginador solo cambia el contador.
+ */
 export const appTableFeatures = tableFeatures({
   columnFilteringFeature,
   rowSortingFeature,
   rowPaginationFeature,
+  filteredRowModel: createFilteredRowModel(),
+  sortedRowModel: createSortedRowModel(),
+  paginatedRowModel: createPaginatedRowModel(),
+  filterFns,
+  sortFns,
 });
 
 export type AppTableFeatures = typeof appTableFeatures;

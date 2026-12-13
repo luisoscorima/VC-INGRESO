@@ -5,6 +5,9 @@ import { Component, OnInit } from '@angular/core';
 import { ToastService as ToastrService } from '../ui/toast.service';
 import { ApiService } from '../api.service';
 import { AuthService } from '../auth.service';
+import { PageShellComponent } from '../ui/page-shell.component';
+import { FormSheetComponent } from '../ui/form-sheet.component';
+import { ConfirmDialogComponent } from '../ui/confirm-dialog.component';
 
 interface EmergencyContact {
   label: string;
@@ -17,13 +20,14 @@ interface EmergencyContact {
     templateUrl: './emergency-contacts.component.html',
     styleUrls: ['./emergency-contacts.component.css'],
     standalone: true,
-    imports: [CommonModule, FormsModule, SpartanSharedModule]
+    imports: [CommonModule, FormsModule, SpartanSharedModule, PageShellComponent, FormSheetComponent, ConfirmDialogComponent]
 })
 export class EmergencyContactsComponent implements OnInit {
   contacts: EmergencyContact[] = [];
   loading = false;
   saving = false;
   editorOpen = false;
+  pendingRemove: number | null = null;
 
   draftLabel = '';
   draftPhone = '';
@@ -85,7 +89,14 @@ export class EmergencyContactsComponent implements OnInit {
     this.draftLabel = '';
     this.draftPhone = '';
     this.draftDetail = '';
+    this.editorOpen = false;
     this.persist('Contacto agregado.');
+  }
+
+  confirmRemove(): void {
+    const i = this.pendingRemove;
+    this.pendingRemove = null;
+    if (i !== null) this.removeContact(i);
   }
 
   removeContact(index: number): void {

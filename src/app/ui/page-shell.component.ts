@@ -42,7 +42,7 @@ import { HlmCardImports } from '@spartan-ng/helm/card';
           }
           <ng-container [ngTemplateOutlet]="body" />
         } @else {
-          <section hlmCard class="overflow-hidden max-sm:min-h-[calc(100dvh-3.5rem-var(--license-banner-h,0px))] max-sm:rounded-none max-sm:shadow-none max-sm:ring-0">
+          <section hlmCard class="overflow-hidden max-sm:min-h-[calc(100dvh-3.5rem-var(--license-banner-h,0px))] max-sm:rounded-none max-sm:border-0 max-sm:bg-transparent max-sm:shadow-none max-sm:ring-0">
             @if (title()) {
               <header hlmCardHeader class="flex flex-col gap-3 px-4 sm:flex-row sm:items-center sm:justify-between sm:px-6">
                 <ng-container [ngTemplateOutlet]="header" />

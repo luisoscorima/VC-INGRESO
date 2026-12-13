@@ -1,11 +1,13 @@
 import { ChangeDetectionStrategy, Component, input, output } from '@angular/core';
 import { HlmButtonImports } from '@spartan-ng/helm/button';
 import { HlmCardImports } from '@spartan-ng/helm/card';
+import { ModalBackdropDirective } from './modal-backdrop.directive';
 
 @Component({
   selector: 'app-confirm-dialog',
   standalone: true,
   imports: [...HlmButtonImports, ...HlmCardImports],
+  hostDirectives: [ModalBackdropDirective],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: {
     class: 'fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4',

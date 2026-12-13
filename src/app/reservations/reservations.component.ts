@@ -13,6 +13,7 @@ import { AuthService } from '../auth.service';
 import { EntranceService } from '../entrance.service';
 import { ToastService as ToastrService } from '../ui/toast.service';
 import { PageShellComponent } from '../ui/page-shell.component';
+import { FormSheetComponent } from '../ui/form-sheet.component';
 import { SpartanSharedModule } from '../ui/spartan-shared.module';
 import {
   DataTableComponent,
@@ -44,6 +45,7 @@ function formatReservationStamp(value: string | undefined | null): string {
   return d.toLocaleString('es-PE', { dateStyle: 'short', timeStyle: 'short' });
 }
 
+import { ConfirmService } from '../ui/confirm.service';
 @Component({
   selector: 'app-reservation-status-cell',
   standalone: true,
@@ -125,11 +127,12 @@ export class ReservationActionsCell {
 
 @Component({
     selector: 'app-reservations',
-    imports: [CommonModule, FormsModule, NgIcon, PageShellComponent, SpartanSharedModule, DataTableComponent, TableFiltersDirective],
+    imports: [CommonModule, FormsModule, NgIcon, PageShellComponent, FormSheetComponent, SpartanSharedModule, DataTableComponent, TableFiltersDirective],
     templateUrl: './reservations.component.html',
     changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class ReservationsComponent implements OnInit {
+  private readonly confirmDlg = inject(ConfirmService);
   viewMonth = new Date(new Date().getFullYear(), new Date().getMonth(), 1);
   readonly monthCalendarReservations = signal<Reservation[]>([]);
   readonly monthTableReservations = signal<Reservation[]>([]);
@@ -673,8 +676,8 @@ export class ReservationsComponent implements OnInit {
     });
   }
 
-  cancelReservation(r: Reservation): void {
-    if (!confirm('¿Cancelar esta reservación?')) {
+  async cancelReservation(r: Reservation): Promise<void> {
+    if (!(await this.confirmDlg.ask({ title: '¿Cancelar la reservación?', description: 'El espacio quedará libre para otros vecinos.', confirmLabel: 'Cancelar reservación', cancelLabel: 'Volver', destructive: true }))) {
       return;
     }
     this.setStatus(r, 'CANCELADA');
@@ -855,7 +858,7 @@ export class ReservationsComponent implements OnInit {
       case 'COMPLETADA':
         return 'bg-sky-100 text-sky-800 dark:bg-sky-900/40 dark:text-sky-200';
       default:
-        return 'bg-gray-100 text-gray-700 dark:bg-gray-700 dark:text-gray-200';
+        return 'bg-muted text-muted-foreground';
     }
   }
 

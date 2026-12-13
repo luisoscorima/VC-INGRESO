@@ -2,6 +2,7 @@ node_modules
 .angular/cache
 .nx/
 .claude/
+.cursor/
 dist
 dist/
 /dist

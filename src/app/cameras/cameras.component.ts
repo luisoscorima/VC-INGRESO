@@ -22,12 +22,16 @@ interface CameraForm {
   is_active: boolean;
 }
 
+import { PageShellComponent } from '../ui/page-shell.component';
+import { FormSheetComponent } from '../ui/form-sheet.component';
+import { ConfirmDialogComponent } from '../ui/confirm-dialog.component';
+import { PhotoPreviewComponent } from '../ui/photo-preview.component';
 @Component({
     selector: 'app-cameras',
     templateUrl: './cameras.component.html',
     styleUrls: ['./cameras.component.css'],
     standalone: true,
-    imports: [CommonModule, FormsModule, SpartanSharedModule]
+    imports: [CommonModule, FormsModule, SpartanSharedModule, PageShellComponent, FormSheetComponent, ConfirmDialogComponent, PhotoPreviewComponent]
 })
 export class CamerasComponent implements OnInit {
   activeTab: 'cameras' | 'events' = 'cameras';
@@ -40,6 +44,7 @@ export class CamerasComponent implements OnInit {
   formOpen = false;
   secretOpen = false;
   photoOpen = false;
+  pendingRotate: AccessCamera | null = null;
   editing = false;
   form: CameraForm = this.emptyForm();
   issuedKey = '';
@@ -163,8 +168,21 @@ export class CamerasComponent implements OnInit {
     });
   }
 
+  isActive(camera: AccessCamera): boolean {
+    return camera.is_active === 1 || camera.is_active === true;
+  }
+
+  photoSrc(event: CameraAccessEvent): string {
+    return this.api.getPhotoUrl(event.photo_url) ?? '';
+  }
+
+  confirmRotate(): void {
+    const camera = this.pendingRotate;
+    this.pendingRotate = null;
+    if (camera) this.rotateKey(camera);
+  }
+
   rotateKey(camera: AccessCamera): void {
-    if (!confirm(`¿Rotar la clave de "${camera.name}"? La clave anterior dejará de funcionar.`)) return;
     this.cameraService.rotateKey(camera.camera_id).subscribe({
       next: (res) => {
         this.loadCameras();

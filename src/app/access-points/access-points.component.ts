@@ -17,6 +17,7 @@ import {
   TableActionsDirective,
 } from '../ui/data-table.component';
 import { PageShellComponent } from '../ui/page-shell.component';
+import { FormSheetComponent } from '../ui/form-sheet.component';
 import { createAppColumnHelper, injectAppTable, injectTableCellContext } from '../ui/table/app-table';
 
 /** Fila de `access_points` (catálogo / gestión). */
@@ -80,6 +81,7 @@ export class AccessPointActionsCell {
     DataTableComponent,
     TableActionsDirective,
     SpartanSharedModule,
+    FormSheetComponent,
   ],
 })
 export class AccessPointsComponent implements OnInit {

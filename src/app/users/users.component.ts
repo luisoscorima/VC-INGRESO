@@ -10,7 +10,7 @@ import {
 } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { NgIcon, provideIcons } from '@ng-icons/core';
-import { lucidePencil, lucidePlus, lucideSearch, lucideUser, lucideX } from '@ng-icons/lucide';
+import { lucidePencil, lucidePlus, lucideSearch, lucideUser } from '@ng-icons/lucide';
 import { flexRenderComponent } from '@tanstack/angular-table';
 import { environment } from '../../environments/environment';
 import { AuthService } from '../auth.service';
@@ -42,6 +42,7 @@ import {
   TableActionsDirective,
   TableFiltersDirective,
 } from '../ui/data-table.component';
+import { FormSheetComponent } from '../ui/form-sheet.component';
 import { PageShellComponent } from '../ui/page-shell.component';
 import { SpartanSharedModule } from '../ui/spartan-shared.module';
 import { createAppColumnHelper, injectAppTable, injectTableCellContext } from '../ui/table/app-table';
@@ -85,6 +86,7 @@ type HouseRef = {
 const userHelper = createAppColumnHelper<User>();
 const personHelper = createAppColumnHelper<PersonRow>();
 
+import { PhotoPreviewService } from '../ui/photo-preview.service';
 @Component({
   selector: 'app-user-avatar-cell',
   standalone: true,
@@ -93,9 +95,9 @@ const personHelper = createAppColumnHelper<PersonRow>();
   providers: [provideIcons({ lucideUser })],
   template: `
     @if (src()) {
-      <div class="h-10 w-10 overflow-hidden rounded-full">
-        <img [src]="src()" alt="Foto" class="h-full w-full object-cover" />
-      </div>
+      <button type="button" class="block size-11 overflow-hidden rounded-full border border-border focus:outline-none focus-visible:ring-2 focus-visible:ring-ring" aria-label="Ver foto" (click)="$event.stopPropagation(); preview.open(src())">
+        <img [src]="src()" alt="" class="h-full w-full object-cover" />
+      </button>
     } @else {
       <div class="flex h-10 w-10 items-center justify-center rounded-full bg-muted text-muted-foreground">
         <ng-icon name="lucideUser" size="1.15rem" />
@@ -104,6 +106,7 @@ const personHelper = createAppColumnHelper<PersonRow>();
   `,
 })
 export class UserAvatarCell {
+  readonly preview = inject(PhotoPreviewService);
   private readonly cell = injectTableCellContext<unknown, { photo_url?: string }>();
   private readonly host = inject(UsersComponent);
   readonly src = computed(() => {
@@ -241,12 +244,13 @@ export class PersonActionsCell {
     FormsModule,
     NgIcon,
     PageShellComponent,
+    FormSheetComponent,
     DataTableComponent,
     TableFiltersDirective,
     TableActionsDirective,
     SpartanSharedModule,
   ],
-  providers: [provideIcons({ lucidePlus, lucideX, lucideSearch })],
+  providers: [provideIcons({ lucidePlus, lucideSearch })],
 })
 export class UsersComponent implements OnInit {
   private readonly usersService = inject(UsersService);

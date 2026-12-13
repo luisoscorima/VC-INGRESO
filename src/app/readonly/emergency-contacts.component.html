@@ -1,89 +1,76 @@
-<div class="vc-page min-h-screen">
-  <div class="vc-page-inner vc-card bg-white dark:bg-gray-800/90 p-4 sm:p-6 max-w-3xl mx-auto">
-    <h2 class="text-xl font-semibold text-gray-900 dark:text-white mb-1">Emergencias</h2>
-    <p class="text-sm text-gray-500 dark:text-gray-400 mb-6">
-      Números en caso de emergencias.
-    </p>
+<app-page-shell title="Emergencias" subtitle="Números para llamar en caso de emergencia.">
+  @if (auth.isAdministratorRole()) {
+    <button pageActions hlmBtn type="button" class="h-11 w-full sm:w-auto" (click)="editorOpen = true">
+      <ng-icon name="lucidePlus" size="1.1rem" />
+      Agregar contacto
+    </button>
+  }
 
-    @if (auth.isAdministratorRole()) {
-      <div class="mb-6 rounded-xl border border-gray-200 dark:border-gray-700 bg-gray-50/60 dark:bg-gray-900/20 p-4">
-        <button hlmBtn type="button" (click)="toggleEditor()" class="w-full flex items-center justify-between !px-3 !py-2 text-sm font-semibold mb-3">
-          <span>Administrar contactos</span>
-          <ng-icon name="lucideChevronDown" class="!text-base !w-4 !h-4 transition-transform duration-200" [class.rotate-180]="editorOpen" />
-        </button>
-        @if (editorOpen) {
-          <div class="space-y-3">
-            <label class="block">
-              <span class="text-xs font-medium text-gray-600 dark:text-gray-400">Etiqueta</span>
-              <input [(ngModel)]="draftLabel" type="text" placeholder="Ej. Bomberos"
-                class="mt-1 w-full rounded-lg border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-800 px-3 py-2 text-sm text-gray-900 dark:text-gray-100 focus:outline-none focus:ring-2 focus:ring-amber-500" />
-              </label>
-              <label class="block">
-                <span class="text-xs font-medium text-gray-600 dark:text-gray-400">Teléfono</span>
-                <input [(ngModel)]="draftPhone" type="text" placeholder="105"
-                  class="mt-1 w-full rounded-lg border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-800 px-3 py-2 text-sm text-gray-900 dark:text-gray-100 focus:outline-none focus:ring-2 focus:ring-amber-500" />
-                </label>
-                <label class="block">
-                  <span class="text-xs font-medium text-gray-600 dark:text-gray-400">Detalle (opcional)</span>
-                  <input [(ngModel)]="draftDetail" type="text"
-                    class="mt-1 w-full rounded-lg border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-800 px-3 py-2 text-sm text-gray-900 dark:text-gray-100 focus:outline-none focus:ring-2 focus:ring-amber-500" />
-                  </label>
-                  <button type="button" [disabled]="saving" (click)="addContact()"
-                    class="inline-flex items-center gap-2 rounded-lg bg-amber-600 px-3 py-2 text-sm font-medium text-white hover:bg-amber-700 disabled:opacity-60 focus:outline-none focus:ring-2 focus:ring-amber-500">
-                    <ng-icon name="lucideUserPlus" class="!text-lg !w-5 !h-5" />
-                    Agregar contacto
-                  </button>
-                </div>
-              }
-            </div>
-          }
-
-          @if (loading) {
-            <div class="text-sm text-gray-500 dark:text-gray-400 mb-4">Cargando...</div>
-          }
-
-          @if (!loading && contacts.length === 0) {
-            <div class="rounded-lg border border-dashed border-gray-300 dark:border-gray-600 p-6 text-center text-gray-600 dark:text-gray-400">
-              <p class="mb-1">Aún no hay contactos configurados.</p>
-              @if (auth.isAdministratorRole()) {
-                <p class="text-sm">Use el panel de administración para agregarlos.</p>
-              }
-            </div>
-          }
-
-          <ul class="space-y-3">
-            @for (c of contacts; track c; let i = $index) {
-              <li
-                class="rounded-xl border border-gray-200 dark:border-gray-600 p-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 bg-gray-50/80 dark:bg-gray-700/30">
-                <div>
-                  <p class="font-semibold text-gray-900 dark:text-white">{{ c.label }}</p>
-                  @if (c.detail) {
-                    <p class="text-sm text-gray-600 dark:text-gray-400 mt-1">{{ c.detail }}</p>
-                  }
-                </div>
-                <div class="shrink-0 flex items-center gap-2">
-                  @if (hasDialablePhone(c.phone)) {
-                    <a [href]="telHref(c.phone)"
-                      class="inline-flex items-center gap-2 rounded-lg bg-red-600 px-4 py-2 text-sm font-medium text-white hover:bg-red-700 focus:outline-none focus:ring-2 focus:ring-red-500">
-                      <ng-icon name="lucidePhone" class="!text-lg !w-5 !h-5" />
-                      {{ c.phone }}
-                    </a>
-                  }
-                  @if (!hasDialablePhone(c.phone)) {
-                    <span class="text-sm text-gray-500 dark:text-gray-400 italic">
-                      — número pendiente —
-                    </span>
-                  }
-                  @if (auth.isAdministratorRole()) {
-                    <button type="button" [disabled]="saving" (click)="removeContact(i)"
-                      class="inline-flex items-center rounded-md p-2 text-red-600 hover:bg-red-50 dark:hover:bg-red-950/40 disabled:opacity-60"
-                      title="Quitar contacto">
-                      <ng-icon name="lucideTrash2" class="!text-lg !w-5 !h-5" />
-                    </button>
-                  }
-                </div>
-              </li>
+  @if (loading) {
+    <p class="py-6 text-center text-sm text-muted-foreground">Cargando…</p>
+  } @else if (contacts.length === 0) {
+    <div class="flex flex-col items-center gap-2 rounded-lg border border-border px-4 py-10 text-center">
+      <span class="icon-chip tone-rose"><ng-icon name="lucidePhone" size="1.25rem" /></span>
+      <p class="text-sm text-muted-foreground">Aún no hay contactos configurados.</p>
+    </div>
+  } @else {
+    <ul class="flex flex-col gap-2" role="list">
+      @for (c of contacts; track c.label + c.phone; let i = $index) {
+        <li class="flex items-center gap-3 rounded-xl border border-border bg-card p-3 shadow-xs">
+          <span class="icon-chip tone-rose"><ng-icon name="lucidePhone" size="1.25rem" /></span>
+          <div class="min-w-0 flex-1">
+            <p class="truncate font-medium text-foreground">{{ c.label }}</p>
+            @if (c.detail) {
+              <p class="truncate text-xs text-muted-foreground">{{ c.detail }}</p>
             }
-          </ul>
-        </div>
+          </div>
+          @if (hasDialablePhone(c.phone)) {
+            <a hlmBtn class="h-11 shrink-0 bg-rose-600 text-white hover:bg-rose-700" [href]="telHref(c.phone)" [attr.aria-label]="'Llamar a ' + c.label">
+              <ng-icon name="lucidePhone" size="1rem" />
+              {{ c.phone }}
+            </a>
+          } @else {
+            <span class="shrink-0 text-xs italic text-muted-foreground">Sin número</span>
+          }
+          @if (auth.isAdministratorRole()) {
+            <button hlmBtn variant="ghost" size="icon" type="button" class="size-11 shrink-0 text-destructive" [disabled]="saving" [attr.aria-label]="'Quitar ' + c.label" (click)="pendingRemove = i">
+              <ng-icon name="lucideTrash2" size="1.1rem" />
+            </button>
+          }
+        </li>
+      }
+    </ul>
+  }
+</app-page-shell>
+
+@if (editorOpen) {
+  <app-form-sheet size="md" title="Agregar contacto" description="Se mostrará a todos los vecinos." (closed)="editorOpen = false">
+    <div class="flex flex-col gap-4">
+      <div class="flex flex-col gap-1.5">
+        <label hlmLabel for="ec-label">Nombre</label>
+        <input id="ec-label" hlmInput class="h-11" [(ngModel)]="draftLabel" type="text" placeholder="Ej. Bomberos" required />
       </div>
+      <div class="flex flex-col gap-1.5">
+        <label hlmLabel for="ec-phone">Teléfono</label>
+        <input id="ec-phone" hlmInput class="h-11" [(ngModel)]="draftPhone" type="tel" inputmode="tel" placeholder="Ej. 116" />
+      </div>
+      <div class="flex flex-col gap-1.5">
+        <label hlmLabel for="ec-detail">Detalle <span class="font-normal text-muted-foreground">(opcional)</span></label>
+        <input id="ec-detail" hlmInput class="h-11" [(ngModel)]="draftDetail" type="text" />
+      </div>
+    </div>
+    <button sheetFooter hlmBtn variant="outline" type="button" class="h-11" (click)="editorOpen = false">Cancelar</button>
+    <button sheetFooter vcValidate hlmBtn type="button" class="h-11" [disabled]="saving" (click)="addContact()">Agregar</button>
+  </app-form-sheet>
+}
+
+@if (pendingRemove !== null) {
+  <app-confirm-dialog
+    title="¿Quitar contacto?"
+    [description]="'«' + (contacts[pendingRemove]?.label || '') + '» dejará de mostrarse.'"
+    confirmLabel="Quitar"
+    [destructive]="true"
+    (confirmed)="confirmRemove()"
+    (cancelled)="pendingRemove = null"
+  />
+}

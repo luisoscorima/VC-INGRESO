@@ -153,7 +153,7 @@ export class TableMetaDirective {}
         <ul class="flex flex-col gap-2" role="list">
           @for (row of rows(); track row.id) {
             <li
-              class="rounded-lg border border-border bg-card p-3 data-[inactive=true]:opacity-60"
+              class="rounded-xl border border-border bg-card p-3 shadow-xs data-[inactive=true]:opacity-60"
               [attr.data-inactive]="rowInactiveAttr(row.original)"
             >
               <div class="flex min-w-0 gap-3">

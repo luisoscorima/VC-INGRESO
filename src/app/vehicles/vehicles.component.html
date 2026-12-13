@@ -72,22 +72,8 @@
 </app-page-shell>
 
 @if (showNewVehicleModal()) {
-  <div
-    class="fixed inset-0 z-50 flex items-end justify-center bg-black/50 p-0 sm:items-center sm:p-4"
-    (click)="closeVehicleModals()"
-  >
-    <div
-      hlmCard
-      class="max-h-[92dvh] w-full overflow-y-auto rounded-b-none sm:max-w-3xl sm:rounded-xl"
-      (click)="$event.stopPropagation()"
-    >
-      <header hlmCardHeader class="flex flex-row items-center justify-between">
-        <h3 hlmCardTitle>Nuevo vehiculo</h3>
-        <button type="button" hlmBtn variant="ghost" size="icon" class="h-11 w-11" (click)="closeVehicleModals()" aria-label="Cerrar">
-          <ng-icon name="lucideX" size="1.1rem" />
-        </button>
-      </header>
-      <div hlmCardContent class="grid grid-cols-1 gap-4 md:grid-cols-2">
+  <app-form-sheet size="lg" title="Nuevo vehiculo" (closed)="closeVehicleModals()">
+      <div class="grid grid-cols-1 gap-4 md:grid-cols-2">
         <div class="min-w-0">
           <label hlmLabel for="vehicles-type_vehicleNew">Tipo de vehiculo</label>
           <select hlmInput class="mt-1 h-11 w-full" [(ngModel)]="vehicleToAdd.type_vehicle" (ngModelChange)="onNewVehicleTypeChange()" name="type_vehicleNew" id="vehicles-type_vehicleNew" required>
@@ -171,31 +157,14 @@
           <span class="text-sm font-medium">{{ labelStatusSystem }} ({{ isRegistroActivo(vehicleToAdd.status_system) ? 'ACTIVO' : 'INACTIVO' }})</span>
         </label>
       </div>
-      <div hlmCardFooter class="gap-2 pb-[max(1rem,env(safe-area-inset-bottom))] sm:pb-4">
-        <button hlmBtn variant="outline" class="h-11 flex-1" (click)="clean()" type="button">Cancelar</button>
-        <button hlmBtn class="h-11 flex-1" (click)="saveNewVehicle()" type="button">Guardar</button>
-      </div>
-    </div>
-  </div>
+      <button sheetFooter hlmBtn variant="outline" class="h-11" (click)="clean()" type="button">Cancelar</button>
+      <button sheetFooter vcValidate hlmBtn class="h-11" (click)="saveNewVehicle()" type="button">Guardar</button>
+  </app-form-sheet>
 }
 
 @if (showEditVehicleModal()) {
-  <div
-    class="fixed inset-0 z-50 flex items-end justify-center bg-black/50 p-0 sm:items-center sm:p-4"
-    (click)="closeVehicleModals()"
-  >
-    <div
-      hlmCard
-      class="max-h-[92dvh] w-full overflow-y-auto rounded-b-none sm:max-w-3xl sm:rounded-xl"
-      (click)="$event.stopPropagation()"
-    >
-      <header hlmCardHeader class="flex flex-row items-center justify-between">
-        <h3 hlmCardTitle>Editar vehiculo</h3>
-        <button type="button" hlmBtn variant="ghost" size="icon" class="h-11 w-11" (click)="closeVehicleModals()" aria-label="Cerrar">
-          <ng-icon name="lucideX" size="1.1rem" />
-        </button>
-      </header>
-      <div hlmCardContent class="grid grid-cols-1 gap-4 md:grid-cols-2">
+  <app-form-sheet size="lg" title="Editar vehiculo" (closed)="closeVehicleModals()">
+      <div class="grid grid-cols-1 gap-4 md:grid-cols-2">
         <div class="min-w-0">
           <label hlmLabel for="vehicles-typeEdit">Tipo de vehiculo</label>
           <select hlmInput class="mt-1 h-11 w-full" [(ngModel)]="vehicleToEdit.type_vehicle" (ngModelChange)="onEditVehicleTypeChange()" name="typeEdit" id="vehicles-typeEdit" required>
@@ -267,32 +236,14 @@
           <span class="text-sm font-medium">{{ labelStatusSystem }} ({{ isRegistroActivo(vehicleToEdit.status_system) ? 'ACTIVO' : 'INACTIVO' }})</span>
         </label>
       </div>
-      <div hlmCardFooter class="gap-2 pb-[max(1rem,env(safe-area-inset-bottom))] sm:pb-4">
-        <button hlmBtn variant="outline" class="h-11 flex-1" (click)="clean()" type="button">Cancelar</button>
-        <button hlmBtn class="h-11 flex-1" (click)="saveEditVehicle()" type="button">Guardar</button>
-      </div>
-    </div>
-  </div>
+      <button sheetFooter hlmBtn variant="outline" class="h-11" (click)="clean()" type="button">Cancelar</button>
+      <button sheetFooter vcValidate hlmBtn class="h-11" (click)="saveEditVehicle()" type="button">Guardar</button>
+  </app-form-sheet>
 }
 
 @if (showStaffExternalVehiclesTab() && showNewExternalVehicleModal()) {
-  <div
-    class="fixed inset-0 z-50 flex items-end justify-center bg-black/50 p-0 sm:items-center sm:p-4"
-    [attr.data-form]="formTick()"
-    (click)="closeVehicleModals()"
-  >
-    <div
-      hlmCard
-      class="max-h-[92dvh] w-full overflow-y-auto rounded-b-none sm:max-w-3xl sm:rounded-xl"
-      (click)="$event.stopPropagation()"
-    >
-      <header hlmCardHeader class="flex flex-row items-center justify-between">
-        <h3 hlmCardTitle>Nueva visita externa</h3>
-        <button type="button" hlmBtn variant="ghost" size="icon" class="h-11 w-11" (click)="closeVehicleModals()" aria-label="Cerrar">
-          <ng-icon name="lucideX" size="1.1rem" />
-        </button>
-      </header>
-      <div hlmCardContent class="grid grid-cols-1 gap-4 md:grid-cols-2">
+  <app-form-sheet size="lg" title="Nueva visita externa" [attr.data-form]="formTick()" (closed)="closeVehicleModals()">
+      <div class="grid grid-cols-1 gap-4 md:grid-cols-2">
         <div class="min-w-0">
           <label hlmLabel for="vehicles-type_externalVehicleNew">Categoría <span class="text-destructive">*</span></label>
           <select hlmInput class="mt-1 h-11 w-full" [(ngModel)]="externalVehicleToAdd.temp_visit_type" name="type_ExternalVehicleNew" id="vehicles-type_externalVehicleNew" required>
@@ -430,32 +381,14 @@
           </div>
         </div>
       </div>
-      <div hlmCardFooter class="gap-2 pb-[max(1rem,env(safe-area-inset-bottom))] sm:pb-4">
-        <button hlmBtn variant="outline" class="h-11 flex-1" (click)="clean()" type="button">Cancelar</button>
-        <button hlmBtn class="h-11 flex-1" (click)="saveNewExternalVehicle()" type="button">Guardar</button>
-      </div>
-    </div>
-  </div>
+      <button sheetFooter hlmBtn variant="outline" class="h-11" (click)="clean()" type="button">Cancelar</button>
+      <button sheetFooter vcValidate hlmBtn class="h-11" (click)="saveNewExternalVehicle()" type="button">Guardar</button>
+  </app-form-sheet>
 }
 
 @if (showStaffExternalVehiclesTab() && showEditExternalVehicleModal()) {
-  <div
-    class="fixed inset-0 z-50 flex items-end justify-center bg-black/50 p-0 sm:items-center sm:p-4"
-    [attr.data-form]="formTick()"
-    (click)="closeVehicleModals()"
-  >
-    <div
-      hlmCard
-      class="max-h-[92dvh] w-full overflow-y-auto rounded-b-none sm:max-w-3xl sm:rounded-xl"
-      (click)="$event.stopPropagation()"
-    >
-      <header hlmCardHeader class="flex flex-row items-center justify-between">
-        <h3 hlmCardTitle>Editar visita externa</h3>
-        <button type="button" hlmBtn variant="ghost" size="icon" class="h-11 w-11" (click)="closeVehicleModals()" aria-label="Cerrar">
-          <ng-icon name="lucideX" size="1.1rem" />
-        </button>
-      </header>
-      <div hlmCardContent class="grid grid-cols-1 gap-4 md:grid-cols-2">
+  <app-form-sheet size="lg" title="Editar visita externa" [attr.data-form]="formTick()" (closed)="closeVehicleModals()">
+      <div class="grid grid-cols-1 gap-4 md:grid-cols-2">
         <div class="min-w-0">
           <label hlmLabel for="vehicles-type_externalVehicleEdit">Categoría <span class="text-destructive">*</span></label>
           <select hlmInput class="mt-1 h-11 w-full" [(ngModel)]="externalVehicleToEdit.temp_visit_type" name="type_ExternalVehicleEdit" id="vehicles-type_externalVehicleEdit" required>
@@ -571,17 +504,14 @@
           <textarea hlmTextarea [(ngModel)]="externalVehicleToEdit.operator_notes" name="externalNotesEdit" id="vehicles-externalNotesEdit" rows="3" class="mt-1 w-full" placeholder="Observaciones de portería..."></textarea>
         </div>
       </div>
-      <div hlmCardFooter class="gap-2 pb-[max(1rem,env(safe-area-inset-bottom))] sm:pb-4">
-        <button hlmBtn variant="outline" class="h-11 flex-1" (click)="clean()" type="button">Cancelar</button>
-        <button hlmBtn class="h-11 flex-1" (click)="saveEditExternalVehicle()" type="button">Guardar</button>
-      </div>
-    </div>
-  </div>
+      <button sheetFooter hlmBtn variant="outline" class="h-11" (click)="clean()" type="button">Cancelar</button>
+      <button sheetFooter vcValidate hlmBtn class="h-11" (click)="saveEditExternalVehicle()" type="button">Guardar</button>
+  </app-form-sheet>
 }
 
 @if (showViewPhotoDialog()) {
   <div
-    class="fixed inset-0 z-50 flex items-end justify-center bg-black/50 p-0 sm:items-center sm:p-4"
+    vcModalBackdrop class="fixed inset-0 z-50 flex items-end justify-center bg-black/50 p-0 sm:items-center sm:p-4"
     (click)="closeViewPhoto()"
   >
     <div

@@ -1,5 +1,6 @@
 import { ModalUppercaseDirective } from './modal-uppercase.directive';
 import { PhotoSourcePickerComponent } from '../shared/photo-source-picker/photo-source-picker.component';
+import { FormSheetComponent } from '../ui/form-sheet.component';
 import { SpartanSharedModule } from '../ui/spartan-shared.module';
 import { FormsModule } from '@angular/forms';
 import { CommonModule } from '@angular/common';
@@ -97,6 +98,7 @@ const actionIcons = {
   lucideQrCode,
 };
 
+import { PhotoPreviewService } from '../ui/photo-preview.service';
 @Component({
   selector: 'app-my-house-person-photo',
   standalone: true,
@@ -105,9 +107,9 @@ const actionIcons = {
   providers: [provideIcons({ lucideUser })],
   template: `
     @if (photo()) {
-      <div class="h-10 w-10 overflow-hidden rounded-full border border-border">
+      <button type="button" class="block size-11 overflow-hidden rounded-full border border-border focus:outline-none focus-visible:ring-2 focus-visible:ring-ring" aria-label="Ver foto" (click)="$event.stopPropagation(); preview.open(photo())">
         <img [src]="photo()" alt="" class="h-full w-full object-cover" />
-      </div>
+      </button>
     } @else {
       <div class="flex h-10 w-10 items-center justify-center rounded-full bg-muted text-muted-foreground">
         <ng-icon name="lucideUser" size="1.15rem" />
@@ -116,6 +118,7 @@ const actionIcons = {
   `,
 })
 export class MyHousePersonPhotoCell {
+  readonly preview = inject(PhotoPreviewService);
   private readonly cell = injectTableCellContext<unknown, User>();
   private readonly host = inject(MyHouseComponent);
   readonly photo = computed(() => {
@@ -132,9 +135,9 @@ export class MyHousePersonPhotoCell {
   providers: [provideIcons({ lucidePawPrint })],
   template: `
     @if (photo()) {
-      <div class="h-10 w-10 overflow-hidden rounded-full border border-border">
+      <button type="button" class="block size-11 overflow-hidden rounded-full border border-border focus:outline-none focus-visible:ring-2 focus-visible:ring-ring" aria-label="Ver foto" (click)="$event.stopPropagation(); preview.open(photo())">
         <img [src]="photo()" alt="" class="h-full w-full object-cover" />
-      </div>
+      </button>
     } @else {
       <div class="flex h-10 w-10 items-center justify-center rounded-full bg-muted text-muted-foreground">
         <ng-icon name="lucidePawPrint" size="1.15rem" />
@@ -143,6 +146,7 @@ export class MyHousePersonPhotoCell {
   `,
 })
 export class MyHousePetPhotoCell {
+  readonly preview = inject(PhotoPreviewService);
   private readonly cell = injectTableCellContext<unknown, Pet>();
   private readonly host = inject(MyHouseComponent);
   readonly photo = computed(() => {
@@ -159,9 +163,9 @@ export class MyHousePetPhotoCell {
   providers: [provideIcons({ lucideCar })],
   template: `
     @if (photo()) {
-      <div class="h-10 w-10 overflow-hidden rounded-full border border-border">
+      <button type="button" class="block size-11 overflow-hidden rounded-full border border-border focus:outline-none focus-visible:ring-2 focus-visible:ring-ring" aria-label="Ver foto" (click)="$event.stopPropagation(); preview.open(photo())">
         <img [src]="photo()" alt="" class="h-full w-full object-cover" />
-      </div>
+      </button>
     } @else {
       <div class="flex h-10 w-10 items-center justify-center rounded-full bg-muted text-muted-foreground">
         <ng-icon name="lucideCar" size="1.15rem" />
@@ -170,6 +174,7 @@ export class MyHousePetPhotoCell {
   `,
 })
 export class MyHouseVehiclePhotoCell {
+  readonly preview = inject(PhotoPreviewService);
   private readonly cell = injectTableCellContext<unknown, Vehicle>();
   private readonly host = inject(MyHouseComponent);
   readonly photo = computed(() => {
@@ -186,9 +191,9 @@ export class MyHouseVehiclePhotoCell {
   providers: [provideIcons({ lucideTruck })],
   template: `
     @if (photo()) {
-      <div class="h-10 w-10 overflow-hidden rounded-full border border-border">
+      <button type="button" class="block size-11 overflow-hidden rounded-full border border-border focus:outline-none focus-visible:ring-2 focus-visible:ring-ring" aria-label="Ver foto" (click)="$event.stopPropagation(); preview.open(photo())">
         <img [src]="photo()" alt="" class="h-full w-full object-cover" />
-      </div>
+      </button>
     } @else {
       <div class="flex h-10 w-10 items-center justify-center rounded-full bg-muted text-muted-foreground">
         <ng-icon name="lucideTruck" size="1.15rem" />
@@ -197,6 +202,7 @@ export class MyHouseVehiclePhotoCell {
   `,
 })
 export class MyHouseExternalPhotoCell {
+  readonly preview = inject(PhotoPreviewService);
   private readonly cell = injectTableCellContext<unknown, ExternalVehicle>();
   private readonly host = inject(MyHouseComponent);
   readonly photo = computed(() => {
@@ -563,6 +569,7 @@ export class MyHouseExternalActionsCell {
       SpartanSharedModule,
       PhotoSourcePickerComponent,
       ModalUppercaseDirective,
+      FormSheetComponent,
       PageShellComponent,
       DataTableComponent,
       TableActionsDirective,
@@ -570,6 +577,7 @@ export class MyHouseExternalActionsCell {
     providers: [provideIcons({ lucidePlus, lucideX })],
 })
 export class MyHouseComponent implements OnInit {
+  private readonly photoPreview = inject(PhotoPreviewService);
 
   private readonly cdr = inject(ChangeDetectorRef);
 
@@ -956,7 +964,7 @@ export class MyHouseComponent implements OnInit {
   }
 
   ngOnInit(): void {
-    const userId = Number(this.auth.getTokenItem('user_id'));
+    const userId = this.auth.sessionUserId();
     if (!userId || userId <= 0) {
       this.toastr.error('No se encontró usuario en sesión.');
       return;
@@ -1420,7 +1428,7 @@ export class MyHouseComponent implements OnInit {
     }
     this.viewPhotoTitle = title;
     this.viewPhotoUrl = photoUrl;
-    this.showViewPhotoDialog.set(true);
+    this.photoPreview.open(photoUrl, title);
   }
 
   closeViewPhoto(): void {
@@ -1754,6 +1762,7 @@ export class MyHouseComponent implements OnInit {
       status_reason: this.userToAdd.status_reason || ''
     };
 
+    this.closeMyHouseModals(); // validación OK: cerrar antes de enviar
     this.usersService.createPerson(newVisitPerson).subscribe({
       next: () => {
         this.toastr.success('Visita creada correctamente');
@@ -1795,6 +1804,7 @@ export class MyHouseComponent implements OnInit {
       status_system: this.userToEdit.status_system || 'ACTIVO'
     };
 
+    this.closeMyHouseModals(); // validación OK: cerrar antes de enviar
     this.usersService.updatePerson(personId, updateVisitPayload).subscribe({
       next: () => {
         this.toastr.success('Visita actualizada correctamente');
@@ -1900,6 +1910,7 @@ export class MyHouseComponent implements OnInit {
     if (!petPayload.photo_url?.trim()) {
       delete petPayload.photo_url;
     }
+    this.closeMyHouseModals(); // validación OK: cerrar antes de enviar
     this.petsService.createPet(petPayload).subscribe({
       next: () => {
         this.toastr.success('Mascota registrada correctamente.');
@@ -1931,6 +1942,7 @@ export class MyHouseComponent implements OnInit {
         (this.petToEdit as any).owner_id = pid;
       }
     }
+    this.closeMyHouseModals(); // validación OK: cerrar antes de enviar
     this.petsService.updatePet(id, this.petToEdit).subscribe({
       next: () => {
         this.toastr.success('Mascota actualizada correctamente.');
@@ -2003,6 +2015,7 @@ export class MyHouseComponent implements OnInit {
       }
     }
 
+    this.closeMyHouseModals(); // validación OK: cerrar antes de enviar
     this.usersService.createPerson(newPerson).subscribe({
       next: (resCreate: any) => {
         const personId = Number(resCreate?.data?.id || resCreate?.id || 0);
@@ -2058,6 +2071,7 @@ export class MyHouseComponent implements OnInit {
   }
 
   saveEditUser(){
+    this.closeMyHouseModals(); // validación OK: cerrar antes de enviar
     const personId = (this.userToEdit as any).person_id || (this.userToEdit as any).id;
     if (personId) {
       const updatePersonPayload: any = {
@@ -2284,6 +2298,7 @@ saveEditVehicle(){
   } else {
     (payloadEdit as any).license_plate = null;
   }
+  this.closeMyHouseModals(); // validación OK: cerrar antes de enviar
   this.entranceService.updateVehicle(payloadEdit).subscribe({
     next:(resUpdate:any)=>{
       if(resUpdate.success){
@@ -2345,6 +2360,7 @@ saveNewVehicle(): void {
   } else {
     (payloadNew as any).license_plate = null;
   }
+  this.closeMyHouseModals(); // validación OK: cerrar antes de enviar
   this.entranceService.addVehicle(payloadNew).subscribe({
     next:(res:any)=>{
       if(res.success){
@@ -2489,10 +2505,10 @@ saveNewVehicle(): void {
     // Validar campos obligatorios
     if (!this.externalVehicleToEdit.temp_visit_name?.trim() || !this.normalizeExternalVisitIdentity(this.externalVehicleToEdit)) {
       this.toastr.error('Los campos obligatorios no pueden estar vacíos');
-      this.clean();
       return;
     }
   
+    this.closeMyHouseModals(); // validación OK: cerrar antes de enviar
     this.entranceService.updateExternalVehicle(this.externalVehicleToEdit).subscribe({
       next: (resUpdateExternalVehicle: any) => {
         if (resUpdateExternalVehicle.success) {
@@ -2514,7 +2530,6 @@ saveNewVehicle(): void {
     // Validar campos obligatorios
     if (!this.externalVehicleToAdd.temp_visit_name?.trim() || !this.normalizeExternalVisitIdentity(this.externalVehicleToAdd)) {
       this.toastr.error('Los campos obligatorios no pueden estar vacíos');
-      this.clean();
       return;
     }
   
@@ -2531,6 +2546,7 @@ saveNewVehicle(): void {
       duration_minutes: this.externalDurationMinutes,
     } as ExternalVehicle;
 
+    this.closeMyHouseModals(); // validación OK: cerrar antes de enviar
     this.entranceService.addExternalVehicle(payload).subscribe({
       next: (res: any) => {
         if (res.success) {

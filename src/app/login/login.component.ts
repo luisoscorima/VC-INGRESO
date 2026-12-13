@@ -7,6 +7,7 @@ import { HlmButtonImports } from '@spartan-ng/helm/button';
 import { HlmCardImports } from '@spartan-ng/helm/card';
 import { HlmInputImports } from '@spartan-ng/helm/input';
 import { HlmLabelImports } from '@spartan-ng/helm/label';
+import { ModalBackdropDirective } from '../ui/modal-backdrop.directive';
 import { User } from "../user"
 import { ActivatedRoute, Router } from '@angular/router';
 import { ToastService as ToastrService } from '../ui/toast.service';
@@ -33,6 +34,7 @@ import { AuthService } from '../auth.service';
         FormsModule,
         RouterLink,
         NgIcon,
+        ModalBackdropDirective,
         ...HlmCardImports,
         ...HlmInputImports,
         ...HlmButtonImports,

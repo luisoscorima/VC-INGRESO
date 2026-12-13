@@ -47,22 +47,8 @@
 </app-page-shell>
 
 @if (showNewPetModal()) {
-  <div
-    class="fixed inset-0 z-50 flex items-end justify-center bg-black/50 p-0 sm:items-center sm:p-4"
-    (click)="closePetModals()"
-  >
-    <div
-      hlmCard
-      class="max-h-[92dvh] w-full overflow-y-auto rounded-b-none sm:max-w-3xl sm:rounded-xl"
-      (click)="$event.stopPropagation()"
-    >
-      <header hlmCardHeader class="flex flex-row items-center justify-between">
-        <h3 hlmCardTitle>Nueva mascota</h3>
-        <button type="button" hlmBtn variant="ghost" size="icon" class="h-11 w-11" (click)="closePetModals()" aria-label="Cerrar">
-          <ng-icon name="lucideX" size="1.1rem" />
-        </button>
-      </header>
-      <div hlmCardContent class="grid grid-cols-1 gap-4 sm:grid-cols-2">
+  <app-form-sheet title="Nueva mascota" size="lg" (closed)="closePetModals()">
+    <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
         <div>
           <label hlmLabel for="pets-nameNew">Nombre</label>
           <input hlmInput [(ngModel)]="petToAdd.name" type="text" name="nameNew" id="pets-nameNew" class="mt-1 h-11 w-full" placeholder="Nombre..." required />
@@ -112,32 +98,15 @@
           <span class="text-sm font-medium">{{ labelStatusSystem }} ({{ isRegistroActivo(petToAdd.status_system) ? 'ACTIVO' : 'INACTIVO' }})</span>
         </label>
       </div>
-      <div hlmCardFooter class="gap-2 pb-[max(1rem,env(safe-area-inset-bottom))] sm:pb-4">
-        <button type="button" hlmBtn variant="outline" class="h-11 flex-1" (click)="clean()">Cancelar</button>
-        <button type="button" hlmBtn class="h-11 flex-1" (click)="createPet()">Guardar</button>
-      </div>
-    </div>
-  </div>
+    <button sheetFooter hlmBtn variant="outline" type="button" class="h-11" (click)="clean()">Cancelar</button>
+    <button sheetFooter vcValidate hlmBtn type="button" class="h-11" (click)="createPet()">Guardar</button>
+  </app-form-sheet>
 }
 
 @if (showEditPetModal()) {
-  <div
-    class="fixed inset-0 z-50 flex items-end justify-center bg-black/50 p-0 sm:items-center sm:p-4"
-    (click)="closePetModals()"
-  >
-    <div
-      hlmCard
-      class="max-h-[92dvh] w-full overflow-y-auto rounded-b-none sm:max-w-3xl sm:rounded-xl"
-      (click)="$event.stopPropagation()"
-    >
-      <header hlmCardHeader class="flex flex-row items-center justify-between">
-        <h3 hlmCardTitle>Editar mascota</h3>
-        <button type="button" hlmBtn variant="ghost" size="icon" class="h-11 w-11" (click)="closePetModals()" aria-label="Cerrar">
-          <ng-icon name="lucideX" size="1.1rem" />
-        </button>
-      </header>
+  <app-form-sheet title="Editar mascota" size="lg" (closed)="closePetModals()">
       @if (petToEdit) {
-        <div hlmCardContent class="grid grid-cols-1 gap-4 sm:grid-cols-2">
+        <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
           <div>
             <label hlmLabel for="pets-nameEdit">Nombre</label>
             <input hlmInput [(ngModel)]="petToEdit.name" type="text" name="nameEdit" id="pets-nameEdit" class="mt-1 h-11 w-full" required />
@@ -187,17 +156,14 @@
           </label>
         </div>
       }
-      <div hlmCardFooter class="gap-2 pb-[max(1rem,env(safe-area-inset-bottom))] sm:pb-4">
-        <button type="button" hlmBtn variant="outline" class="h-11 flex-1" (click)="clean()">Cancelar</button>
-        <button type="button" hlmBtn class="h-11 flex-1" (click)="updatePet()">Guardar</button>
-      </div>
-    </div>
-  </div>
+    <button sheetFooter hlmBtn variant="outline" type="button" class="h-11" (click)="clean()">Cancelar</button>
+    <button sheetFooter vcValidate hlmBtn type="button" class="h-11" (click)="updatePet()">Guardar</button>
+  </app-form-sheet>
 }
 
 @if (showViewPhotoDialog()) {
   <div
-    class="fixed inset-0 z-50 flex items-end justify-center bg-black/70 p-0 sm:items-center sm:p-4"
+    vcModalBackdrop class="fixed inset-0 z-50 flex items-end justify-center bg-black/70 p-0 sm:items-center sm:p-4"
     (click)="closeViewPhoto()"
   >
     <div

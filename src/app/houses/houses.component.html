@@ -63,22 +63,8 @@
 </app-page-shell>
 
 @if (showNewModal()) {
-  <div
-    class="fixed inset-0 z-50 flex items-end justify-center bg-black/50 p-0 sm:items-center sm:p-4"
-    (click)="closeHouseModals()"
-  >
-    <div
-      hlmCard
-      class="max-h-[92dvh] w-full overflow-y-auto rounded-b-none sm:max-w-lg sm:rounded-xl"
-      (click)="$event.stopPropagation()"
-    >
-      <header hlmCardHeader class="flex flex-row items-center justify-between">
-        <h3 hlmCardTitle>Nueva casa</h3>
-        <button type="button" hlmBtn variant="ghost" size="icon" class="h-11 w-11" (click)="closeHouseModals()" aria-label="Cerrar">
-          <ng-icon name="lucideX" size="1.1rem" />
-        </button>
-      </header>
-      <div hlmCardContent class="space-y-4">
+  <app-form-sheet title="Nueva casa" size="md" (closed)="closeHouseModals()">
+    <div class="flex flex-col gap-4">
         <div>
           <label hlmLabel for="block_houseNew">Manzana</label>
           <input [(ngModel)]="houseToAdd.block_house" type="text" id="block_houseNew" hlmInput class="mt-1 h-11 w-full" required />
@@ -102,31 +88,14 @@
           <span class="text-sm font-medium">{{ labelStatusSystem }} ({{ isRegistroActivo(houseToAdd.status_system) ? 'ACTIVO' : 'INACTIVO' }})</span>
         </label>
       </div>
-      <div hlmCardFooter class="gap-2 pb-[max(1rem,env(safe-area-inset-bottom))] sm:pb-4">
-        <button type="button" hlmBtn variant="outline" class="h-11 flex-1" (click)="closeHouseModals()">Cancelar</button>
-        <button type="button" hlmBtn class="h-11 flex-1" (click)="saveNewHouse()">Guardar</button>
-      </div>
-    </div>
-  </div>
+    <button sheetFooter hlmBtn variant="outline" type="button" class="h-11" (click)="closeHouseModals()">Cancelar</button>
+    <button sheetFooter vcValidate hlmBtn type="button" class="h-11" (click)="saveNewHouse()">Guardar</button>
+  </app-form-sheet>
 }
 
 @if (showEditModal()) {
-  <div
-    class="fixed inset-0 z-50 flex items-end justify-center bg-black/50 p-0 sm:items-center sm:p-4"
-    (click)="closeHouseModals()"
-  >
-    <div
-      hlmCard
-      class="max-h-[92dvh] w-full overflow-y-auto rounded-b-none sm:max-w-lg sm:rounded-xl"
-      (click)="$event.stopPropagation()"
-    >
-      <header hlmCardHeader class="flex flex-row items-center justify-between">
-        <h3 hlmCardTitle>Editar casa</h3>
-        <button type="button" hlmBtn variant="ghost" size="icon" class="h-11 w-11" (click)="closeHouseModals()" aria-label="Cerrar">
-          <ng-icon name="lucideX" size="1.1rem" />
-        </button>
-      </header>
-      <div hlmCardContent class="space-y-4">
+  <app-form-sheet title="Editar casa" size="md" (closed)="closeHouseModals()">
+    <div class="flex flex-col gap-4">
         <div>
           <label hlmLabel for="block_houseEdit">Manzana</label>
           <input [(ngModel)]="houseToEdit.block_house" type="text" id="block_houseEdit" hlmInput class="mt-1 h-11 w-full" required />
@@ -150,10 +119,7 @@
           <span class="text-sm font-medium">{{ labelStatusSystem }} ({{ isRegistroActivo(houseToEdit.status_system) ? 'ACTIVO' : 'INACTIVO' }})</span>
         </label>
       </div>
-      <div hlmCardFooter class="gap-2 pb-[max(1rem,env(safe-area-inset-bottom))] sm:pb-4">
-        <button type="button" hlmBtn variant="outline" class="h-11 flex-1" (click)="closeHouseModals()">Cancelar</button>
-        <button type="button" hlmBtn class="h-11 flex-1" (click)="saveEditHouse()">Guardar</button>
-      </div>
-    </div>
-  </div>
+    <button sheetFooter hlmBtn variant="outline" type="button" class="h-11" (click)="closeHouseModals()">Cancelar</button>
+    <button sheetFooter vcValidate hlmBtn type="button" class="h-11" (click)="saveEditHouse()">Guardar</button>
+  </app-form-sheet>
 }

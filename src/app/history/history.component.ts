@@ -206,10 +206,11 @@ function parseResultNotes(row: HistoryRow): string[] {
     .filter((note): note is string => Boolean(note));
 }
 
+import { ConfirmService } from '../ui/confirm.service';
 @Component({
     selector: 'dialog-history-photo-ocr',
     template: `
-    <div class="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4" (click)="close()">
+    <div vcModalBackdrop class="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4" (click)="close()">
     <div hlmCard class="flex max-h-[90vh] w-full max-w-md flex-col overflow-hidden" (click)="$event.stopPropagation()" role="dialog" aria-modal="true">
     <header hlmCardHeader class="flex flex-row items-center justify-between gap-3">
       <h2 hlmCardTitle>Contexto del acceso</h2>
@@ -218,11 +219,11 @@ function parseResultNotes(row: HistoryRow): string[] {
       </button>
     </header>
     <div hlmCardContent class="overflow-y-auto">
-      <div class="mb-3 rounded-lg border border-gray-200 bg-gray-50 p-3 text-xs dark:border-gray-700 dark:bg-gray-800/50">
+      <div class="mb-3 rounded-lg border border-border bg-muted/50 p-3 text-xs">
         @if (data.name) {
-          <p class="m-0 text-sm font-semibold text-gray-900 dark:text-white">{{ data.name }}</p>
+          <p class="m-0 text-sm font-semibold text-foreground">{{ data.name }}</p>
         }
-        <p class="m-0 mt-1 text-gray-600 dark:text-gray-400">
+        <p class="m-0 mt-1 text-muted-foreground">
           @if (data.doc) {
             <span>Doc. {{ data.doc }}</span>
           }
@@ -233,7 +234,7 @@ function parseResultNotes(row: HistoryRow): string[] {
             <span> · {{ data.house }}</span>
           }
         </p>
-        <p class="m-0 mt-1 text-gray-600 dark:text-gray-400">
+        <p class="m-0 mt-1 text-muted-foreground">
           @if (data.accessPoint) {
             <span>{{ data.accessPoint }}</span>
           }
@@ -244,7 +245,7 @@ function parseResultNotes(row: HistoryRow): string[] {
             <span> · Op. {{ data.operator }}</span>
           }
         </p>
-        <p class="m-0 mt-1 text-gray-600 dark:text-gray-400">
+        <p class="m-0 mt-1 text-muted-foreground">
           @if (data.movementLabel) {
             <span>{{ data.movementLabel }}</span>
           }
@@ -255,7 +256,7 @@ function parseResultNotes(row: HistoryRow): string[] {
             <span> → {{ data.exitAt }}</span>
           }
         </p>
-        <p class="m-0 mt-1 text-gray-600 dark:text-gray-400">
+        <p class="m-0 mt-1 text-muted-foreground">
           @if (data.result && data.result !== '—') {
             <span>Resultado: {{ data.result }}</span>
           }
@@ -264,33 +265,33 @@ function parseResultNotes(row: HistoryRow): string[] {
           }
         </p>
         @if (data.operatorNote) {
-          <p class="m-0 mt-2 whitespace-pre-wrap text-gray-700 dark:text-gray-300">
+          <p class="m-0 mt-2 whitespace-pre-wrap text-foreground">
             Nota: {{ data.operatorNote }}
           </p>
         }
       </div>
     
-      <h3 class="m-0 mb-2 text-sm font-semibold text-gray-800 dark:text-gray-100">OCR de la foto</h3>
-      <p class="m-0 mb-3 text-xs text-gray-500 dark:text-gray-400">
-        Estado: <span class="font-semibold text-gray-800 dark:text-gray-200">{{ data.status }}</span>
+      <h3 class="m-0 mb-2 text-sm font-semibold text-foreground">OCR de la foto</h3>
+      <p class="m-0 mb-3 text-xs text-muted-foreground">
+        Estado: <span class="font-semibold text-foreground">{{ data.status }}</span>
       </p>
     
       <dl class="m-0 grid gap-2 text-sm">
         <div class="flex gap-2">
-          <dt class="w-24 shrink-0 text-gray-500">DNI foto</dt>
-          <dd class="m-0 font-medium text-gray-900 dark:text-white">{{ data.photoDoc || '—' }}</dd>
+          <dt class="w-24 shrink-0 text-muted-foreground">DNI foto</dt>
+          <dd class="m-0 font-medium text-foreground">{{ data.photoDoc || '—' }}</dd>
         </div>
         <div class="flex gap-2">
-          <dt class="w-24 shrink-0 text-gray-500">Placa foto</dt>
-          <dd class="m-0 font-medium text-gray-900 dark:text-white">{{ data.photoPlate || '—' }}</dd>
+          <dt class="w-24 shrink-0 text-muted-foreground">Placa foto</dt>
+          <dd class="m-0 font-medium text-foreground">{{ data.photoPlate || '—' }}</dd>
         </div>
         <div class="flex gap-2">
-          <dt class="w-24 shrink-0 text-gray-500">Nombres</dt>
-          <dd class="m-0 font-medium text-gray-900 dark:text-white">{{ data.photoFirstNames || '—' }}</dd>
+          <dt class="w-24 shrink-0 text-muted-foreground">Nombres</dt>
+          <dd class="m-0 font-medium text-foreground">{{ data.photoFirstNames || '—' }}</dd>
         </div>
         <div class="flex gap-2">
-          <dt class="w-24 shrink-0 text-gray-500">Apellidos</dt>
-          <dd class="m-0 font-medium text-gray-900 dark:text-white">{{ data.photoLastNames || '—' }}</dd>
+          <dt class="w-24 shrink-0 text-muted-foreground">Apellidos</dt>
+          <dd class="m-0 font-medium text-foreground">{{ data.photoLastNames || '—' }}</dd>
         </div>
       </dl>
     
@@ -336,7 +337,7 @@ function parseResultNotes(row: HistoryRow): string[] {
             }
           </div>
           @if (data.photoUrls.length > 1) {
-            <p class="mt-2 mb-0 text-center text-xs text-gray-500">
+            <p class="mt-2 mb-0 text-center text-xs text-muted-foreground">
               {{ photoIndex + 1 }} / {{ data.photoUrls.length }} · clic para ampliar
             </p>
           }
@@ -459,7 +460,7 @@ export class DialogHistoryPhotoOcr {
 @Component({
     selector: 'dialog-history-incidents',
     template: `
-    <div class="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4" (click)="close()">
+    <div vcModalBackdrop class="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4" (click)="close()">
     <div hlmCard class="flex max-h-[90vh] w-full max-w-xl flex-col overflow-hidden" (click)="$event.stopPropagation()" role="dialog" aria-modal="true">
     <header hlmCardHeader class="flex flex-row items-center justify-between gap-3">
       <h2 hlmCardTitle>Incidencias del registro</h2>
@@ -469,14 +470,14 @@ export class DialogHistoryPhotoOcr {
     </header>
     <div hlmCardContent class="overflow-y-auto">
       @if (loading) {
-        <div class="py-6 text-center text-sm text-gray-500">Cargando…</div>
+        <div class="py-6 text-center text-sm text-muted-foreground">Cargando…</div>
       }
       @if (!loading && !rows.length) {
         <div class="py-4 text-sm text-muted-foreground">Sin incidencias ligadas.</div>
       }
       @for (inc of rows; track inc) {
-        <div class="mb-4 rounded-lg border border-gray-200 p-3 dark:border-gray-700">
-          <p class="text-xs text-gray-500">{{ inc.created_at | date : 'dd/MM/yyyy HH:mm' }} · {{ inc.created_by_username }}</p>
+        <div class="mb-4 rounded-lg border border-border p-3">
+          <p class="text-xs text-muted-foreground">{{ inc.created_at | date : 'dd/MM/yyyy HH:mm' }} · {{ inc.created_by_username }}</p>
           <p class="mt-2 text-sm whitespace-pre-wrap">{{ inc.description }}</p>
           @if (photoUrlsOf(inc).length) {
             <div class="mt-2 flex flex-wrap gap-2">
@@ -967,6 +968,7 @@ export class HistoryRowCell {
     providers: [provideIcons({ lucideDownload, lucideColumns3, lucideScanLine })],
 })
 export class HistoryComponent implements OnInit {
+  private readonly confirmDlg = inject(ConfirmService);
   expandedElement!: Item;
 
   fechaInicial = signal<Date | null>(null);
@@ -1139,6 +1141,17 @@ export class HistoryComponent implements OnInit {
     try {
       const raw = localStorage.getItem(HISTORY_COLS_STORAGE_KEY);
       if (!raw) {
+        // Sin preferencia guardada: en móvil solo lo esencial (el resto se activa en «Columnas»).
+        if (typeof window !== 'undefined' && window.matchMedia?.('(max-width: 639.98px)').matches) {
+          const essentials: HistoryTableCol[] = ['name', 'movement', 'house', 'result'];
+          this.columnVisibility.update((current) => {
+            const next = { ...current };
+            for (const def of HISTORY_COLUMN_DEFS) {
+              next[def.id] = essentials.includes(def.id);
+            }
+            return next;
+          });
+        }
         return;
       }
       const parsed = JSON.parse(raw) as Partial<Record<HistoryTableCol, boolean>>;
@@ -1597,7 +1610,7 @@ export class HistoryComponent implements OnInit {
       pending.length > maxBatch
         ? `Hay ${pending.length} pendientes; se procesarán los primeros ${maxBatch}.\nPuede tardar varios minutos; no cierres esta pestaña. ¿Continuar?`
         : `¿Procesar OCR en ${batch.length} registro(s) con foto del filtro actual?\nPuede tardar varios minutos; no cierres esta pestaña.`;
-    if (!window.confirm(confirmMsg)) {
+    if (!(await this.confirmDlg.ask({ title: 'Procesar OCR de fotos', description: confirmMsg.replace(/\n/g, ' '), confirmLabel: 'Procesar' }))) {
       return;
     }
 

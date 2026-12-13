@@ -27,6 +27,7 @@ import {
   TableFiltersDirective,
   TableMetaDirective,
 } from '../ui/data-table.component';
+import { FormSheetComponent } from '../ui/form-sheet.component';
 import { PageShellComponent } from '../ui/page-shell.component';
 import { SpartanSharedModule } from '../ui/spartan-shared.module';
 import { createAppColumnHelper, injectAppTable, injectTableCellContext } from '../ui/table/app-table';
@@ -138,12 +139,13 @@ export class HouseActionsCell {
     FormsModule,
     NgIcon,
     PageShellComponent,
+    FormSheetComponent,
     DataTableComponent,
     TableFiltersDirective,
     TableActionsDirective,
     SpartanSharedModule,
   ],
-  providers: [provideIcons({ lucidePlus, lucideDownload, lucideX })],
+  providers: [provideIcons({ lucidePlus, lucideDownload })],
 })
 export class HousesComponent implements OnInit {
   private readonly entranceService = inject(EntranceService);

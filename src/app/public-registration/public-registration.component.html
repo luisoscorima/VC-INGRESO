@@ -71,7 +71,7 @@
               }
             </div>
             @if (loadingHouses) {
-              <p class="text-sm text-gray-500 dark:text-gray-400">Cargando domicilios...</p>
+              <p class="text-sm text-muted-foreground">Cargando domicilios...</p>
             }
             <div class="section-header mt-6">
               <div class="section-icon">2</div>
@@ -81,8 +81,8 @@
               <div [formGroupName]="0" class="space-y-4">
                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
                   <div>
-                    <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Tipo de documento *</label>
-                    <select formControlName="type_doc" class="w-full rounded-lg border border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-white p-2 text-sm">
+                    <label class="block text-sm font-medium text-foreground mb-1">Tipo de documento *</label>
+                    <select formControlName="type_doc" class="w-full rounded-lg border border-input bg-background p-2 text-sm text-foreground">
                       @for (t of docTypes; track t) {
                         <option [value]="t">{{ t }}</option>
                       }
@@ -90,8 +90,8 @@
                   </div>
                   <div class="flex gap-2 items-end">
                     <div class="flex-1">
-                      <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Nº documento *</label>
-                      <input type="text" formControlName="doc_number" [attr.inputmode]="owner1.get('type_doc')?.value === 'DNI' ? 'numeric' : 'text'" [attr.maxlength]="owner1.get('type_doc')?.value === 'DNI' ? 8 : 12" class="w-full rounded-lg border border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-white p-2 text-sm uppercase" placeholder="Documento de identidad" />
+                      <label class="block text-sm font-medium text-foreground mb-1">Nº documento *</label>
+                      <input type="text" formControlName="doc_number" [attr.inputmode]="owner1.get('type_doc')?.value === 'DNI' ? 'numeric' : 'text'" [attr.maxlength]="owner1.get('type_doc')?.value === 'DNI' ? 8 : 12" class="w-full rounded-lg border border-input bg-background p-2 text-sm text-foreground uppercase" placeholder="Documento de identidad" />
                     </div>
                     <button type="button" (click)="fetchDni(0)" [disabled]="loadingDni || owner1.get('type_doc')?.value !== 'DNI'" class="btn-search-dni" title="Buscar datos por DNI">
                       <svg class="icon-lupa" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/></svg>
@@ -101,31 +101,31 @@
                 </div>
                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
                   <div>
-                    <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Apellido paterno *</label>
-                    <input type="text" formControlName="paternal_surname" class="w-full rounded-lg border border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-white p-2 text-sm" />
+                    <label class="block text-sm font-medium text-foreground mb-1">Apellido paterno *</label>
+                    <input type="text" formControlName="paternal_surname" class="w-full rounded-lg border border-input bg-background p-2 text-sm text-foreground" />
                   </div>
                   <div>
-                    <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Apellido materno</label>
-                    <input type="text" formControlName="maternal_surname" class="w-full rounded-lg border border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-white p-2 text-sm" />
+                    <label class="block text-sm font-medium text-foreground mb-1">Apellido materno</label>
+                    <input type="text" formControlName="maternal_surname" class="w-full rounded-lg border border-input bg-background p-2 text-sm text-foreground" />
                   </div>
                 </div>
                 <div>
-                  <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Nombres *</label>
-                  <input type="text" formControlName="first_name" class="w-full rounded-lg border border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-white p-2 text-sm" />
+                  <label class="block text-sm font-medium text-foreground mb-1">Nombres *</label>
+                  <input type="text" formControlName="first_name" class="w-full rounded-lg border border-input bg-background p-2 text-sm text-foreground" />
                 </div>
                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
                   <div>
-                    <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Número de celular *</label>
-                    <input type="text" formControlName="cel_number" class="w-full rounded-lg border border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-white p-2 text-sm" placeholder="Ej. 987654321" />
+                    <label class="block text-sm font-medium text-foreground mb-1">Número de celular *</label>
+                    <input type="text" formControlName="cel_number" class="w-full rounded-lg border border-input bg-background p-2 text-sm text-foreground" placeholder="Ej. 987654321" />
                   </div>
                   <div>
-                    <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Correo electrónico *</label>
-                    <input type="email" formControlName="email" class="w-full rounded-lg border border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-white p-2 text-sm" placeholder="correo@ejemplo.com" />
+                    <label class="block text-sm font-medium text-foreground mb-1">Correo electrónico *</label>
+                    <input type="email" formControlName="email" class="w-full rounded-lg border border-input bg-background p-2 text-sm text-foreground" placeholder="correo@ejemplo.com" />
                   </div>
                 </div>
                 <div class="mt-4">
-                  <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Estado civil</label>
-                  <select formControlName="civil_status" class="w-full rounded-lg border border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-white p-2 text-sm">
+                  <label class="block text-sm font-medium text-foreground mb-1">Estado civil</label>
+                  <select formControlName="civil_status" class="w-full rounded-lg border border-input bg-background p-2 text-sm text-foreground">
                     <option value="">Seleccione</option>
                     @for (c of civilStatusOptions; track c) {
                       <option [value]="c">{{ c }}</option>
@@ -158,12 +158,12 @@
             </div>
             @if (hasSecondOwner) {
               <div formArrayName="owners" class="sub-section">
-                <h3 class="font-medium text-gray-700 dark:text-gray-300">Datos del segundo propietario</h3>
+                <h3 class="font-medium text-foreground">Datos del segundo propietario</h3>
                 <div [formGroupName]="1">
                   <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
                     <div>
-                      <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Tipo de documento *</label>
-                      <select formControlName="type_doc" class="w-full rounded-lg border border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-white p-2 text-sm">
+                      <label class="block text-sm font-medium text-foreground mb-1">Tipo de documento *</label>
+                      <select formControlName="type_doc" class="w-full rounded-lg border border-input bg-background p-2 text-sm text-foreground">
                         @for (t of docTypes; track t) {
                           <option [value]="t">{{ t }}</option>
                         }
@@ -171,8 +171,8 @@
                     </div>
                     <div class="flex gap-2 items-end">
                       <div class="flex-1">
-                        <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Nº documento *</label>
-                        <input type="text" formControlName="doc_number" [attr.inputmode]="owner2.get('type_doc')?.value === 'DNI' ? 'numeric' : 'text'" [attr.maxlength]="owner2.get('type_doc')?.value === 'DNI' ? 8 : 12" class="w-full rounded-lg border border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-white p-2 text-sm uppercase" />
+                        <label class="block text-sm font-medium text-foreground mb-1">Nº documento *</label>
+                        <input type="text" formControlName="doc_number" [attr.inputmode]="owner2.get('type_doc')?.value === 'DNI' ? 'numeric' : 'text'" [attr.maxlength]="owner2.get('type_doc')?.value === 'DNI' ? 8 : 12" class="w-full rounded-lg border border-input bg-background p-2 text-sm text-foreground uppercase" />
                       </div>
                       <button type="button" (click)="fetchDni(1)" [disabled]="loadingDni || owner2.get('type_doc')?.value !== 'DNI'" class="btn-search-dni" title="Buscar datos por DNI">
                         <svg class="icon-lupa" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/></svg>
@@ -181,22 +181,22 @@
                     </div>
                   </div>
                   <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 mt-2">
-                    <div><label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Apellido paterno *</label>
-                  <input type="text" formControlName="paternal_surname" class="w-full rounded-lg border border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-white p-2 text-sm" /></div>
-                  <div><label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Apellido materno</label>
-                <input type="text" formControlName="maternal_surname" class="w-full rounded-lg border border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-white p-2 text-sm" /></div>
+                    <div><label class="block text-sm font-medium text-foreground mb-1">Apellido paterno *</label>
+                  <input type="text" formControlName="paternal_surname" class="w-full rounded-lg border border-input bg-background p-2 text-sm text-foreground" /></div>
+                  <div><label class="block text-sm font-medium text-foreground mb-1">Apellido materno</label>
+                <input type="text" formControlName="maternal_surname" class="w-full rounded-lg border border-input bg-background p-2 text-sm text-foreground" /></div>
               </div>
-              <div class="mt-2"><label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Nombres *</label>
-            <input type="text" formControlName="first_name" class="w-full rounded-lg border border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-white p-2 text-sm" /></div>
+              <div class="mt-2"><label class="block text-sm font-medium text-foreground mb-1">Nombres *</label>
+            <input type="text" formControlName="first_name" class="w-full rounded-lg border border-input bg-background p-2 text-sm text-foreground" /></div>
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 mt-2">
-              <div><label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Número de celular *</label>
-            <input type="text" formControlName="cel_number" class="w-full rounded-lg border border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-white p-2 text-sm" /></div>
-            <div><label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Correo electrónico *</label>
-          <input type="email" formControlName="email" class="w-full rounded-lg border border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-white p-2 text-sm" /></div>
+              <div><label class="block text-sm font-medium text-foreground mb-1">Número de celular *</label>
+            <input type="text" formControlName="cel_number" class="w-full rounded-lg border border-input bg-background p-2 text-sm text-foreground" /></div>
+            <div><label class="block text-sm font-medium text-foreground mb-1">Correo electrónico *</label>
+          <input type="email" formControlName="email" class="w-full rounded-lg border border-input bg-background p-2 text-sm text-foreground" /></div>
         </div>
         <div class="mt-4">
-          <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Estado civil</label>
-          <select formControlName="civil_status" class="w-full rounded-lg border border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-white p-2 text-sm">
+          <label class="block text-sm font-medium text-foreground mb-1">Estado civil</label>
+          <select formControlName="civil_status" class="w-full rounded-lg border border-input bg-background p-2 text-sm text-foreground">
             <option value="">Seleccione</option>
             @for (c of civilStatusOptions; track c) {
               <option [value]="c">{{ c }}</option>
@@ -231,8 +231,8 @@
     @if (wantVehicles) {
       <div formArrayName="vehicles" class="space-y-4">
         @for (v of vehicles.controls; track v; let i = $index) {
-          <div [formGroupName]="i" class="border border-gray-200 dark:border-gray-600 rounded-lg p-4 relative">
-            <h4 class="font-medium text-gray-700 dark:text-gray-300 mb-3">Vehículo {{ i + 1 }}</h4>
+          <div [formGroupName]="i" class="border border-border rounded-lg p-4 relative">
+            <h4 class="font-medium text-foreground mb-3">Vehículo {{ i + 1 }}</h4>
             @if (vehicles.length > 1) {
               <button type="button" (click)="removeVehicle(i)" class="absolute top-2 right-2 text-red-600 hover:text-red-800 text-sm">Eliminar</button>
             }
@@ -258,7 +258,7 @@
               @if (!requiresVehiclePlate(v.get('type_vehicle')?.value)) {
                 <div class="form-group full-width">
                   <label>Placa</label>
-                  <p class="text-sm text-gray-600 dark:text-gray-400 mt-1">No aplica (identificación por foto)</p>
+                  <p class="text-sm text-muted-foreground mt-1">No aplica (identificación por foto)</p>
                 </div>
               }
               <div class="form-group"><label class="required">Marca</label>
@@ -278,7 +278,7 @@
           <div class="form-group full-width">
             <label [class.required]="!requiresVehiclePlate(v.get('type_vehicle')?.value)">Foto del vehículo</label>
             @if (!requiresVehiclePlate(v.get('type_vehicle')?.value)) {
-              <p class="text-xs text-gray-600 dark:text-gray-400 mb-1">Obligatoria para bicicleta y moto eléctrica.</p>
+              <p class="text-xs text-muted-foreground mb-1">Obligatoria para bicicleta y moto eléctrica.</p>
             }
             <input type="file" #vehiclePhotoInput accept="image/jpeg,image/png,image/gif" (change)="onVehiclePhotoSelect(i, $event)" [attr.id]="'vehicle-photo-' + i" class="hidden" />
             <div class="flex items-center gap-2 flex-wrap">
@@ -294,7 +294,7 @@
         </div>
       </div>
     }
-    <button type="button" (click)="addVehicle()" class="w-full py-2 rounded-lg border-2 border-dashed border-gray-400 dark:border-gray-500 text-gray-600 dark:text-gray-400 hover:border-amber-500 hover:text-amber-600 text-sm font-medium">
+    <button type="button" (click)="addVehicle()" class="w-full py-2 rounded-lg border-2 border-dashed border-border text-muted-foreground hover:border-amber-500 hover:text-amber-600 text-sm font-medium">
       + Agregar otro vehículo
     </button>
   </div>
@@ -324,8 +324,8 @@
     @if (wantPets) {
       <div formArrayName="pets" class="space-y-4">
         @for (p of pets.controls; track p; let i = $index) {
-          <div [formGroupName]="i" class="border border-gray-200 dark:border-gray-600 rounded-lg p-4 relative">
-            <h4 class="font-medium text-gray-700 dark:text-gray-300 mb-3">Mascota {{ i + 1 }}</h4>
+          <div [formGroupName]="i" class="border border-border rounded-lg p-4 relative">
+            <h4 class="font-medium text-foreground mb-3">Mascota {{ i + 1 }}</h4>
             @if (pets.length > 1) {
               <button type="button" (click)="removePet(i)" class="absolute top-2 right-2 text-red-600 hover:text-red-800 text-sm">Eliminar</button>
             }
@@ -377,7 +377,7 @@
       </div>
     </div>
   }
-  <button type="button" (click)="addPet()" class="w-full py-2 rounded-lg border-2 border-dashed border-gray-400 dark:border-gray-500 text-gray-600 dark:text-gray-400 hover:border-amber-500 hover:text-amber-600 text-sm font-medium">
+  <button type="button" (click)="addPet()" class="w-full py-2 rounded-lg border-2 border-dashed border-border text-muted-foreground hover:border-amber-500 hover:text-amber-600 text-sm font-medium">
     + Agregar otra mascota
   </button>
 </div>

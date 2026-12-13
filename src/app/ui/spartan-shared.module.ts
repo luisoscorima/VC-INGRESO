@@ -1,4 +1,6 @@
 import { NgModule } from '@angular/core';
+import { ModalBackdropDirective } from './modal-backdrop.directive';
+import { ValidateFieldsDirective } from './validate-fields.directive';
 import { NgIcon, provideIcons } from '@ng-icons/core';
 import {
   lucideAlertTriangle,
@@ -63,6 +65,8 @@ import {
   lucideSearch,
   lucideSend,
   lucideSettings,
+  lucideCopy,
+  lucideShieldCheck,
   lucideSquare,
   lucideStore,
   lucideSun,
@@ -164,6 +168,8 @@ const ICONS = {
   lucideSearch,
   lucideSend,
   lucideSettings,
+  lucideCopy,
+  lucideShieldCheck,
   lucideSquare,
   lucideStore,
   lucideSun,
@@ -188,6 +194,8 @@ const ICONS = {
 @NgModule({
   imports: [
     NgIcon,
+    ModalBackdropDirective,
+    ValidateFieldsDirective,
     ...HlmButtonImports,
     ...HlmCardImports,
     ...HlmBadgeImports,
@@ -208,6 +216,8 @@ const ICONS = {
   ],
   exports: [
     NgIcon,
+    ModalBackdropDirective,
+    ValidateFieldsDirective,
     ...HlmButtonImports,
     ...HlmCardImports,
     ...HlmBadgeImports,

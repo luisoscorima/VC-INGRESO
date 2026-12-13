@@ -1,4 +1,4 @@
-<div class="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4" (click)="onNoClick()">
+<div vcModalBackdrop class="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4" (click)="onNoClick()">
 <div hlmCard class="flex max-h-[90vh] w-full max-w-3xl flex-col overflow-hidden" (click)="$event.stopPropagation()" role="dialog" aria-modal="true">
 <header hlmCardHeader>
   <div class="flex items-start justify-between gap-3">
@@ -8,8 +8,8 @@
     </button>
   </div>
   @if (anchorRow) {
-    <div class="mt-2 space-y-1 text-sm text-gray-600 dark:text-gray-400">
-      <p class="m-0 font-semibold text-gray-900 dark:text-white">{{ anchorRow['name'] }}</p>
+    <div class="mt-2 space-y-1 text-sm text-muted-foreground">
+      <p class="m-0 font-semibold text-foreground">{{ anchorRow['name'] }}</p>
       <p class="m-0 text-xs">
         @if (anchorDoc) {
           <span>Doc. {{ anchorDoc }}</span>
@@ -47,15 +47,15 @@
     <ul class="day-timeline m-0 list-none space-y-3 p-0">
       @for (ev of detailRows; track ev; let i = $index) {
         <li
-          class="day-timeline__item rounded-lg border border-gray-200 bg-white p-3 dark:border-gray-700 dark:bg-gray-800/60">
+          class="day-timeline__item rounded-lg border border-border bg-card p-3">
           <div class="flex flex-wrap items-start justify-between gap-2">
             <div class="min-w-0">
-              <p class="m-0 text-sm font-semibold text-gray-900 dark:text-white">
+              <p class="m-0 text-sm font-semibold text-foreground">
                 {{ timelineTime(ev) }}
-                <span class="ml-1 text-xs font-normal text-gray-500 dark:text-gray-400">{{ timelineMovement(ev) }}</span>
+                <span class="ml-1 text-xs font-normal text-muted-foreground">{{ timelineMovement(ev) }}</span>
               </p>
               @if (timelinePoint(ev); as pt) {
-                <p class="m-0 mt-0.5 text-xs text-gray-500 dark:text-gray-400">{{ pt }}</p>
+                <p class="m-0 mt-0.5 text-xs text-muted-foreground">{{ pt }}</p>
               }
             </div>
             @if (resultStatus(ev); as status) {
@@ -87,7 +87,7 @@
             </div>
           }
           @if (timelineOperatorNote(ev); as note) {
-            <p class="mt-2 mb-0 text-xs text-gray-700 dark:text-gray-300 whitespace-pre-wrap">
+            <p class="mt-2 mb-0 text-xs text-foreground whitespace-pre-wrap">
               {{ note }}
             </p>
           }
@@ -115,11 +115,11 @@
   }
 
   @if (!loading && !detailRows.length) {
-    <p class="py-6 text-center text-sm text-gray-500">Sin registros para este día.</p>
+    <p class="py-6 text-center text-sm text-muted-foreground">Sin registros para este día.</p>
   }
 </div>
 
-<div hlmCardFooter class="justify-end border-t border-gray-200 dark:border-gray-700">
+<div hlmCardFooter class="justify-end border-t border-border">
   <button type="button" hlmBtn variant="outline" (click)="onNoClick()">Cerrar</button>
 </div>
 </div>

@@ -132,6 +132,13 @@ export class AuthService {
     return token;
   }
 
+  /** Id del usuario en sesión (objeto de sesión; clave legacy `user_id` como respaldo). */
+  sessionUserId(): number {
+    const fromUser = Number((this.getUser() as any)?.user_id ?? 0);
+    if (fromUser > 0) return fromUser;
+    return Number(localStorage.getItem('user_id') ?? 0) || 0;
+  }
+
   isAuthenticated(): boolean {
     return !!this.getUser() && !!this.getToken();
   }

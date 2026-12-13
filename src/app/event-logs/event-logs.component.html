@@ -1,20 +1,18 @@
-<div class="rounded-xl border border-gray-200 bg-white p-4 sm:p-6 shadow-lg dark:border-gray-600 dark:bg-gray-800 min-w-0">
-  <h2 class="text-lg font-bold text-gray-900 dark:text-white mb-1">Registro de eventos</h2>
-  <p class="text-sm text-gray-500 dark:text-gray-400 mb-6">
-    Auditoría de acciones del sistema. Se conservan los últimos {{ retentionDays }} días (solo administrador).
-  </p>
+<app-page-shell
+  title="Registro de eventos"
+  [subtitle]="'Auditoría de acciones del sistema. Se conservan los últimos ' + retentionDays + ' días (solo administrador).'">
 
   <div class="mb-4 grid min-w-0 gap-3 grid-cols-1 sm:grid-cols-2 lg:grid-cols-4">
     <div>
-      <label for="event-from" class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Desde</label>
+      <label for="event-from" class="mb-1 block text-sm font-medium text-foreground">Desde</label>
       <input id="event-from" type="date" [(ngModel)]="fromDate" class="vc-field" />
     </div>
     <div>
-      <label for="event-to" class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Hasta</label>
+      <label for="event-to" class="mb-1 block text-sm font-medium text-foreground">Hasta</label>
       <input id="event-to" type="date" [(ngModel)]="toDate" class="vc-field" />
     </div>
     <div>
-      <label for="event-action" class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Acción</label>
+      <label for="event-action" class="mb-1 block text-sm font-medium text-foreground">Acción</label>
       <select id="event-action" [(ngModel)]="filterAction" class="vc-field">
         <option value="">Todas</option>
         @for (a of actionOptions; track a) {
@@ -23,7 +21,7 @@
       </select>
     </div>
     <div>
-      <label for="event-q" class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Buscar</label>
+      <label for="event-q" class="mb-1 block text-sm font-medium text-foreground">Buscar</label>
       <input id="event-q" type="search" [(ngModel)]="filterQuery" placeholder="Resumen, usuario..." class="vc-field" />
     </div>
   </div>
@@ -36,13 +34,13 @@
   </div>
 
   @if (loading) {
-    <div class="py-8 text-center text-gray-500 dark:text-gray-400">Cargando eventos...</div>
+    <div class="py-8 text-center text-muted-foreground">Cargando eventos...</div>
   }
 
   @if (!loading) {
     <div class="vc-table-wrap">
-      <table class="vc-table text-sm text-left text-gray-700 dark:text-gray-300 w-full">
-        <thead class="text-xs uppercase bg-gray-50 dark:bg-gray-700/50">
+      <table class="vc-table w-full text-left text-sm text-foreground">
+        <thead class="bg-muted text-xs uppercase">
           <tr class="vc-thead-row">
             <th class="vc-th w-10"></th>
             <th class="vc-th">Fecha</th>
@@ -53,7 +51,7 @@
         </thead>
         <tbody>
           @for (row of items; track row) {
-            <tr class="vc-tbody-row border-t border-gray-200 dark:border-gray-700 cursor-pointer hover:bg-gray-50 dark:hover:bg-gray-700/30"
+            <tr class="vc-tbody-row cursor-pointer border-t border-border hover:bg-muted/50"
               (click)="toggleDetails(row.id)">
               <td class="vc-td text-center">
                 <ng-icon [name]="isRowOpen(row.id) ? 'lucideChevronUp' : 'lucideChevronDown'" class="!text-base !w-4 !h-4 align-middle" />
@@ -61,21 +59,21 @@
               <td class="vc-td whitespace-nowrap">{{ formatDateTime(row.occurred_at) }}</td>
               <td class="vc-td">
                 <div class="font-medium">{{ row.actor_username || '—' }}</div>
-                <div class="text-xs text-gray-500 dark:text-gray-400">{{ row.actor_role || '' }}</div>
+                <div class="text-xs text-muted-foreground">{{ row.actor_role || '' }}</div>
               </td>
               <td class="vc-td whitespace-nowrap">{{ actionLabel(row.action) }}</td>
               <td class="vc-td">{{ row.summary }}</td>
             </tr>
             @if (isRowOpen(row.id)) {
-              <tr class="bg-gray-50/80 dark:bg-gray-900/40">
+              <tr class="bg-muted/50">
                 <td colspan="5" class="vc-td">
-                  <div class="grid gap-2 text-xs sm:text-sm sm:grid-cols-2">
+                  <div class="grid gap-2 text-xs sm:grid-cols-2 sm:text-sm">
                     <div><span class="font-medium">Entidad:</span> {{ row.entity_type || '—' }} {{ row.entity_id ? '#' + row.entity_id : '' }}</div>
                     <div><span class="font-medium">IP:</span> {{ row.ip_address || '—' }}</div>
                     @if (row.details_json) {
                       <div class="sm:col-span-2">
                         <span class="font-medium">Detalle:</span>
-                        <pre class="mt-1 overflow-x-auto rounded bg-gray-100 dark:bg-gray-900 p-2 text-xs">{{ detailsPreview(row.details_json) }}</pre>
+                        <pre class="mt-1 overflow-x-auto rounded bg-muted p-2 text-xs">{{ detailsPreview(row.details_json) }}</pre>
                       </div>
                     }
                   </div>
@@ -85,7 +83,7 @@
           }
           @if (items.length === 0) {
             <tr>
-              <td colspan="5" class="vc-td py-8 text-center text-gray-500 dark:text-gray-400">No hay eventos en el rango seleccionado.</td>
+              <td colspan="5" class="vc-td py-8 text-center text-muted-foreground">No hay eventos en el rango seleccionado.</td>
             </tr>
           }
         </tbody>
@@ -94,12 +92,12 @@
   }
 
   @if (!loading && total > 0) {
-    <div class="mt-4 flex flex-col items-center justify-between gap-3 border-t border-gray-200 pt-4 text-sm dark:border-gray-700 sm:flex-row" aria-label="Paginación de eventos">
-      <div class="flex flex-wrap items-center gap-2 text-gray-600 dark:text-gray-400">
+    <div class="mt-4 flex flex-col items-center justify-between gap-3 border-t border-border pt-4 text-sm sm:flex-row" aria-label="Paginación de eventos">
+      <div class="flex flex-wrap items-center gap-2 text-muted-foreground">
         <span>Mostrando {{ total ? pageIndex * pageSize + 1 : 0 }}–{{ pageRangeEnd }} de {{ total }}</span>
         <label class="ms-2 flex items-center gap-2">
           <span class="text-xs">Filas</span>
-          <select [(ngModel)]="pageSize" (ngModelChange)="onPageSizeChange()" class="rounded-lg border border-gray-300 bg-white py-1 pl-2 pr-8 text-sm dark:border-gray-600 dark:bg-gray-800 dark:text-white">
+          <select [(ngModel)]="pageSize" (ngModelChange)="onPageSizeChange()" class="rounded-lg border border-input bg-background py-1 pl-2 pr-8 text-sm text-foreground">
             @for (n of pageSizeOptions; track n) {
               <option [ngValue]="n">{{ n }}</option>
             }
@@ -108,9 +106,9 @@
       </div>
       <div class="flex items-center gap-2">
         <button type="button" (click)="goPrevPage()" [disabled]="pageIndex <= 0" class="vc-btn-outline">Anterior</button>
-        <span class="text-gray-600 dark:text-gray-400">Página {{ pageIndex + 1 }} / {{ totalPages }}</span>
+        <span class="text-muted-foreground">Página {{ pageIndex + 1 }} / {{ totalPages }}</span>
         <button type="button" (click)="goNextPage()" [disabled]="pageIndex + 1 >= totalPages" class="vc-btn-outline">Siguiente</button>
       </div>
     </div>
   }
-</div>
+</app-page-shell>

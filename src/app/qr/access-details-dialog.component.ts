@@ -1,4 +1,5 @@
 import { SpartanSharedModule } from '../ui/spartan-shared.module';
+import { ModalBackdropDirective } from '../ui/modal-backdrop.directive';
 import { Component, EventEmitter, Input, OnDestroy, OnInit, Output } from '@angular/core';
 
 import { FormsModule } from '@angular/forms';
@@ -74,6 +75,7 @@ interface PendingPhoto {
         IncidentFormDialogComponent,
     ],
     providers: [provideIcons({ lucideX, lucideAlertTriangle })],
+    hostDirectives: [ModalBackdropDirective],
     host: {
         class: 'fixed inset-0 z-[70] flex items-center justify-center bg-black/50 p-4',
     },
@@ -100,7 +102,7 @@ interface PendingPhoto {
       <div class="space-y-3">
         @if (showOperatorDecisionSelect) {
           <div>
-            <label class="vc-incident-dialog__label mb-1 block text-xs font-medium text-gray-700 dark:text-gray-300">
+            <label class="vc-incident-dialog__label mb-1 block text-xs font-medium text-foreground">
               Qué hizo el operario
             </label>
             <select [(ngModel)]="operatorDecision" class="vc-select-sm w-full" (ngModelChange)="onDecisionChange($event)">
@@ -113,7 +115,7 @@ interface PendingPhoto {
     
         @if (showAuthorizeEntryCheckbox) {
           <label
-            class="flex cursor-pointer items-start gap-2 rounded-lg border border-teal-200 bg-teal-50/80 p-2.5 text-xs text-gray-800 dark:border-teal-900 dark:bg-teal-950/30 dark:text-gray-200">
+            class="flex cursor-pointer items-start gap-2 rounded-lg border border-teal-200 bg-teal-50/80 p-2.5 text-xs text-foreground dark:border-teal-900 dark:bg-teal-950/30">
             <input
               type="checkbox"
               class="mt-0.5"
@@ -121,7 +123,7 @@ interface PendingPhoto {
               [disabled]="saving || compressingPhoto" />
               <span>
                 <span class="font-semibold">Persona ingresó ahora</span>
-                <span class="mt-0.5 block text-[11px] font-normal text-gray-600 dark:text-gray-400">
+                <span class="mt-0.5 block text-[11px] font-normal text-muted-foreground">
                   Empieza a contar el tiempo dentro.
                 </span>
               </span>
@@ -137,7 +139,7 @@ interface PendingPhoto {
           <div class="space-y-2">
             @if (showHouseSummary) {
               <p
-                class="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-gray-800 dark:text-gray-200">
+                class="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-foreground">
                 <span>{{ houseSummary }}</span>
                 <button
                   type="button"
@@ -148,14 +150,14 @@ interface PendingPhoto {
               </p>
             }
             @if (!showHouseSummary) {
-              <label class="flex items-center gap-2 text-xs text-gray-700 dark:text-gray-300">
+              <label class="flex items-center gap-2 text-xs text-muted-foreground">
                 <input type="checkbox" [(ngModel)]="noHouse" (ngModelChange)="onNoHouseChange($event)" />
                 Sin domicilio / no aplica
               </label>
               @if (showHouseSelectors) {
                 <div class="grid grid-cols-2 gap-2 sm:grid-cols-3">
                   <div>
-                    <label class="mb-1 block text-xs text-gray-600 dark:text-gray-400">Manzana</label>
+                    <label class="mb-1 block text-xs text-muted-foreground">Manzana</label>
                     <select [(ngModel)]="block" class="vc-select-sm w-full">
                       <option value="">—</option>
                       @for (b of blocks; track b) {
@@ -164,7 +166,7 @@ interface PendingPhoto {
                     </select>
                   </div>
                   <div>
-                    <label class="mb-1 block text-xs text-gray-600 dark:text-gray-400">Lote</label>
+                    <label class="mb-1 block text-xs text-muted-foreground">Lote</label>
                     <select [(ngModel)]="lot" class="vc-select-sm w-full">
                       <option value="">—</option>
                       @for (l of lots; track l) {
@@ -174,7 +176,7 @@ interface PendingPhoto {
                   </div>
                   @if (apartments.length) {
                     <div>
-                      <label class="mb-1 block text-xs text-gray-600 dark:text-gray-400">Dpto</label>
+                      <label class="mb-1 block text-xs text-muted-foreground">Dpto</label>
                       <select [(ngModel)]="apartment" class="vc-select-sm w-full">
                         <option value="">—</option>
                         @for (a of apartments; track a) {
@@ -189,7 +191,7 @@ interface PendingPhoto {
           </div>
     
           <div>
-            <label class="vc-incident-dialog__label mb-1 block text-xs font-medium text-gray-700 dark:text-gray-300">
+            <label class="vc-incident-dialog__label mb-1 block text-xs font-medium text-foreground">
               Nota (opcional)
             </label>
             @if (noteSuggestionPhrases.length) {
@@ -203,12 +205,9 @@ interface PendingPhoto {
                     [class.text-teal-800]="operatorNotes.trim() === phrase"
                     [class.dark:bg-teal-950]="operatorNotes.trim() === phrase"
                     [class.dark:text-teal-100]="operatorNotes.trim() === phrase"
-                    [class.border-gray-300]="operatorNotes.trim() !== phrase"
-                    [class.bg-white]="operatorNotes.trim() !== phrase"
+                    [class.border-border]="operatorNotes.trim() !== phrase"
+                    [class.bg-background]="operatorNotes.trim() !== phrase"
                     [class.text-muted-foreground]="operatorNotes.trim() !== phrase"
-                    [class.dark:border-gray-600]="operatorNotes.trim() !== phrase"
-                    [class.dark:bg-gray-800]="operatorNotes.trim() !== phrase"
-                    [class.dark:text-gray-200]="operatorNotes.trim() !== phrase"
                     [disabled]="saving"
                     (click)="applyNoteSuggestion(phrase)">
                     {{ phrase }}
@@ -225,14 +224,14 @@ interface PendingPhoto {
           </div>
     
           <div>
-            <label class="mb-1 block text-xs font-medium text-gray-700 dark:text-gray-300">
+            <label class="mb-1 block text-xs font-medium text-foreground">
               Fotos (opcional, máx. {{ maxPhotos }})
             </label>
             @if (photos.length) {
               <div class="mt-2 grid grid-cols-2 gap-2 sm:grid-cols-3">
                 @for (ph of photos; track ph; let i = $index) {
                   <div
-                    class="relative overflow-hidden rounded-lg border border-gray-200 dark:border-gray-600">
+                    class="relative overflow-hidden rounded-lg border border-border">
                     <img [src]="ph.preview" [alt]="'Foto ' + (i + 1)" class="h-28 w-full object-cover" />
                     <button
                       type="button"
@@ -264,7 +263,7 @@ interface PendingPhoto {
       <div hlmCardFooter class="flex-col items-center gap-2">
         <div class="flex justify-center gap-2">
           <button type="button" hlmBtn variant="outline" (click)="close()" [disabled]="saving">Cancelar</button>
-          <button
+          <button vcValidate
             type="button"
             hlmBtn
             (click)="submit()"

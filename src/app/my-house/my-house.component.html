@@ -1,15 +1,15 @@
 <app-page-shell title="Mi casa" subtitle="Residentes, inquilinos, mascotas y visitas de tu vivienda">
   <div hlmTabs class="min-w-0" [tab]="currentMyHouseTab" (tabActivated)="selectMyHouseTab($event)">
     <div class="mb-4 overflow-x-auto">
-      <div hlmTabsList variant="line" class="!h-auto w-max min-w-full justify-start border-b border-border bg-transparent">
+      <div hlmTabsList variant="line" class="vc-tabs !h-auto justify-start">
         @if (!isTenantRestrictedInMyHouse) {
-          <button hlmTabsTrigger="family" type="button" class="min-h-11 shrink-0 rounded-none border-b-2 border-transparent px-3 text-sm data-active:border-primary data-active:text-primary">Residentes</button>
+          <button hlmTabsTrigger="family" type="button" class="vc-tab !h-10 !flex-none">Residentes</button>
         }
-        <button hlmTabsTrigger="tenants" type="button" class="min-h-11 shrink-0 rounded-none border-b-2 border-transparent px-3 text-sm data-active:border-primary data-active:text-primary">Inquilinos</button>
-        <button hlmTabsTrigger="pets" type="button" class="min-h-11 shrink-0 rounded-none border-b-2 border-transparent px-3 text-sm data-active:border-primary data-active:text-primary">Mascotas</button>
-        <button hlmTabsTrigger="vehicles" type="button" class="min-h-11 shrink-0 rounded-none border-b-2 border-transparent px-3 text-sm data-active:border-primary data-active:text-primary">Vehiculos</button>
-        <button hlmTabsTrigger="visits" type="button" class="min-h-11 shrink-0 rounded-none border-b-2 border-transparent px-3 text-sm data-active:border-primary data-active:text-primary">Visitas</button>
-        <button hlmTabsTrigger="external" type="button" class="min-h-11 shrink-0 rounded-none border-b-2 border-transparent px-3 text-sm data-active:border-primary data-active:text-primary">Visitas externas</button>
+        <button hlmTabsTrigger="tenants" type="button" class="vc-tab !h-10 !flex-none">Inquilinos</button>
+        <button hlmTabsTrigger="pets" type="button" class="vc-tab !h-10 !flex-none">Mascotas</button>
+        <button hlmTabsTrigger="vehicles" type="button" class="vc-tab !h-10 !flex-none">Vehiculos</button>
+        <button hlmTabsTrigger="visits" type="button" class="vc-tab !h-10 !flex-none">Visitas</button>
+        <button hlmTabsTrigger="external" type="button" class="vc-tab !h-10 !flex-none">Visitas externas</button>
       </div>
     </div>
 
@@ -120,1017 +120,854 @@
   </div>
 </app-page-shell>
 
-<!-- Modal toggle nuevo residente (oculto: solo se abre por JS) -->
-
-<!-- Main modal new user -->
 @if (showNewUserModal()) {
-<div class="fixed inset-0 z-50 flex items-end justify-center overflow-y-auto bg-black/50 p-0 sm:items-center sm:p-4" role="dialog" aria-modal="true" (click)="closeMyHouseModals()">
-
-  <div hlmCard class="max-h-[92dvh] w-full overflow-y-auto rounded-b-none sm:max-w-3xl sm:rounded-xl" appModalUppercase (click)="$event.stopPropagation()">
-      <!-- Modal header -->
-      <header hlmCardHeader class="flex flex-row items-center justify-between">
-        <h3 hlmCardTitle>Nueva Persona</h3>
-        <button type="button" hlmBtn variant="ghost" size="icon" class="h-11 w-11" (click)="closeMyHouseModals()" aria-label="Cerrar">
-          <ng-icon name="lucideX" size="1.1rem" />
-        </button>
-      </header>
-      <div hlmCardContent class="p-4 md:p-5 grid min-w-0 grid-cols-1 sm:grid-cols-2">
-        <div class="col-span-full mb-2 mx-1 p-3 rounded-lg border border-sky-200 bg-sky-50 dark:bg-sky-900/20 dark:border-sky-800">
-          <p class="text-sm font-semibold text-sky-800 dark:text-sky-200">PERSONS: Datos personales y de residencia</p>
-          <p class="text-xs text-sky-700 dark:text-sky-300">Se guardan en la tabla persons.</p>
-        </div>
-        <div class="col-span-1 mb-2 mx-1">
-          <label for="myhouse-typeDocNew" class="block mb-2 text-sm font-medium text-gray-900 dark:text-white">Tipo de documento</label>
-          <!-- <input hlmInput [(ngModel)]="userToAdd.type_doc" type="text" name="typeDocNew" id="myhouse-typeDocNew" class="w-full" placeholder="Tipo de documento..." required /> -->
-          <select [(ngModel)]="userToAdd.type_doc" name="typeDocNew" id="myhouse-typeDocNew" class="h-11 w-full rounded-md border border-input bg-background px-3 text-sm" placeholder="Tipo de documento..." required>
-            @for (td of typeDocs; track td) {
-              <option>{{td}}</option>
-            }
-          </select>
-        </div>
-        <div class="col-span-1 mb-2 mx-1">
-          <label for="myhouse-docNumberNew" class="block mb-2 text-sm font-medium text-gray-900 dark:text-white">Nº de documento (DNI)</label>
-          <div class="flex">
-            <input [(ngModel)]="userToAdd.doc_number" type="text" [attr.inputmode]="userToAdd.type_doc === 'DNI' ? 'numeric' : 'text'" [attr.maxlength]="userToAdd.type_doc === 'DNI' ? 8 : 12" name="docNumberNew" id="myhouse-docNumberNew" class="bg-gray-50 border border-gray-300 text-gray-900 text-sm focus:ring-blue-500 focus:border-blue-500 rounded-s-md block w-full p-2.5 uppercase dark:bg-gray-600 dark:border-gray-500 dark:placeholder-gray-400 dark:text-white" placeholder="DNI o CE" required />
-            <span (click)="searchUser(userToAdd.doc_number)" class="cursor-pointer inline-flex items-center px-3 text-sm text-gray-900 bg-gray-200 border border-s-0 border-gray-300 rounded-e-md dark:bg-gray-600 dark:text-gray-400 dark:border-gray-600">
-              <svg class="w-6 h-6" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg"><g id="myhouse-SVGRepo_bgCarrier" stroke-width="0"></g><g id="myhouse-SVGRepo_tracerCarrier" stroke-linecap="round" stroke-linejoin="round"></g><g id="myhouse-SVGRepo_iconCarrier"> <rect width="24" height="24" fill="white"></rect> <path fill-rule="evenodd" clip-rule="evenodd" d="M7.25007 2.38782C8.54878 2.0992 10.1243 2 12 2C13.8757 2 15.4512 2.0992 16.7499 2.38782C18.06 2.67897 19.1488 3.176 19.9864 4.01358C20.824 4.85116 21.321 5.94002 21.6122 7.25007C21.9008 8.54878 22 10.1243 22 12C22 13.8757 21.9008 15.4512 21.6122 16.7499C21.321 18.06 20.824 19.1488 19.9864 19.9864C19.1488 20.824 18.06 21.321 16.7499 21.6122C15.4512 21.9008 13.8757 22 12 22C10.1243 22 8.54878 21.9008 7.25007 21.6122C5.94002 21.321 4.85116 20.824 4.01358 19.9864C3.176 19.1488 2.67897 18.06 2.38782 16.7499C2.0992 15.4512 2 13.8757 2 12C2 10.1243 2.0992 8.54878 2.38782 7.25007C2.67897 5.94002 3.176 4.85116 4.01358 4.01358C4.85116 3.176 5.94002 2.67897 7.25007 2.38782ZM9 11.5C9 10.1193 10.1193 9 11.5 9C12.8807 9 14 10.1193 14 11.5C14 12.8807 12.8807 14 11.5 14C10.1193 14 9 12.8807 9 11.5ZM11.5 7C9.01472 7 7 9.01472 7 11.5C7 13.9853 9.01472 16 11.5 16C12.3805 16 13.202 15.7471 13.8957 15.31L15.2929 16.7071C15.6834 17.0976 16.3166 17.0976 16.7071 16.7071C17.0976 16.3166 17.0976 15.6834 16.7071 15.2929L15.31 13.8957C15.7471 13.202 16 12.3805 16 11.5C16 9.01472 13.9853 7 11.5 7Z" fill="#323232"></path> </g></svg>
-            </span>
-          </div>
-        </div>
-        <div class="col-span-1 mb-2 mx-1">
-          <label for="myhouse-paternalSurnameNew" class="block mb-2 text-sm font-medium text-gray-900 dark:text-white">Apellido paterno</label>
-          <input hlmInput [(ngModel)]="userToAdd.paternal_surname" type="text" name="paternalSurnameNew" id="myhouse-paternalSurnameNew" class="w-full" placeholder="Apellido paterno..." required />
-        </div>
-        <div class="col-span-1 mb-2 mx-1">
-          <label for="myhouse-maternalSurnameNew" class="block mb-2 text-sm font-medium text-gray-900 dark:text-white">Apellido materno</label>
-          <input hlmInput [(ngModel)]="userToAdd.maternal_surname" type="text" name="maternalSurnameNew" id="myhouse-maternalSurnameNew" class="w-full" placeholder="Apellido materno..." required />
-        </div>
-        <div class="col-span-full mb-2 mx-1">
-          <label for="myhouse-firstNameNew" class="block mb-2 text-sm font-medium text-gray-900 dark:text-white">Nombres</label>
-          <input hlmInput [(ngModel)]="userToAdd.first_name" type="text" name="firstNameNew" id="myhouse-firstNameNew" class="w-full" placeholder="Nombres..." required />
-        </div>
-        <div class="col-span-1 mb-2 mx-1">
-          <label for="myhouse-genderNew" class="block mb-2 text-sm font-medium text-gray-900 dark:text-white">Genero</label>
-          <!-- <input hlmInput [(ngModel)]="userToAdd.gender" type="text" name="genderNew" id="myhouse-genderNew" class="w-full" placeholder="Genero..." required /> -->
-          <select [(ngModel)]="userToAdd.gender" name="genderNew" id="myhouse-genderNew" class="h-11 w-full rounded-md border border-input bg-background px-3 text-sm" placeholder="Genero..." required>
-            @for (g of genders; track g) {
-              <option>{{g}}</option>
-            }
-          </select>
-        </div>
-        <div class="col-span-1 mb-2 mx-1">
-          <label for="myhouse-birthdateNew" class="block mb-2 text-sm font-medium text-gray-900 dark:text-white">Fecha de nacimiento</label>
-          <input hlmInput [(ngModel)]="userToAdd.birth_date" type="date" name="birthdateNew" id="myhouse-birthdateNew" class="w-full" placeholder="Fecha de nacimiento..." required />
-        </div>
-        <div class="col-span-1 mb-2 mx-1">
-          <label for="myhouse-celNumberNew" class="block mb-2 text-sm font-medium text-gray-900 dark:text-white">Celular</label>
-          <input hlmInput [(ngModel)]="userToAdd.cel_number" type="text" name="celNumberNew" id="myhouse-celNumberNew" class="w-full" placeholder="Número de celular..." required />
-        </div>
-        <div class="col-span-1 mb-2 mx-1">
-          <label for="myhouse-emailNewVisit" class="block mb-2 text-sm font-medium text-gray-900 dark:text-white">Correo electrónico</label>
-          <input hlmInput [(ngModel)]="userToAdd.email" type="email" name="emailNewVisit" id="myhouse-emailNewVisit" class="w-full" placeholder="correo@dominio.com" />
-        </div>
-        <div class="col-span-1 mb-2 mx-1">
-          <label for="myhouse-emailNew" class="block mb-2 text-sm font-medium text-gray-900 dark:text-white">Correo electrónico</label>
-          <input hlmInput [(ngModel)]="userToAdd.email" type="email" name="emailNew" id="myhouse-emailNew" class="w-full" placeholder="correo@dominio.com" />
-        </div>
-        <div class="col-span-1 mb-2 mx-1">
-          <label for="myhouse-houseIdNew" class="block mb-2 text-sm font-medium text-gray-900 dark:text-white">Domicilio</label>
-          <input [value]="getSessionHouseLabel()" type="text" name="houseIdNewLabel" id="myhouse-houseIdNew" class="bg-gray-50 border border-gray-300 text-gray-900 text-sm rounded-lg block w-full p-2.5 dark:bg-gray-700 dark:border-gray-600 dark:text-white" readonly />
-        </div>
-        <div class="col-span-1 mb-2 mx-1">
-          <label for="myhouse-property_categoryNew" class="block mb-2 text-sm font-medium text-gray-900 dark:text-white">Categoria</label>
-          <select [(ngModel)]="userToAdd.property_category" name="property_categoryNew" id="myhouse-property_categoryNew" class="h-11 w-full rounded-md border border-input bg-background px-3 text-sm" placeholder="Categoria..." required>
-            @for (c of currentCategoryOptions; track c) {
-              <option [ngValue]="c">{{c}}</option>
-            }
-          </select>
-        </div>
-        <div class="col-span-1 mb-2 mx-1">
-          <label for="myhouse-status_validatedNew" class="block mb-2 text-sm font-medium text-gray-900 dark:text-white">{{ labelStatusValidated }}</label>
-          <!-- <input hlmInput [(ngModel)]="userToAdd.house_id" type="text" name="houseIdNew" id="myhouse-houseIdNew" class="w-full" placeholder="Domicilio..." required /> -->
-          <select [(ngModel)]="userToAdd.status_validated" name="status_validatedNew" id="myhouse-status_validatedNew" class="h-11 w-full rounded-md border border-input bg-background px-3 text-sm" placeholder="Estado..." required>
-            @for (s of status_validated; track s) {
-              <option [ngValue]="s">{{s}}</option>
-            }
-          </select>
-        </div>
-        <div class="col-span-1 mb-2 mx-1">
-          <label for="myhouse-status_reasonNew" class="block mb-2 text-sm font-medium text-gray-900 dark:text-white">Motivo</label>
-          <input hlmInput [(ngModel)]="userToAdd.status_reason" type="text" name="status_reasonNew" id="myhouse-status_reasonNew" class="w-full" placeholder="Motivo..." required />
-        </div>
-        <div class="col-span-full mt-2 mb-2 mx-1 p-3 rounded-lg border border-violet-200 bg-violet-50 dark:bg-violet-900/20 dark:border-violet-800">
-          <p class="text-sm font-semibold text-violet-800 dark:text-violet-200">USERS: Acceso al sistema</p>
-          <p class="text-xs text-violet-700 dark:text-violet-300">Se guardan en la tabla users y permiten iniciar sesión.</p>
-        </div>
-        <div class="col-span-full mb-2 mx-1">
-          <label class="inline-flex items-center cursor-pointer">
-            <input type="checkbox" class="sr-only peer" [(ngModel)]="enableSystemAccessNew" name="enableSystemAccessNew" (change)="onToggleSystemAccessNew()">
-            <div class="relative w-11 h-6 bg-gray-200 rounded-full peer dark:bg-gray-600 peer-checked:after:translate-x-full rtl:peer-checked:after:-translate-x-full after:content-[''] after:absolute after:top-[2px] after:start-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all dark:border-gray-500 peer-checked:bg-primary"></div>
-            <span class="ms-3 text-sm font-medium text-gray-900 dark:text-gray-200">Crear acceso al sistema (objeto users)</span>
-          </label>
-        </div>
-        <div class="col-span-1 mb-2 mx-1">
-          <label for="myhouse-username_systemNew" class="block mb-2 text-sm font-medium text-gray-900 dark:text-white">Usuario</label>
-          <input [(ngModel)]="userToAdd.username_system" [disabled]="!enableSystemAccessNew" type="text" name="username_systemNew" id="myhouse-username_systemNew" class="bg-gray-50 border border-gray-300 text-gray-900 text-sm rounded-lg focus:ring-blue-500 focus:border-blue-500 block w-full p-2.5 disabled:bg-gray-200 dark:bg-gray-600 dark:border-gray-500 dark:placeholder-gray-400 dark:text-white" placeholder="Usuario..." />
-        </div>
-        <div class="col-span-1 mb-2 mx-1">
-          <label for="myhouse-role_systemNew" class="block mb-2 text-sm font-medium text-gray-900 dark:text-white">Rol</label>
-          <input [(ngModel)]="userToAdd.role_system" [disabled]="true" type="text" name="role_systemNew" id="myhouse-role_systemNew" class="bg-gray-50 border border-gray-300 text-gray-900 text-sm rounded-lg block w-full p-2.5 disabled:bg-gray-200 dark:bg-gray-700 dark:border-gray-600 dark:text-white" />
-        </div>
-        <div class="col-span-full mb-2 mx-1">
-          <label class="inline-flex items-center cursor-pointer">
-            <input [(ngModel)]="userToAdd.force_password_change" [disabled]="!enableSystemAccessNew" [ngModelOptions]="{standalone: true}" [checked]="!!userToAdd.force_password_change" (ngModelChange)="userToAdd.force_password_change = $event ? 1 : 0" type="checkbox" class="sr-only peer" name="myhouse-forcePasswordChangeNew">
-            <div class="relative w-11 h-6 bg-gray-200 rounded-full peer dark:bg-gray-600 peer-checked:after:translate-x-full rtl:peer-checked:after:-translate-x-full after:content-[''] after:absolute after:top-[2px] after:start-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all dark:border-gray-500 peer-checked:bg-primary"></div>
-            <span class="ms-3 text-sm font-medium text-gray-900 dark:text-gray-200">Forzar cambio de contraseña en primer inicio</span>
-          </label>
+  <app-form-sheet appModalUppercase title="Nueva Persona" size="lg" (closed)="closeMyHouseModals()">
+    <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
+      <div class="border-b border-border pb-2 sm:col-span-2">
+        <p class="text-sm font-semibold text-foreground">Datos personales y de residencia</p>
+        <p class="text-xs text-muted-foreground">Se guardan en la tabla persons.</p>
+      </div>
+      <div class="min-w-0">
+        <label hlmLabel for="myhouse-typeDocNew">Tipo de documento</label>
+        <select hlmInput class="mt-1 h-11 w-full" [(ngModel)]="userToAdd.type_doc" name="typeDocNew" id="myhouse-typeDocNew" required>
+          @for (td of typeDocs; track td) {
+            <option>{{ td }}</option>
+          }
+        </select>
+      </div>
+      <div class="min-w-0">
+        <label hlmLabel for="myhouse-docNumberNew">Nº de documento (DNI)</label>
+        <div class="mt-1 flex">
+          <input
+            hlmInput
+            class="h-11 w-full rounded-e-none uppercase"
+            [(ngModel)]="userToAdd.doc_number"
+            type="text"
+            [attr.inputmode]="userToAdd.type_doc === 'DNI' ? 'numeric' : 'text'"
+            [attr.maxlength]="userToAdd.type_doc === 'DNI' ? 8 : 12"
+            name="docNumberNew"
+            id="myhouse-docNumberNew"
+            placeholder="DNI o CE"
+            required
+          />
+          <button type="button" hlmBtn variant="outline" class="h-11 rounded-s-none px-3" (click)="searchUser(userToAdd.doc_number)" aria-label="Buscar documento">
+            <ng-icon name="lucideSearch" size="1.15rem" />
+          </button>
         </div>
       </div>
-      <!-- Modal footer -->
-      <div hlmCardFooter class="gap-2 pb-[max(1rem,env(safe-area-inset-bottom))] sm:justify-end sm:pb-4">
-        <button hlmBtn class="h-11 flex-1 sm:flex-none" (click)="saveNewUser(); closeMyHouseModals()" type="button">Guardar</button>
-        <button hlmBtn variant="outline" class="h-11 flex-1 sm:flex-none" type="button" (click)="closeMyHouseModals()">Cancelar</button>
+      <div class="min-w-0">
+        <label hlmLabel for="myhouse-paternalSurnameNew">Apellido paterno</label>
+        <input hlmInput [(ngModel)]="userToAdd.paternal_surname" type="text" name="paternalSurnameNew" id="myhouse-paternalSurnameNew" class="mt-1 h-11 w-full" placeholder="Apellido paterno..." required />
       </div>
-  </div>
-
-</div>
+      <div class="min-w-0">
+        <label hlmLabel for="myhouse-maternalSurnameNew">Apellido materno</label>
+        <input hlmInput [(ngModel)]="userToAdd.maternal_surname" type="text" name="maternalSurnameNew" id="myhouse-maternalSurnameNew" class="mt-1 h-11 w-full" placeholder="Apellido materno..." required />
+      </div>
+      <div class="min-w-0 sm:col-span-2">
+        <label hlmLabel for="myhouse-firstNameNew">Nombres</label>
+        <input hlmInput [(ngModel)]="userToAdd.first_name" type="text" name="firstNameNew" id="myhouse-firstNameNew" class="mt-1 h-11 w-full" placeholder="Nombres..." required />
+      </div>
+      <div class="min-w-0">
+        <label hlmLabel for="myhouse-genderNew">Genero</label>
+        <select hlmInput class="mt-1 h-11 w-full" [(ngModel)]="userToAdd.gender" name="genderNew" id="myhouse-genderNew" required>
+          @for (g of genders; track g) {
+            <option>{{ g }}</option>
+          }
+        </select>
+      </div>
+      <div class="min-w-0">
+        <label hlmLabel for="myhouse-birthdateNew">Fecha de nacimiento</label>
+        <input hlmInput [(ngModel)]="userToAdd.birth_date" type="date" name="birthdateNew" id="myhouse-birthdateNew" class="mt-1 h-11 w-full" required />
+      </div>
+      <div class="min-w-0">
+        <label hlmLabel for="myhouse-celNumberNew">Celular</label>
+        <input hlmInput [(ngModel)]="userToAdd.cel_number" type="text" name="celNumberNew" id="myhouse-celNumberNew" class="mt-1 h-11 w-full" placeholder="Número de celular..." required />
+      </div>
+      <div class="min-w-0">
+        <label hlmLabel for="myhouse-emailNewVisit">Correo electrónico</label>
+        <input hlmInput [(ngModel)]="userToAdd.email" type="email" name="emailNewVisit" id="myhouse-emailNewVisit" class="mt-1 h-11 w-full" placeholder="correo@dominio.com" />
+      </div>
+      <div class="min-w-0">
+        <label hlmLabel for="myhouse-emailNew">Correo electrónico</label>
+        <input hlmInput [(ngModel)]="userToAdd.email" type="email" name="emailNew" id="myhouse-emailNew" class="mt-1 h-11 w-full" placeholder="correo@dominio.com" />
+      </div>
+      <div class="min-w-0">
+        <label hlmLabel for="myhouse-houseIdNew">Domicilio</label>
+        <input hlmInput [value]="getSessionHouseLabel()" type="text" name="houseIdNewLabel" id="myhouse-houseIdNew" class="mt-1 h-11 w-full" readonly />
+      </div>
+      <div class="min-w-0">
+        <label hlmLabel for="myhouse-property_categoryNew">Categoria</label>
+        <select hlmInput class="mt-1 h-11 w-full" [(ngModel)]="userToAdd.property_category" name="property_categoryNew" id="myhouse-property_categoryNew" required>
+          @for (c of currentCategoryOptions; track c) {
+            <option [ngValue]="c">{{ c }}</option>
+          }
+        </select>
+      </div>
+      <div class="min-w-0">
+        <label hlmLabel for="myhouse-status_validatedNew">{{ labelStatusValidated }}</label>
+        <select hlmInput class="mt-1 h-11 w-full" [(ngModel)]="userToAdd.status_validated" name="status_validatedNew" id="myhouse-status_validatedNew" required>
+          @for (s of status_validated; track s) {
+            <option [ngValue]="s">{{ s }}</option>
+          }
+        </select>
+      </div>
+      <div class="min-w-0">
+        <label hlmLabel for="myhouse-status_reasonNew">Motivo</label>
+        <input hlmInput [(ngModel)]="userToAdd.status_reason" type="text" name="status_reasonNew" id="myhouse-status_reasonNew" class="mt-1 h-11 w-full" placeholder="Motivo..." required />
+      </div>
+      <div class="border-t border-border pt-3 sm:col-span-2">
+        <p class="text-sm font-semibold text-foreground">Acceso al sistema</p>
+        <p class="text-xs text-muted-foreground">Se guardan en la tabla users y permiten iniciar sesión.</p>
+      </div>
+      <label class="inline-flex min-h-11 items-center gap-3 sm:col-span-2">
+        <input type="checkbox" class="sr-only peer" [(ngModel)]="enableSystemAccessNew" name="enableSystemAccessNew" (change)="onToggleSystemAccessNew()" />
+        <div class="relative h-6 w-11 rounded-full bg-muted peer-checked:bg-primary after:absolute after:start-[2px] after:top-[2px] after:h-5 after:w-5 after:rounded-full after:border after:bg-background after:transition-all peer-checked:after:translate-x-full"></div>
+        <span class="text-sm font-medium text-foreground">Crear acceso al sistema (objeto users)</span>
+      </label>
+      <div class="min-w-0">
+        <label hlmLabel for="myhouse-username_systemNew">Usuario</label>
+        <input hlmInput [(ngModel)]="userToAdd.username_system" [disabled]="!enableSystemAccessNew" type="text" name="username_systemNew" id="myhouse-username_systemNew" class="mt-1 h-11 w-full" placeholder="Usuario..." />
+      </div>
+      <div class="min-w-0">
+        <label hlmLabel for="myhouse-role_systemNew">Rol</label>
+        <input hlmInput [(ngModel)]="userToAdd.role_system" [disabled]="true" type="text" name="role_systemNew" id="myhouse-role_systemNew" class="mt-1 h-11 w-full" />
+      </div>
+      <label class="inline-flex min-h-11 items-center gap-3 sm:col-span-2" [class.opacity-50]="!enableSystemAccessNew">
+        <input [(ngModel)]="userToAdd.force_password_change" [disabled]="!enableSystemAccessNew" [ngModelOptions]="{standalone: true}" [checked]="!!userToAdd.force_password_change" (ngModelChange)="userToAdd.force_password_change = $event ? 1 : 0" type="checkbox" class="sr-only peer" name="myhouse-forcePasswordChangeNew" />
+        <div class="relative h-6 w-11 rounded-full bg-muted peer-checked:bg-primary after:absolute after:start-[2px] after:top-[2px] after:h-5 after:w-5 after:rounded-full after:border after:bg-background after:transition-all peer-checked:after:translate-x-full"></div>
+        <span class="text-sm font-medium text-foreground">Forzar cambio de contraseña en primer inicio</span>
+      </label>
+    </div>
+    <button sheetFooter hlmBtn variant="outline" type="button" class="h-11" (click)="closeMyHouseModals()">Cancelar</button>
+    <button sheetFooter vcValidate hlmBtn type="button" class="h-11" (click)="saveNewUser()">Guardar</button>
+  </app-form-sheet>
 }
 
-
-
-<!-- Modal toggle edit user -->
-
-<!-- Main modal edit user -->
 @if (showEditUserModal()) {
-<div class="fixed inset-0 z-50 flex items-end justify-center overflow-y-auto bg-black/50 p-0 sm:items-center sm:p-4" role="dialog" aria-modal="true" (click)="closeMyHouseModals()">
-
-  <div hlmCard class="max-h-[92dvh] w-full overflow-y-auto rounded-b-none sm:max-w-3xl sm:rounded-xl" appModalUppercase (click)="$event.stopPropagation()">
-      <!-- Modal header -->
-      <header hlmCardHeader class="flex flex-row items-center justify-between">
-        <h3 hlmCardTitle>Editar persona</h3>
-        <button type="button" hlmBtn variant="ghost" size="icon" class="h-11 w-11" (click)="closeMyHouseModals()" aria-label="Cerrar">
-          <ng-icon name="lucideX" size="1.1rem" />
-        </button>
-      </header>
-      <div hlmCardContent class="p-4 md:p-5 grid min-w-0 grid-cols-1 sm:grid-cols-2">
-        <div class="col-span-full mb-2 mx-1 p-3 rounded-lg border border-sky-200 bg-sky-50 dark:bg-sky-900/20 dark:border-sky-800">
-          <p class="text-sm font-semibold text-sky-800 dark:text-sky-200">PERSONS: Datos personales y de residencia</p>
-          <p class="text-xs text-sky-700 dark:text-sky-300">Se actualizan en la tabla persons.</p>
-        </div>
-        <div class="col-span-1 mb-2 mx-1">
-          <label for="myhouse-typeDocEdit" class="block mb-2 text-sm font-medium text-gray-900 dark:text-white">Tipo de documento</label>
-          <!-- <input hlmInput [(ngModel)]="userToAdd.type_doc" type="text" name="typeDocNew" id="myhouse-typeDocNew" class="w-full" placeholder="Tipo de documento..." required /> -->
-          <select disabled [(ngModel)]="userToEdit.type_doc" name="typeDocEdit" id="myhouse-typeDocEdit" class="bg-gray-50 border border-gray-300 text-gray-900 text-sm rounded-lg focus:ring-blue-500 focus:border-blue-500 block w-full p-2.5 dark:bg-gray-700 dark:border-gray-600 dark:placeholder-gray-400 dark:text-white dark:focus:ring-blue-500 dark:focus:border-blue-500 disabled:bg-gray-300" placeholder="Tipo de documento..." required>
-            @for (td of typeDocs; track td) {
-              <option>{{td}}</option>
-            }
-          </select>
-        </div>
-        <div class="col-span-1 mb-2 mx-1">
-          <label for="myhouse-docNumberEdit" class="block mb-2 text-sm font-medium text-gray-900 dark:text-white">Nº de documento</label>
-          <input disabled [(ngModel)]="userToEdit.doc_number" type="text" name="docNumberEdit" id="myhouse-docNumberEdit" class="bg-gray-50 border border-gray-300 text-gray-900 text-sm rounded-md focus:ring-blue-500 focus:border-blue-500 block w-full p-2.5 dark:bg-gray-600 dark:border-gray-500 dark:placeholder-gray-400 dark:text-white disabled:bg-gray-300" placeholder="Número de documento..." required />
-        </div>
-        <div class="col-span-1 mb-2 mx-1">
-          <label for="myhouse-paternalSurnameEdit" class="block mb-2 text-sm font-medium text-gray-900 dark:text-white">Apellido paterno</label>
-          <input hlmInput [(ngModel)]="userToEdit.paternal_surname" type="text" name="paternalSurnameEdit" id="myhouse-paternalSurnameEdit" class="w-full" placeholder="Apellido paterno..." required />
-        </div>
-        <div class="col-span-1 mb-2 mx-1">
-          <label for="myhouse-maternalSurnameEdit" class="block mb-2 text-sm font-medium text-gray-900 dark:text-white">Apellido materno</label>
-          <input hlmInput [(ngModel)]="userToEdit.maternal_surname" type="text" name="maternalSurnameEdit" id="myhouse-maternalSurnameEdit" class="w-full" placeholder="Apellido materno..." required />
-        </div>
-        <div class="col-span-full mb-2 mx-1">
-          <label for="myhouse-firstNameEdit" class="block mb-2 text-sm font-medium text-gray-900 dark:text-white">Nombres</label>
-          <input hlmInput [(ngModel)]="userToEdit.first_name" type="text" name="firstNameEdit" id="myhouse-firstNameEdit" class="w-full" placeholder="Nombres..." required />
-        </div>
-        <div class="col-span-1 mb-2 mx-1">
-          <label for="myhouse-genderEdit" class="block mb-2 text-sm font-medium text-gray-900 dark:text-white">Genero</label>
-          <select [(ngModel)]="userToEdit.gender" name="genderEdit" id="myhouse-genderEdit" class="h-11 w-full rounded-md border border-input bg-background px-3 text-sm" placeholder="Genero..." required>
-            @for (g of genders; track g) {
-              <option>{{g}}</option>
-            }
-          </select>
-        </div>
-        <div class="col-span-1 mb-2 mx-1">
-          <label for="myhouse-birthdateEdit" class="block mb-2 text-sm font-medium text-gray-900 dark:text-white">Fecha de nacimiento</label>
-          <input hlmInput [(ngModel)]="userToEdit.birth_date" type="date" name="birthdateEdit" id="myhouse-birthdateEdit" class="w-full" placeholder="Fecha de nacimiento..." required />
-        </div>
-        <div class="col-span-1 mb-2 mx-1">
-          <label for="myhouse-celNumberEdit" class="block mb-2 text-sm font-medium text-gray-900 dark:text-white">Celular</label>
-          <input hlmInput [(ngModel)]="userToEdit.cel_number" type="text" name="celNumberEdit" id="myhouse-celNumberEdit" class="w-full" placeholder="Número de celular..." required />
-        </div>
-        <div class="col-span-1 mb-2 mx-1">
-          <label for="myhouse-emailEdit" class="block mb-2 text-sm font-medium text-gray-900 dark:text-white">Correo electrónico</label>
-          <input hlmInput [(ngModel)]="userToEdit.email" type="email" name="emailEdit" id="myhouse-emailEdit" class="w-full" placeholder="correo@dominio.com" />
-        </div>
-        <div class="col-span-1 mb-2 mx-1">
-          <label for="myhouse-houseIdEdit" class="block mb-2 text-sm font-medium text-gray-900 dark:text-white">Domicilio</label>
-          <input [value]="getSessionHouseLabel()" type="text" name="houseIdEditLabel" id="myhouse-houseIdEdit" class="bg-gray-50 border border-gray-300 text-gray-900 text-sm rounded-lg block w-full p-2.5 dark:bg-gray-700 dark:border-gray-600 dark:text-white" readonly />
-        </div>
-        <div class="col-span-1 mb-2 mx-1">
-          <label for="myhouse-property_categoryEdit" class="block mb-2 text-sm font-medium text-gray-900 dark:text-white">Categoria</label>
-          <select [(ngModel)]="userToEdit.property_category" name="property_categoryEdit" id="myhouse-property_categoryEdit" class="h-11 w-full rounded-md border border-input bg-background px-3 text-sm" placeholder="Categoria..." required>
-            @for (c of currentCategoryOptions; track c) {
-              <option [ngValue]="c">{{c}}</option>
-            }
-          </select>
-        </div>
-        <div class="col-span-1 mb-2 mx-1">
-          <label for="myhouse-status_validatedEdit" class="block mb-2 text-sm font-medium text-gray-900 dark:text-white">{{ labelStatusValidated }}</label>
-          <select [(ngModel)]="userToEdit.status_validated" name="status_validatedEdit" id="myhouse-status_validatedEdit" class="h-11 w-full rounded-md border border-input bg-background px-3 text-sm" placeholder="Estado..." required>
-            @for (s of status_validated; track s) {
-              <option [ngValue]="s">{{s}}</option>
-            }
-          </select>
-        </div>
-        <div class="col-span-1 mb-2 mx-1">
-          <label for="myhouse-status_reasonEdit" class="block mb-2 text-sm font-medium text-gray-900 dark:text-white">Motivo</label>
-          <input hlmInput [(ngModel)]="userToEdit.status_reason" type="text" name="status_reasonEdit" id="myhouse-status_reasonEdit" class="w-full" placeholder="Motivo..." required />
-        </div>
-        <div class="col-span-full mt-2 mb-2 mx-1 p-3 rounded-lg border border-violet-200 bg-violet-50 dark:bg-violet-900/20 dark:border-violet-800">
-          <p class="text-sm font-semibold text-violet-800 dark:text-violet-200">USERS: Acceso al sistema</p>
-          <p class="text-xs text-violet-700 dark:text-violet-300">Se actualizan en la tabla users y controlan el inicio de sesión.</p>
-        </div>
-        <div class="col-span-full mb-2 mx-1">
-          <label class="inline-flex items-center cursor-pointer">
-            <input type="checkbox" class="sr-only peer" [(ngModel)]="enableSystemAccessEdit" name="enableSystemAccessEdit" (change)="onToggleSystemAccessEdit()">
-            <div class="relative w-11 h-6 bg-gray-200 rounded-full peer dark:bg-gray-600 peer-checked:after:translate-x-full rtl:peer-checked:after:-translate-x-full after:content-[''] after:absolute after:top-[2px] after:start-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all dark:border-gray-500 peer-checked:bg-primary"></div>
-            <span class="ms-3 text-sm font-medium text-gray-900 dark:text-gray-200">Habilitar acceso al sistema (objeto users)</span>
-          </label>
-        </div>
-        <div class="col-span-1 mb-2 mx-1">
-          <label for="myhouse-username_systemEdit" class="block mb-2 text-sm font-medium text-gray-900 dark:text-white">Usuario</label>
-          <input [(ngModel)]="userToEdit.username_system" [disabled]="!enableSystemAccessEdit" type="text" name="username_systemEdit" id="myhouse-username_systemEdit" class="bg-gray-50 border border-gray-300 text-gray-900 text-sm rounded-lg focus:ring-blue-500 focus:border-blue-500 block w-full p-2.5 disabled:bg-gray-200 dark:bg-gray-600 dark:border-gray-500 dark:placeholder-gray-400 dark:text-white" placeholder="Usuario..." />
-        </div>
-        <div class="col-span-1 mb-2 mx-1">
-          <label for="myhouse-role_systemEdit" class="block mb-2 text-sm font-medium text-gray-900 dark:text-white">Rol</label>
-          <input [(ngModel)]="userToEdit.role_system" [disabled]="true" type="text" name="role_systemEdit" id="myhouse-role_systemEdit" class="bg-gray-50 border border-gray-300 text-gray-900 text-sm rounded-lg block w-full p-2.5 disabled:bg-gray-200 dark:bg-gray-700 dark:border-gray-600 dark:text-white" />
-        </div>
-        <div class="col-span-full mb-2 mx-1">
-          <label class="inline-flex items-center cursor-pointer">
-            <input [(ngModel)]="userToEdit.force_password_change" [disabled]="!enableSystemAccessEdit" [ngModelOptions]="{standalone: true}" [checked]="!!userToEdit.force_password_change" (ngModelChange)="userToEdit.force_password_change = $event ? 1 : 0" type="checkbox" class="sr-only peer" name="myhouse-forcePasswordChangeEdit">
-            <div class="relative w-11 h-6 bg-gray-200 rounded-full peer dark:bg-gray-600 peer-checked:after:translate-x-full rtl:peer-checked:after:-translate-x-full after:content-[''] after:absolute after:top-[2px] after:start-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all dark:border-gray-500 peer-checked:bg-primary"></div>
-            <span class="ms-3 text-sm font-medium text-gray-900 dark:text-gray-200">Forzar cambio de contraseña en próximo inicio</span>
-          </label>
-        </div>
+  <app-form-sheet appModalUppercase title="Editar persona" size="lg" (closed)="closeMyHouseModals()">
+    <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
+      <div class="border-b border-border pb-2 sm:col-span-2">
+        <p class="text-sm font-semibold text-foreground">Datos personales y de residencia</p>
+        <p class="text-xs text-muted-foreground">Se actualizan en la tabla persons.</p>
       </div>
-      <!-- Modal footer -->
-      <div hlmCardFooter class="gap-2 pb-[max(1rem,env(safe-area-inset-bottom))] sm:justify-end sm:pb-4">
-        <button hlmBtn class="h-11 flex-1 sm:flex-none" (click)="saveEditUser(); closeMyHouseModals()" type="button">Guardar</button>
-        <button hlmBtn variant="outline" class="h-11 flex-1 sm:flex-none" type="button" (click)="closeMyHouseModals()">Cancelar</button>
+      <div class="min-w-0">
+        <label hlmLabel for="myhouse-typeDocEdit">Tipo de documento</label>
+        <select hlmInput class="mt-1 h-11 w-full" disabled [(ngModel)]="userToEdit.type_doc" name="typeDocEdit" id="myhouse-typeDocEdit" required>
+          @for (td of typeDocs; track td) {
+            <option>{{ td }}</option>
+          }
+        </select>
       </div>
-  </div>
-
-</div>
+      <div class="min-w-0">
+        <label hlmLabel for="myhouse-docNumberEdit">Nº de documento</label>
+        <input hlmInput class="mt-1 h-11 w-full" disabled [(ngModel)]="userToEdit.doc_number" type="text" name="docNumberEdit" id="myhouse-docNumberEdit" placeholder="Número de documento..." required />
+      </div>
+      <div class="min-w-0">
+        <label hlmLabel for="myhouse-paternalSurnameEdit">Apellido paterno</label>
+        <input hlmInput [(ngModel)]="userToEdit.paternal_surname" type="text" name="paternalSurnameEdit" id="myhouse-paternalSurnameEdit" class="mt-1 h-11 w-full" placeholder="Apellido paterno..." required />
+      </div>
+      <div class="min-w-0">
+        <label hlmLabel for="myhouse-maternalSurnameEdit">Apellido materno</label>
+        <input hlmInput [(ngModel)]="userToEdit.maternal_surname" type="text" name="maternalSurnameEdit" id="myhouse-maternalSurnameEdit" class="mt-1 h-11 w-full" placeholder="Apellido materno..." required />
+      </div>
+      <div class="min-w-0 sm:col-span-2">
+        <label hlmLabel for="myhouse-firstNameEdit">Nombres</label>
+        <input hlmInput [(ngModel)]="userToEdit.first_name" type="text" name="firstNameEdit" id="myhouse-firstNameEdit" class="mt-1 h-11 w-full" placeholder="Nombres..." required />
+      </div>
+      <div class="min-w-0">
+        <label hlmLabel for="myhouse-genderEdit">Genero</label>
+        <select hlmInput class="mt-1 h-11 w-full" [(ngModel)]="userToEdit.gender" name="genderEdit" id="myhouse-genderEdit" required>
+          @for (g of genders; track g) {
+            <option>{{ g }}</option>
+          }
+        </select>
+      </div>
+      <div class="min-w-0">
+        <label hlmLabel for="myhouse-birthdateEdit">Fecha de nacimiento</label>
+        <input hlmInput [(ngModel)]="userToEdit.birth_date" type="date" name="birthdateEdit" id="myhouse-birthdateEdit" class="mt-1 h-11 w-full" required />
+      </div>
+      <div class="min-w-0">
+        <label hlmLabel for="myhouse-celNumberEdit">Celular</label>
+        <input hlmInput [(ngModel)]="userToEdit.cel_number" type="text" name="celNumberEdit" id="myhouse-celNumberEdit" class="mt-1 h-11 w-full" placeholder="Número de celular..." required />
+      </div>
+      <div class="min-w-0">
+        <label hlmLabel for="myhouse-emailEdit">Correo electrónico</label>
+        <input hlmInput [(ngModel)]="userToEdit.email" type="email" name="emailEdit" id="myhouse-emailEdit" class="mt-1 h-11 w-full" placeholder="correo@dominio.com" />
+      </div>
+      <div class="min-w-0">
+        <label hlmLabel for="myhouse-houseIdEdit">Domicilio</label>
+        <input hlmInput [value]="getSessionHouseLabel()" type="text" name="houseIdEditLabel" id="myhouse-houseIdEdit" class="mt-1 h-11 w-full" readonly />
+      </div>
+      <div class="min-w-0">
+        <label hlmLabel for="myhouse-property_categoryEdit">Categoria</label>
+        <select hlmInput class="mt-1 h-11 w-full" [(ngModel)]="userToEdit.property_category" name="property_categoryEdit" id="myhouse-property_categoryEdit" required>
+          @for (c of currentCategoryOptions; track c) {
+            <option [ngValue]="c">{{ c }}</option>
+          }
+        </select>
+      </div>
+      <div class="min-w-0">
+        <label hlmLabel for="myhouse-status_validatedEdit">{{ labelStatusValidated }}</label>
+        <select hlmInput class="mt-1 h-11 w-full" [(ngModel)]="userToEdit.status_validated" name="status_validatedEdit" id="myhouse-status_validatedEdit" required>
+          @for (s of status_validated; track s) {
+            <option [ngValue]="s">{{ s }}</option>
+          }
+        </select>
+      </div>
+      <div class="min-w-0">
+        <label hlmLabel for="myhouse-status_reasonEdit">Motivo</label>
+        <input hlmInput [(ngModel)]="userToEdit.status_reason" type="text" name="status_reasonEdit" id="myhouse-status_reasonEdit" class="mt-1 h-11 w-full" placeholder="Motivo..." required />
+      </div>
+      <div class="border-t border-border pt-3 sm:col-span-2">
+        <p class="text-sm font-semibold text-foreground">Acceso al sistema</p>
+        <p class="text-xs text-muted-foreground">Se actualizan en la tabla users y controlan el inicio de sesión.</p>
+      </div>
+      <label class="inline-flex min-h-11 items-center gap-3 sm:col-span-2">
+        <input type="checkbox" class="sr-only peer" [(ngModel)]="enableSystemAccessEdit" name="enableSystemAccessEdit" (change)="onToggleSystemAccessEdit()" />
+        <div class="relative h-6 w-11 rounded-full bg-muted peer-checked:bg-primary after:absolute after:start-[2px] after:top-[2px] after:h-5 after:w-5 after:rounded-full after:border after:bg-background after:transition-all peer-checked:after:translate-x-full"></div>
+        <span class="text-sm font-medium text-foreground">Habilitar acceso al sistema (objeto users)</span>
+      </label>
+      <div class="min-w-0">
+        <label hlmLabel for="myhouse-username_systemEdit">Usuario</label>
+        <input hlmInput [(ngModel)]="userToEdit.username_system" [disabled]="!enableSystemAccessEdit" type="text" name="username_systemEdit" id="myhouse-username_systemEdit" class="mt-1 h-11 w-full" placeholder="Usuario..." />
+      </div>
+      <div class="min-w-0">
+        <label hlmLabel for="myhouse-role_systemEdit">Rol</label>
+        <input hlmInput [(ngModel)]="userToEdit.role_system" [disabled]="true" type="text" name="role_systemEdit" id="myhouse-role_systemEdit" class="mt-1 h-11 w-full" />
+      </div>
+      <label class="inline-flex min-h-11 items-center gap-3 sm:col-span-2" [class.opacity-50]="!enableSystemAccessEdit">
+        <input [(ngModel)]="userToEdit.force_password_change" [disabled]="!enableSystemAccessEdit" [ngModelOptions]="{standalone: true}" [checked]="!!userToEdit.force_password_change" (ngModelChange)="userToEdit.force_password_change = $event ? 1 : 0" type="checkbox" class="sr-only peer" name="myhouse-forcePasswordChangeEdit" />
+        <div class="relative h-6 w-11 rounded-full bg-muted peer-checked:bg-primary after:absolute after:start-[2px] after:top-[2px] after:h-5 after:w-5 after:rounded-full after:border after:bg-background after:transition-all peer-checked:after:translate-x-full"></div>
+        <span class="text-sm font-medium text-foreground">Forzar cambio de contraseña en próximo inicio</span>
+      </label>
+    </div>
+    <button sheetFooter hlmBtn variant="outline" type="button" class="h-11" (click)="closeMyHouseModals()">Cancelar</button>
+    <button sheetFooter vcValidate hlmBtn type="button" class="h-11" (click)="saveEditUser()">Guardar</button>
+  </app-form-sheet>
 }
 
-
-<!-- Modal toggle new visit -->
-
-<!-- Main modal new visit -->
 @if (showNewVisitModal()) {
-<div class="fixed inset-0 z-50 flex items-end justify-center overflow-y-auto bg-black/50 p-0 sm:items-center sm:p-4" role="dialog" aria-modal="true" (click)="closeMyHouseModals()">
-
-  <div hlmCard class="max-h-[92dvh] w-full overflow-y-auto rounded-b-none sm:max-w-3xl sm:rounded-xl" appModalUppercase (click)="$event.stopPropagation()">
-      <!-- Modal header -->
-      <header hlmCardHeader class="flex flex-row items-center justify-between">
-        <h3 hlmCardTitle>Nueva Visita</h3>
-        <button type="button" hlmBtn variant="ghost" size="icon" class="h-11 w-11" (click)="closeMyHouseModals()" aria-label="Cerrar">
-          <ng-icon name="lucideX" size="1.1rem" />
-        </button>
-      </header>
-      <div hlmCardContent class="p-4 md:p-5 grid min-w-0 grid-cols-1 sm:grid-cols-2">
-        <div class="col-span-full mb-2 mx-1 p-3 rounded-lg border border-sky-200 bg-sky-50 dark:bg-sky-900/20 dark:border-sky-800">
-          <p class="text-sm font-semibold text-sky-800 dark:text-sky-200">PERSONS: Datos personales y de residencia</p>
-          <p class="text-xs text-sky-700 dark:text-sky-300">Se guardan en la tabla persons. Las visitas no tienen acceso al sistema.</p>
-        </div>
-        <div class="col-span-1 mb-2 mx-1">
-          <label for="myhouse-typeDocNew" class="block mb-2 text-sm font-medium text-gray-900 dark:text-white">Tipo de documento</label>
-          <!-- <input hlmInput [(ngModel)]="visitToAdd.type_doc" type="text" name="typeDocNew" id="myhouse-typeDocNew" class="w-full" placeholder="Tipo de documento..." required /> -->
-          <select [(ngModel)]="userToAdd.type_doc" name="typeDocNew" id="myhouse-typeDocNew" class="h-11 w-full rounded-md border border-input bg-background px-3 text-sm" placeholder="Tipo de documento..." required>
-            @for (td of typeDocs; track td) {
-              <option>{{td}}</option>
-            }
-          </select>
-        </div>
-        <div class="col-span-1 mb-2 mx-1">
-          <label for="myhouse-docNumberNew" class="block mb-2 text-sm font-medium text-gray-900 dark:text-white">Nº de documento (DNI)</label>
-          <div class="flex">
-            <input [(ngModel)]="userToAdd.doc_number" type="text" [attr.inputmode]="userToAdd.type_doc === 'DNI' ? 'numeric' : 'text'" [attr.maxlength]="userToAdd.type_doc === 'DNI' ? 8 : 12" name="docNumberNew" id="myhouse-docNumberNew" class="bg-gray-50 border border-gray-300 text-gray-900 text-sm focus:ring-blue-500 focus:border-blue-500 rounded-s-md block w-full p-2.5 uppercase dark:bg-gray-600 dark:border-gray-500 dark:placeholder-gray-400 dark:text-white" placeholder="DNI o CE" required />
-            <span (click)="searchUser(userToAdd.doc_number)" class="cursor-pointer inline-flex items-center px-3 text-sm text-gray-900 bg-gray-200 border border-s-0 border-gray-300 rounded-e-md dark:bg-gray-600 dark:text-gray-400 dark:border-gray-600">
-              <svg class="w-6 h-6" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg"><g id="myhouse-SVGRepo_bgCarrier" stroke-width="0"></g><g id="myhouse-SVGRepo_tracerCarrier" stroke-linecap="round" stroke-linejoin="round"></g><g id="myhouse-SVGRepo_iconCarrier"> <rect width="24" height="24" fill="white"></rect> <path fill-rule="evenodd" clip-rule="evenodd" d="M7.25007 2.38782C8.54878 2.0992 10.1243 2 12 2C13.8757 2 15.4512 2.0992 16.7499 2.38782C18.06 2.67897 19.1488 3.176 19.9864 4.01358C20.824 4.85116 21.321 5.94002 21.6122 7.25007C21.9008 8.54878 22 10.1243 22 12C22 13.8757 21.9008 15.4512 21.6122 16.7499C21.321 18.06 20.824 19.1488 19.9864 19.9864C19.1488 20.824 18.06 21.321 16.7499 21.6122C15.4512 21.9008 13.8757 22 12 22C10.1243 22 8.54878 21.9008 7.25007 21.6122C5.94002 21.321 4.85116 20.824 4.01358 19.9864C3.176 19.1488 2.67897 18.06 2.38782 16.7499C2.0992 15.4512 2 13.8757 2 12C2 10.1243 2.0992 8.54878 2.38782 7.25007C2.67897 5.94002 3.176 4.85116 4.01358 4.01358C4.85116 3.176 5.94002 2.67897 7.25007 2.38782ZM9 11.5C9 10.1193 10.1193 9 11.5 9C12.8807 9 14 10.1193 14 11.5C14 12.8807 12.8807 14 11.5 14C10.1193 14 9 12.8807 9 11.5ZM11.5 7C9.01472 7 7 9.01472 7 11.5C7 13.9853 9.01472 16 11.5 16C12.3805 16 13.202 15.7471 13.8957 15.31L15.2929 16.7071C15.6834 17.0976 16.3166 17.0976 16.7071 16.7071C17.0976 16.3166 17.0976 15.6834 16.7071 15.2929L15.31 13.8957C15.7471 13.202 16 12.3805 16 11.5C16 9.01472 13.9853 7 11.5 7Z" fill="#323232"></path> </g></svg>
-            </span>
-          </div>
-        </div>
-        <div class="col-span-1 mb-2 mx-1">
-          <label for="myhouse-paternalSurnameNew" class="block mb-2 text-sm font-medium text-gray-900 dark:text-white">Apellido paterno</label>
-          <input hlmInput [(ngModel)]="userToAdd.paternal_surname" type="text" name="paternalSurnameNew" id="myhouse-paternalSurnameNew" class="w-full" placeholder="Apellido paterno..." required />
-        </div>
-        <div class="col-span-1 mb-2 mx-1">
-          <label for="myhouse-maternalSurnameNew" class="block mb-2 text-sm font-medium text-gray-900 dark:text-white">Apellido materno</label>
-          <input hlmInput [(ngModel)]="userToAdd.maternal_surname" type="text" name="maternalSurnameNew" id="myhouse-maternalSurnameNew" class="w-full" placeholder="Apellido materno..." required />
-        </div>
-        <div class="col-span-full mb-2 mx-1">
-          <label for="myhouse-firstNameNew" class="block mb-2 text-sm font-medium text-gray-900 dark:text-white">Nombres</label>
-          <input hlmInput [(ngModel)]="userToAdd.first_name" type="text" name="firstNameNew" id="myhouse-firstNameNew" class="w-full" placeholder="Nombres..." required />
-        </div>
-        <div class="col-span-1 mb-2 mx-1">
-          <label for="myhouse-genderNew" class="block mb-2 text-sm font-medium text-gray-900 dark:text-white">Genero</label>
-          <!-- <input hlmInput [(ngModel)]="userToAdd.gender" type="text" name="genderNew" id="myhouse-genderNew" class="w-full" placeholder="Genero..." required /> -->
-          <select [(ngModel)]="userToAdd.gender" name="genderNew" id="myhouse-genderNew" class="h-11 w-full rounded-md border border-input bg-background px-3 text-sm" placeholder="Genero..." required>
-            @for (g of genders; track g) {
-              <option>{{g}}</option>
-            }
-          </select>
-        </div>
-        <div class="col-span-1 mb-2 mx-1">
-          <label for="myhouse-birthdateNew" class="block mb-2 text-sm font-medium text-gray-900 dark:text-white">Fecha de nacimiento</label>
-          <input hlmInput [(ngModel)]="userToAdd.birth_date" type="date" name="birthdateNew" id="myhouse-birthdateNew" class="w-full" placeholder="Fecha de nacimiento..." required />
-        </div>
-        <div class="col-span-1 mb-2 mx-1">
-          <label for="myhouse-celNumberNew" class="block mb-2 text-sm font-medium text-gray-900 dark:text-white">Celular</label>
-          <input hlmInput [(ngModel)]="userToAdd.cel_number" type="text" name="celNumberNew" id="myhouse-celNumberNew" class="w-full" placeholder="Número de celular..." required />
-        </div>
-        <div class="col-span-1 mb-2 mx-1">
-          <label for="myhouse-houseIdNew" class="block mb-2 text-sm font-medium text-gray-900 dark:text-white">Domicilio</label>
-          <input [value]="getSessionHouseLabel()" type="text" name="houseIdNewLabelVisit" id="myhouse-houseIdNew" class="bg-gray-50 border border-gray-300 text-gray-900 text-sm rounded-lg block w-full p-2.5 dark:bg-gray-700 dark:border-gray-600 dark:text-white" readonly />
-        </div>
-        <div class="col-span-1 mb-2 mx-1">
-          <label for="myhouse-property_categoryNew" class="block mb-2 text-sm font-medium text-gray-900 dark:text-white">Categoria</label>
-          <!-- <input hlmInput [(ngModel)]="userToAdd.house_id" type="text" name="houseIdNew" id="myhouse-houseIdNew" class="w-full" placeholder="Domicilio..." required /> -->
-          <select [(ngModel)]="userToAdd.property_category" name="property_categoryNew" id="myhouse-property_categoryNew" class="h-11 w-full rounded-md border border-input bg-background px-3 text-sm" placeholder="Categoria..." required>
-            @for (c of categories_visits; track c) {
-              <option [ngValue]="c">{{c}}</option>
-            }
-          </select>
-        </div>
-        <div class="col-span-1 mb-2 mx-1">
-          <label for="myhouse-status_validatedNew" class="block mb-2 text-sm font-medium text-gray-900 dark:text-white">{{ labelStatusValidated }}</label>
-          <!-- <input hlmInput [(ngModel)]="userToAdd.house_id" type="text" name="houseIdNew" id="myhouse-houseIdNew" class="w-full" placeholder="Domicilio..." required /> -->
-          <select [(ngModel)]="userToAdd.status_validated" name="status_validatedNew" id="myhouse-status_validatedNew" class="h-11 w-full rounded-md border border-input bg-background px-3 text-sm" placeholder="Estado..." required>
-            @for (s of status_validated; track s) {
-              <option [ngValue]="s">{{s}}</option>
-            }
-          </select>
-        </div>
-        <div class="col-span-1 mb-2 mx-1">
-          <label for="myhouse-status_reasonNew" class="block mb-2 text-sm font-medium text-gray-900 dark:text-white">Motivo</label>
-          <input hlmInput [(ngModel)]="userToAdd.status_reason" type="text" name="status_reasonNew" id="myhouse-status_reasonNew" class="w-full" placeholder="Motivo..." required />
+  <app-form-sheet appModalUppercase title="Nueva Visita" size="lg" (closed)="closeMyHouseModals()">
+    <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
+      <div class="border-b border-border pb-2 sm:col-span-2">
+        <p class="text-sm font-semibold text-foreground">Datos personales y de residencia</p>
+        <p class="text-xs text-muted-foreground">Se guardan en la tabla persons. Las visitas no tienen acceso al sistema.</p>
+      </div>
+      <div class="min-w-0">
+        <label hlmLabel for="myhouse-visitTypeDocNew">Tipo de documento</label>
+        <select hlmInput class="mt-1 h-11 w-full" [(ngModel)]="userToAdd.type_doc" name="visitTypeDocNew" id="myhouse-visitTypeDocNew" required>
+          @for (td of typeDocs; track td) {
+            <option>{{ td }}</option>
+          }
+        </select>
+      </div>
+      <div class="min-w-0">
+        <label hlmLabel for="myhouse-visitDocNumberNew">Nº de documento (DNI)</label>
+        <div class="mt-1 flex">
+          <input
+            hlmInput
+            class="h-11 w-full rounded-e-none uppercase"
+            [(ngModel)]="userToAdd.doc_number"
+            type="text"
+            [attr.inputmode]="userToAdd.type_doc === 'DNI' ? 'numeric' : 'text'"
+            [attr.maxlength]="userToAdd.type_doc === 'DNI' ? 8 : 12"
+            name="visitDocNumberNew"
+            id="myhouse-visitDocNumberNew"
+            placeholder="DNI o CE"
+            required
+          />
+          <button type="button" hlmBtn variant="outline" class="h-11 rounded-s-none px-3" (click)="searchUser(userToAdd.doc_number)" aria-label="Buscar documento">
+            <ng-icon name="lucideSearch" size="1.15rem" />
+          </button>
         </div>
       </div>
-      <!-- Modal footer -->
-      <div hlmCardFooter class="gap-2 pb-[max(1rem,env(safe-area-inset-bottom))] sm:justify-end sm:pb-4">
-        <button hlmBtn class="h-11 flex-1 sm:flex-none" (click)="saveNewVisit(); closeMyHouseModals()" type="button">Guardar</button>
-        <button hlmBtn variant="outline" class="h-11 flex-1 sm:flex-none" type="button" (click)="closeMyHouseModals()">Cancelar</button>
+      <div class="min-w-0">
+        <label hlmLabel for="myhouse-visitPaternalSurnameNew">Apellido paterno</label>
+        <input hlmInput [(ngModel)]="userToAdd.paternal_surname" type="text" name="visitPaternalSurnameNew" id="myhouse-visitPaternalSurnameNew" class="mt-1 h-11 w-full" placeholder="Apellido paterno..." required />
       </div>
-  </div>
-
-</div>
+      <div class="min-w-0">
+        <label hlmLabel for="myhouse-visitMaternalSurnameNew">Apellido materno</label>
+        <input hlmInput [(ngModel)]="userToAdd.maternal_surname" type="text" name="visitMaternalSurnameNew" id="myhouse-visitMaternalSurnameNew" class="mt-1 h-11 w-full" placeholder="Apellido materno..." required />
+      </div>
+      <div class="min-w-0 sm:col-span-2">
+        <label hlmLabel for="myhouse-visitFirstNameNew">Nombres</label>
+        <input hlmInput [(ngModel)]="userToAdd.first_name" type="text" name="visitFirstNameNew" id="myhouse-visitFirstNameNew" class="mt-1 h-11 w-full" placeholder="Nombres..." required />
+      </div>
+      <div class="min-w-0">
+        <label hlmLabel for="myhouse-visitGenderNew">Genero</label>
+        <select hlmInput class="mt-1 h-11 w-full" [(ngModel)]="userToAdd.gender" name="visitGenderNew" id="myhouse-visitGenderNew" required>
+          @for (g of genders; track g) {
+            <option>{{ g }}</option>
+          }
+        </select>
+      </div>
+      <div class="min-w-0">
+        <label hlmLabel for="myhouse-visitBirthdateNew">Fecha de nacimiento</label>
+        <input hlmInput [(ngModel)]="userToAdd.birth_date" type="date" name="visitBirthdateNew" id="myhouse-visitBirthdateNew" class="mt-1 h-11 w-full" required />
+      </div>
+      <div class="min-w-0">
+        <label hlmLabel for="myhouse-visitCelNumberNew">Celular</label>
+        <input hlmInput [(ngModel)]="userToAdd.cel_number" type="text" name="visitCelNumberNew" id="myhouse-visitCelNumberNew" class="mt-1 h-11 w-full" placeholder="Número de celular..." required />
+      </div>
+      <div class="min-w-0">
+        <label hlmLabel for="myhouse-visitHouseIdNew">Domicilio</label>
+        <input hlmInput [value]="getSessionHouseLabel()" type="text" name="houseIdNewLabelVisit" id="myhouse-visitHouseIdNew" class="mt-1 h-11 w-full" readonly />
+      </div>
+      <div class="min-w-0">
+        <label hlmLabel for="myhouse-visitCategoryNew">Categoria</label>
+        <select hlmInput class="mt-1 h-11 w-full" [(ngModel)]="userToAdd.property_category" name="visitPropertyCategoryNew" id="myhouse-visitCategoryNew" required>
+          @for (c of categories_visits; track c) {
+            <option [ngValue]="c">{{ c }}</option>
+          }
+        </select>
+      </div>
+      <div class="min-w-0">
+        <label hlmLabel for="myhouse-visitStatusNew">{{ labelStatusValidated }}</label>
+        <select hlmInput class="mt-1 h-11 w-full" [(ngModel)]="userToAdd.status_validated" name="visitStatusValidatedNew" id="myhouse-visitStatusNew" required>
+          @for (s of status_validated; track s) {
+            <option [ngValue]="s">{{ s }}</option>
+          }
+        </select>
+      </div>
+      <div class="min-w-0">
+        <label hlmLabel for="myhouse-visitReasonNew">Motivo</label>
+        <input hlmInput [(ngModel)]="userToAdd.status_reason" type="text" name="visitStatusReasonNew" id="myhouse-visitReasonNew" class="mt-1 h-11 w-full" placeholder="Motivo..." required />
+      </div>
+    </div>
+    <button sheetFooter hlmBtn variant="outline" type="button" class="h-11" (click)="closeMyHouseModals()">Cancelar</button>
+    <button sheetFooter vcValidate hlmBtn type="button" class="h-11" (click)="saveNewVisit()">Guardar</button>
+  </app-form-sheet>
 }
 
-
-
-<!-- Modal toggle edit visit -->
-
-<!-- Main modal edit visit -->
 @if (showEditVisitModal()) {
-<div class="fixed inset-0 z-50 flex items-end justify-center overflow-y-auto bg-black/50 p-0 sm:items-center sm:p-4" role="dialog" aria-modal="true" (click)="closeMyHouseModals()">
-
-  <div hlmCard class="max-h-[92dvh] w-full overflow-y-auto rounded-b-none sm:max-w-3xl sm:rounded-xl" appModalUppercase (click)="$event.stopPropagation()">
-      <!-- Modal header -->
-      <header hlmCardHeader class="flex flex-row items-center justify-between">
-        <h3 hlmCardTitle>Editar Visita</h3>
-        <button type="button" hlmBtn variant="ghost" size="icon" class="h-11 w-11" (click)="closeMyHouseModals()" aria-label="Cerrar">
-          <ng-icon name="lucideX" size="1.1rem" />
-        </button>
-      </header>
-      <div hlmCardContent class="p-4 md:p-5 grid min-w-0 grid-cols-1 sm:grid-cols-2">
-        <div class="col-span-full mb-2 mx-1 p-3 rounded-lg border border-sky-200 bg-sky-50 dark:bg-sky-900/20 dark:border-sky-800">
-          <p class="text-sm font-semibold text-sky-800 dark:text-sky-200">PERSONS: Datos personales y de residencia</p>
-          <p class="text-xs text-sky-700 dark:text-sky-300">Se actualizan en la tabla persons. Las visitas no tienen acceso al sistema.</p>
-        </div>
-        <div class="col-span-1 mb-2 mx-1">
-          <label for="myhouse-typeDocEdit" class="block mb-2 text-sm font-medium text-gray-900 dark:text-white">Tipo de documento</label>
-          <!-- <input hlmInput [(ngModel)]="userToAdd.type_doc" type="text" name="typeDocNew" id="myhouse-typeDocNew" class="w-full" placeholder="Tipo de documento..." required /> -->
-          <select disabled [(ngModel)]="userToEdit.type_doc" name="typeDocEdit" id="myhouse-typeDocEdit" class="bg-gray-50 border border-gray-300 text-gray-900 text-sm rounded-lg focus:ring-blue-500 focus:border-blue-500 block w-full p-2.5 dark:bg-gray-700 dark:border-gray-600 dark:placeholder-gray-400 dark:text-white dark:focus:ring-blue-500 dark:focus:border-blue-500 disabled:bg-gray-300" placeholder="Tipo de documento..." required>
-            @for (td of typeDocs; track td) {
-              <option>{{td}}</option>
-            }
-          </select>
-        </div>
-        <div class="col-span-1 mb-2 mx-1">
-          <label for="myhouse-docNumberEdit" class="block mb-2 text-sm font-medium text-gray-900 dark:text-white">Nº de documento</label>
-          <input disabled [(ngModel)]="userToEdit.doc_number" type="text" name="docNumberEdit" id="myhouse-docNumberEdit" class="bg-gray-50 border border-gray-300 text-gray-900 text-sm rounded-md focus:ring-blue-500 focus:border-blue-500 block w-full p-2.5 dark:bg-gray-600 dark:border-gray-500 dark:placeholder-gray-400 dark:text-white disabled:bg-gray-300" placeholder="Número de documento..." required />
-        </div>
-        <div class="col-span-1 mb-2 mx-1">
-          <label for="myhouse-paternalSurnameEdit" class="block mb-2 text-sm font-medium text-gray-900 dark:text-white">Apellido paterno</label>
-          <input hlmInput [(ngModel)]="userToEdit.paternal_surname" type="text" name="paternalSurnameEdit" id="myhouse-paternalSurnameEdit" class="w-full" placeholder="Apellido paterno..." required />
-        </div>
-        <div class="col-span-1 mb-2 mx-1">
-          <label for="myhouse-maternalSurnameEdit" class="block mb-2 text-sm font-medium text-gray-900 dark:text-white">Apellido materno</label>
-          <input hlmInput [(ngModel)]="userToEdit.maternal_surname" type="text" name="maternalSurnameEdit" id="myhouse-maternalSurnameEdit" class="w-full" placeholder="Apellido materno..." required />
-        </div>
-        <div class="col-span-full mb-2 mx-1">
-          <label for="myhouse-firstNameEdit" class="block mb-2 text-sm font-medium text-gray-900 dark:text-white">Nombres</label>
-          <input hlmInput [(ngModel)]="userToEdit.first_name" type="text" name="firstNameEdit" id="myhouse-firstNameEdit" class="w-full" placeholder="Nombres..." required />
-        </div>
-        <div class="col-span-1 mb-2 mx-1">
-          <label for="myhouse-genderEdit" class="block mb-2 text-sm font-medium text-gray-900 dark:text-white">Genero</label>
-          <select [(ngModel)]="userToEdit.gender" name="genderEdit" id="myhouse-genderEdit" class="h-11 w-full rounded-md border border-input bg-background px-3 text-sm" placeholder="Genero..." required>
-            @for (g of genders; track g) {
-              <option>{{g}}</option>
-            }
-          </select>
-        </div>
-        <div class="col-span-1 mb-2 mx-1">
-          <label for="myhouse-birthdateEdit" class="block mb-2 text-sm font-medium text-gray-900 dark:text-white">Fecha de nacimiento</label>
-          <input hlmInput [(ngModel)]="userToEdit.birth_date" type="date" name="birthdateEdit" id="myhouse-birthdateEdit" class="w-full" placeholder="Fecha de nacimiento..." required />
-        </div>
-        <div class="col-span-1 mb-2 mx-1">
-          <label for="myhouse-celNumberEdit" class="block mb-2 text-sm font-medium text-gray-900 dark:text-white">Celular</label>
-          <input hlmInput [(ngModel)]="userToEdit.cel_number" type="text" name="celNumberEdit" id="myhouse-celNumberEdit" class="w-full" placeholder="Número de celular..." required />
-        </div>
-        <div class="col-span-1 mb-2 mx-1">
-          <label for="myhouse-emailEditVisit" class="block mb-2 text-sm font-medium text-gray-900 dark:text-white">Correo electrónico</label>
-          <input hlmInput [(ngModel)]="userToEdit.email" type="email" name="emailEditVisit" id="myhouse-emailEditVisit" class="w-full" placeholder="correo@dominio.com" />
-        </div>
-        <div class="col-span-1 mb-2 mx-1">
-          <label for="myhouse-houseIdEdit" class="block mb-2 text-sm font-medium text-gray-900 dark:text-white">Domicilio</label>
-          <input [value]="getSessionHouseLabel()" type="text" name="houseIdEditLabelVisit" id="myhouse-houseIdEdit" class="bg-gray-50 border border-gray-300 text-gray-900 text-sm rounded-lg block w-full p-2.5 dark:bg-gray-700 dark:border-gray-600 dark:text-white" readonly />
-        </div>
-        <div class="col-span-1 mb-2 mx-1">
-          <label for="myhouse-property_categoryEdit" class="block mb-2 text-sm font-medium text-gray-900 dark:text-white">Categoria</label>
-          <select [(ngModel)]="userToEdit.property_category" name="property_categoryEdit" id="myhouse-property_categoryEdit" class="h-11 w-full rounded-md border border-input bg-background px-3 text-sm" placeholder="Categoria..." required>
-            @for (c of categories_visits; track c) {
-              <option [ngValue]="c">{{c}}</option>
-            }
-          </select>
-        </div>
-        <div class="col-span-1 mb-2 mx-1">
-          <label for="myhouse-status_validatedEdit" class="block mb-2 text-sm font-medium text-gray-900 dark:text-white">{{ labelStatusValidated }}</label>
-          <select [(ngModel)]="userToEdit.status_validated" name="status_validatedEdit" id="myhouse-status_validatedEdit" class="h-11 w-full rounded-md border border-input bg-background px-3 text-sm" placeholder="Estado..." required>
-            @for (s of status_validated; track s) {
-              <option [ngValue]="s">{{s}}</option>
-            }
-          </select>
-        </div>
-        <div class="col-span-1 mb-2 mx-1">
-          <label for="myhouse-status_reasonEdit" class="block mb-2 text-sm font-medium text-gray-900 dark:text-white">Motivo</label>
-          <input hlmInput [(ngModel)]="userToEdit.status_reason" type="text" name="status_reasonEdit" id="myhouse-status_reasonEdit" class="w-full" placeholder="Motivo..." required />
-        </div>
+  <app-form-sheet appModalUppercase title="Editar Visita" size="lg" (closed)="closeMyHouseModals()">
+    <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
+      <div class="border-b border-border pb-2 sm:col-span-2">
+        <p class="text-sm font-semibold text-foreground">Datos personales y de residencia</p>
+        <p class="text-xs text-muted-foreground">Se actualizan en la tabla persons. Las visitas no tienen acceso al sistema.</p>
       </div>
-      <!-- Modal footer -->
-      <div hlmCardFooter class="gap-2 pb-[max(1rem,env(safe-area-inset-bottom))] sm:justify-end sm:pb-4">
-        <button hlmBtn class="h-11 flex-1 sm:flex-none" (click)="saveEditVisit(); closeMyHouseModals()" type="button">Guardar</button>
-        <button hlmBtn variant="outline" class="h-11 flex-1 sm:flex-none" type="button" (click)="closeMyHouseModals()">Cancelar</button>
+      <div class="min-w-0">
+        <label hlmLabel for="myhouse-visitTypeDocEdit">Tipo de documento</label>
+        <select hlmInput class="mt-1 h-11 w-full" disabled [(ngModel)]="userToEdit.type_doc" name="visitTypeDocEdit" id="myhouse-visitTypeDocEdit" required>
+          @for (td of typeDocs; track td) {
+            <option>{{ td }}</option>
+          }
+        </select>
       </div>
-  </div>
-
-</div>
+      <div class="min-w-0">
+        <label hlmLabel for="myhouse-visitDocNumberEdit">Nº de documento</label>
+        <input hlmInput class="mt-1 h-11 w-full" disabled [(ngModel)]="userToEdit.doc_number" type="text" name="visitDocNumberEdit" id="myhouse-visitDocNumberEdit" placeholder="Número de documento..." required />
+      </div>
+      <div class="min-w-0">
+        <label hlmLabel for="myhouse-visitPaternalSurnameEdit">Apellido paterno</label>
+        <input hlmInput [(ngModel)]="userToEdit.paternal_surname" type="text" name="visitPaternalSurnameEdit" id="myhouse-visitPaternalSurnameEdit" class="mt-1 h-11 w-full" placeholder="Apellido paterno..." required />
+      </div>
+      <div class="min-w-0">
+        <label hlmLabel for="myhouse-visitMaternalSurnameEdit">Apellido materno</label>
+        <input hlmInput [(ngModel)]="userToEdit.maternal_surname" type="text" name="visitMaternalSurnameEdit" id="myhouse-visitMaternalSurnameEdit" class="mt-1 h-11 w-full" placeholder="Apellido materno..." required />
+      </div>
+      <div class="min-w-0 sm:col-span-2">
+        <label hlmLabel for="myhouse-visitFirstNameEdit">Nombres</label>
+        <input hlmInput [(ngModel)]="userToEdit.first_name" type="text" name="visitFirstNameEdit" id="myhouse-visitFirstNameEdit" class="mt-1 h-11 w-full" placeholder="Nombres..." required />
+      </div>
+      <div class="min-w-0">
+        <label hlmLabel for="myhouse-visitGenderEdit">Genero</label>
+        <select hlmInput class="mt-1 h-11 w-full" [(ngModel)]="userToEdit.gender" name="visitGenderEdit" id="myhouse-visitGenderEdit" required>
+          @for (g of genders; track g) {
+            <option>{{ g }}</option>
+          }
+        </select>
+      </div>
+      <div class="min-w-0">
+        <label hlmLabel for="myhouse-visitBirthdateEdit">Fecha de nacimiento</label>
+        <input hlmInput [(ngModel)]="userToEdit.birth_date" type="date" name="visitBirthdateEdit" id="myhouse-visitBirthdateEdit" class="mt-1 h-11 w-full" required />
+      </div>
+      <div class="min-w-0">
+        <label hlmLabel for="myhouse-visitCelNumberEdit">Celular</label>
+        <input hlmInput [(ngModel)]="userToEdit.cel_number" type="text" name="visitCelNumberEdit" id="myhouse-visitCelNumberEdit" class="mt-1 h-11 w-full" placeholder="Número de celular..." required />
+      </div>
+      <div class="min-w-0">
+        <label hlmLabel for="myhouse-emailEditVisit">Correo electrónico</label>
+        <input hlmInput [(ngModel)]="userToEdit.email" type="email" name="emailEditVisit" id="myhouse-emailEditVisit" class="mt-1 h-11 w-full" placeholder="correo@dominio.com" />
+      </div>
+      <div class="min-w-0">
+        <label hlmLabel for="myhouse-visitHouseIdEdit">Domicilio</label>
+        <input hlmInput [value]="getSessionHouseLabel()" type="text" name="houseIdEditLabelVisit" id="myhouse-visitHouseIdEdit" class="mt-1 h-11 w-full" readonly />
+      </div>
+      <div class="min-w-0">
+        <label hlmLabel for="myhouse-visitCategoryEdit">Categoria</label>
+        <select hlmInput class="mt-1 h-11 w-full" [(ngModel)]="userToEdit.property_category" name="visitPropertyCategoryEdit" id="myhouse-visitCategoryEdit" required>
+          @for (c of categories_visits; track c) {
+            <option [ngValue]="c">{{ c }}</option>
+          }
+        </select>
+      </div>
+      <div class="min-w-0">
+        <label hlmLabel for="myhouse-visitStatusEdit">{{ labelStatusValidated }}</label>
+        <select hlmInput class="mt-1 h-11 w-full" [(ngModel)]="userToEdit.status_validated" name="visitStatusValidatedEdit" id="myhouse-visitStatusEdit" required>
+          @for (s of status_validated; track s) {
+            <option [ngValue]="s">{{ s }}</option>
+          }
+        </select>
+      </div>
+      <div class="min-w-0">
+        <label hlmLabel for="myhouse-visitReasonEdit">Motivo</label>
+        <input hlmInput [(ngModel)]="userToEdit.status_reason" type="text" name="visitStatusReasonEdit" id="myhouse-visitReasonEdit" class="mt-1 h-11 w-full" placeholder="Motivo..." required />
+      </div>
+    </div>
+    <button sheetFooter hlmBtn variant="outline" type="button" class="h-11" (click)="closeMyHouseModals()">Cancelar</button>
+    <button sheetFooter vcValidate hlmBtn type="button" class="h-11" (click)="saveEditVisit()">Guardar</button>
+  </app-form-sheet>
 }
 
-
-<!-- Modal toggle new vehicle -->
-
-
-<!-- Main modal new vehicle -->
 @if (showNewVehicleModal()) {
-<div class="fixed inset-0 z-50 flex items-end justify-center overflow-y-auto bg-black/50 p-0 sm:items-center sm:p-4" role="dialog" aria-modal="true" (click)="closeMyHouseModals()">
-
-  <div hlmCard class="max-h-[92dvh] w-full overflow-y-auto rounded-b-none sm:max-w-3xl sm:rounded-xl" appModalUppercase (click)="$event.stopPropagation()">
-      <!-- Modal header -->
-      <header hlmCardHeader class="flex flex-row items-center justify-between">
-        <h3 hlmCardTitle>Nuevo vehiculo</h3>
-        <button type="button" hlmBtn variant="ghost" size="icon" class="h-11 w-11" (click)="closeMyHouseModals()" aria-label="Cerrar">
-          <ng-icon name="lucideX" size="1.1rem" />
-        </button>
-      </header>
-      <div hlmCardContent class="p-4 md:p-5 grid min-w-0 grid-cols-1 sm:grid-cols-2">
-        <div class="col-span-1 mb-2 mx-1">
-          <label for="myhouse-type_vehicleNew" class="block mb-2 text-sm font-medium text-gray-900 dark:text-white">Tipo de vehiculo</label>
-          <select [(ngModel)]="vehicleToAdd.type_vehicle" (ngModelChange)="onNewVehicleTypeChange()" name="type_vehicleNew" id="myhouse-type_vehicleNew" class="h-11 w-full rounded-md border border-input bg-background px-3 text-sm" placeholder="Tipo ..." required>
-            @for (t of types; track t) {
-              <option>{{t}}</option>
-            }
-          </select>
-        </div>
-        @if (requiresVehiclePlateType(vehicleToAdd.type_vehicle)) {
-          <div class="col-span-1 mb-2 mx-1">
-            <label for="myhouse-license_plateNew" class="block mb-2 text-sm font-medium text-gray-900 dark:text-white">Nº de placa <span class="text-red-600">*</span></label>
-            <input hlmInput [(ngModel)]="vehicleToAdd.license_plate" type="text" name="license_plateNew" id="myhouse-license_plateNew" class="w-full" placeholder="Número de placa..." />
-          </div>
-        }
-        @if (!requiresVehiclePlateType(vehicleToAdd.type_vehicle)) {
-          <div class="col-span-1 mb-2 mx-1">
-            <label class="block mb-2 text-sm font-medium text-gray-900 dark:text-white">Nº de placa</label>
-            <p class="text-sm text-gray-600 dark:text-gray-400">No aplica (identificación por foto)</p>
-          </div>
-        }
-        <div class="col-span-1 mb-2 mx-1">
-          <label for="myhouse-brandNew" class="block mb-2 text-sm font-medium text-gray-900 dark:text-white">Marca</label>
-          <input hlmInput [(ngModel)]="vehicleToAdd.brand" type="text" name="brandNew" id="myhouse-brandNew" class="w-full" placeholder="Marca (ej: Toyota)..." />
-        </div>
-        <div class="col-span-1 mb-2 mx-1">
-          <label for="myhouse-modelNew" class="block mb-2 text-sm font-medium text-gray-900 dark:text-white">Modelo</label>
-          <input hlmInput [(ngModel)]="vehicleToAdd.model" type="text" name="modelNew" id="myhouse-modelNew" class="w-full" placeholder="Modelo (ej: Corolla)..." />
-        </div>
-        <div class="col-span-1 mb-2 mx-1">
-          <label for="myhouse-colorNew" class="block mb-2 text-sm font-medium text-gray-900 dark:text-white">Color</label>
-          <select [(ngModel)]="vehicleToAdd.color" name="colorNew" id="myhouse-colorNew" class="h-11 w-full rounded-md border border-input bg-background px-3 text-sm" placeholder="Color...">
-            <option value="">Seleccione un color</option>
-            @for (c of vehicleColors; track c) {
-              <option [ngValue]="c">{{ c }}</option>
-            }
-          </select>
-        </div>
-        <div class="col-span-2 mb-2 mx-1">
-          <app-photo-source-picker
-            label="Foto del vehículo"
-            [required]="requiresVehiclePhotoType(vehicleToAdd.type_vehicle)"
-            [hint]="requiresVehiclePhotoType(vehicleToAdd.type_vehicle) ? 'Obligatoria para bicicleta y moto eléctrica.' : ''"
-            [previewUrl]="vehicleToAdd.photo_url ? api.getPhotoUrl(vehicleToAdd.photo_url) : null"
-            [compressing]="compressingNewVehiclePhoto()"
-            [uploading]="uploadingNewVehiclePhoto()"
-            [successText]="vehicleToAdd.photo_url ? 'Foto lista para guardar.' : ''"
-            (fileSelected)="onNewVehiclePhotoPick($event)"
-            />
-        </div>
-        <div class="col-span-1 mb-2 mx-1">
-          <label for="myhouse-houseIdNew" class="block mb-2 text-sm font-medium text-gray-900 dark:text-white">Domicilio</label>
-          <input [value]="getSessionHouseLabel()" type="text" name="houseIdNewLabelVehicle" id="myhouse-houseIdNew" class="bg-gray-50 border border-gray-300 text-gray-900 text-sm rounded-lg block w-full p-2.5 dark:bg-gray-700 dark:border-gray-600 dark:text-white" readonly />
-        </div>
-        <div class="col-span-1 mb-2 mx-1">
-          <label for="myhouse-category_entryNew" class="block mb-2 text-sm font-medium text-gray-900 dark:text-white">Categoria</label>
-          <select [(ngModel)]="vehicleToAdd.category_entry" name="category_entryNew" id="myhouse-category_entryNew" class="h-11 w-full rounded-md border border-input bg-background px-3 text-sm" placeholder="Categoria..." required>
-            @for (c of vehicleCategoryOptions; track c) {
-              <option>{{c}}</option>
-            }
-          </select>
-        </div>
-        <div class="col-span-1 mb-2 mx-1">
-          <label for="myhouse-status_validatedNew" class="block mb-2 text-sm font-medium text-gray-900 dark:text-white">{{ labelStatusValidated }}</label>
-          <select [(ngModel)]="vehicleToAdd.status_validated" name="status_validatedNew" id="myhouse-status_validatedNew" class="h-11 w-full rounded-md border border-input bg-background px-3 text-sm" placeholder="Estado..." required>
-            @for (s of status_validated; track s) {
-              <option>{{s}}</option>
-            }
-          </select>
-        </div>
-        <div class="col-span-1 mb-2 mx-1">
-          <label for="myhouse-status_reasonNew" class="block mb-2 text-sm font-medium text-gray-900 dark:text-white">Motivo</label>
-          <input hlmInput [(ngModel)]="vehicleToAdd.status_reason" type="text" name="status_reasonNew" id="myhouse-status_reasonNew" class="w-full" placeholder="Motivo..." required />
-        </div>
+  <app-form-sheet appModalUppercase title="Nuevo vehiculo" size="lg" (closed)="closeMyHouseModals()">
+    <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
+      <div class="min-w-0">
+        <label hlmLabel for="myhouse-type_vehicleNew">Tipo de vehiculo</label>
+        <select hlmInput class="mt-1 h-11 w-full" [(ngModel)]="vehicleToAdd.type_vehicle" (ngModelChange)="onNewVehicleTypeChange()" name="type_vehicleNew" id="myhouse-type_vehicleNew" required>
+          @for (t of types; track t) {
+            <option>{{ t }}</option>
+          }
+        </select>
       </div>
-      <!-- Modal footer -->
-      <div hlmCardFooter class="gap-2 pb-[max(1rem,env(safe-area-inset-bottom))] sm:justify-end sm:pb-4">
-        <button hlmBtn class="h-11 flex-1 sm:flex-none" (click)="saveNewVehicle(); closeMyHouseModals()" type="button">Guardar</button>
-        <button hlmBtn variant="outline" class="h-11 flex-1 sm:flex-none" (click)="clean(); closeMyHouseModals()" type="button">Cancelar</button>
+      @if (requiresVehiclePlateType(vehicleToAdd.type_vehicle)) {
+        <div class="min-w-0">
+          <label hlmLabel for="myhouse-license_plateNew">Nº de placa <span class="text-destructive">*</span></label>
+          <input hlmInput [(ngModel)]="vehicleToAdd.license_plate" type="text" name="license_plateNew" id="myhouse-license_plateNew" class="mt-1 h-11 w-full" placeholder="Número de placa..." />
+        </div>
+      } @else {
+        <div class="min-w-0">
+          <label hlmLabel>Nº de placa</label>
+          <p class="mt-2 text-sm text-muted-foreground">No aplica (identificación por foto)</p>
+        </div>
+      }
+      <div class="min-w-0">
+        <label hlmLabel for="myhouse-brandNew">Marca</label>
+        <input hlmInput [(ngModel)]="vehicleToAdd.brand" type="text" name="brandNew" id="myhouse-brandNew" class="mt-1 h-11 w-full" placeholder="Marca (ej: Toyota)..." />
       </div>
-  </div>
-
-</div>
+      <div class="min-w-0">
+        <label hlmLabel for="myhouse-modelNew">Modelo</label>
+        <input hlmInput [(ngModel)]="vehicleToAdd.model" type="text" name="modelNew" id="myhouse-modelNew" class="mt-1 h-11 w-full" placeholder="Modelo (ej: Corolla)..." />
+      </div>
+      <div class="min-w-0">
+        <label hlmLabel for="myhouse-colorNew">Color</label>
+        <select hlmInput class="mt-1 h-11 w-full" [(ngModel)]="vehicleToAdd.color" name="colorNew" id="myhouse-colorNew">
+          <option value="">Seleccione un color</option>
+          @for (c of vehicleColors; track c) {
+            <option [ngValue]="c">{{ c }}</option>
+          }
+        </select>
+      </div>
+      <div class="min-w-0 sm:col-span-2">
+        <app-photo-source-picker
+          label="Foto del vehículo"
+          [required]="requiresVehiclePhotoType(vehicleToAdd.type_vehicle)"
+          [hint]="requiresVehiclePhotoType(vehicleToAdd.type_vehicle) ? 'Obligatoria para bicicleta y moto eléctrica.' : ''"
+          [previewUrl]="vehicleToAdd.photo_url ? api.getPhotoUrl(vehicleToAdd.photo_url) : null"
+          [compressing]="compressingNewVehiclePhoto()"
+          [uploading]="uploadingNewVehiclePhoto()"
+          [successText]="vehicleToAdd.photo_url ? 'Foto lista para guardar.' : ''"
+          (fileSelected)="onNewVehiclePhotoPick($event)"
+        />
+      </div>
+      <div class="min-w-0">
+        <label hlmLabel for="myhouse-vehicleHouseIdNew">Domicilio</label>
+        <input hlmInput [value]="getSessionHouseLabel()" type="text" name="houseIdNewLabelVehicle" id="myhouse-vehicleHouseIdNew" class="mt-1 h-11 w-full" readonly />
+      </div>
+      <div class="min-w-0">
+        <label hlmLabel for="myhouse-category_entryNew">Categoria</label>
+        <select hlmInput class="mt-1 h-11 w-full" [(ngModel)]="vehicleToAdd.category_entry" name="category_entryNew" id="myhouse-category_entryNew" required>
+          @for (c of vehicleCategoryOptions; track c) {
+            <option>{{ c }}</option>
+          }
+        </select>
+      </div>
+      <div class="min-w-0">
+        <label hlmLabel for="myhouse-vehicleStatusNew">{{ labelStatusValidated }}</label>
+        <select hlmInput class="mt-1 h-11 w-full" [(ngModel)]="vehicleToAdd.status_validated" name="vehicleStatusValidatedNew" id="myhouse-vehicleStatusNew" required>
+          @for (s of status_validated; track s) {
+            <option>{{ s }}</option>
+          }
+        </select>
+      </div>
+      <div class="min-w-0">
+        <label hlmLabel for="myhouse-vehicleReasonNew">Motivo</label>
+        <input hlmInput [(ngModel)]="vehicleToAdd.status_reason" type="text" name="vehicleStatusReasonNew" id="myhouse-vehicleReasonNew" class="mt-1 h-11 w-full" placeholder="Motivo..." required />
+      </div>
+    </div>
+    <button sheetFooter hlmBtn variant="outline" class="h-11" (click)="clean(); closeMyHouseModals()" type="button">Cancelar</button>
+    <button sheetFooter vcValidate hlmBtn class="h-11" (click)="saveNewVehicle()" type="button">Guardar</button>
+  </app-form-sheet>
 }
 
-
-
-<!-- Modal toggle edit vehicle -->
-
-<!-- Main modal edit vehicle -->
 @if (showEditVehicleModal()) {
-<div class="fixed inset-0 z-50 flex items-end justify-center overflow-y-auto bg-black/50 p-0 sm:items-center sm:p-4" role="dialog" aria-modal="true" (click)="closeMyHouseModals()">
-
-  <div hlmCard class="max-h-[92dvh] w-full overflow-y-auto rounded-b-none sm:max-w-3xl sm:rounded-xl" appModalUppercase (click)="$event.stopPropagation()">
-      <!-- Modal header -->
-      <header hlmCardHeader class="flex flex-row items-center justify-between">
-        <h3 hlmCardTitle>Editar vehiculo</h3>
-        <button type="button" hlmBtn variant="ghost" size="icon" class="h-11 w-11" (click)="closeMyHouseModals()" aria-label="Cerrar">
-          <ng-icon name="lucideX" size="1.1rem" />
-        </button>
-      </header>
-      <div hlmCardContent class="p-4 md:p-5 grid min-w-0 grid-cols-1 sm:grid-cols-2">
-        <div class="col-span-1 mb-2 mx-1">
-          <label for="myhouse-typeEdit" class="block mb-2 text-sm font-medium text-gray-900 dark:text-white">Tipo de vehiculo</label>
-          <select [(ngModel)]="vehicleToEdit.type_vehicle" (ngModelChange)="onEditVehicleTypeChange()" name="typeEdit" id="myhouse-typeEdit" class="h-11 w-full rounded-md border border-input bg-background px-3 text-sm" placeholder="Tipo de vehiculo..." required>
-            @for (t of types; track t) {
-              <option>{{t}}</option>
-            }
-          </select>
-        </div>
-        @if (requiresVehiclePlateType(vehicleToEdit.type_vehicle)) {
-          <div class="col-span-1 mb-2 mx-1">
-            <label for="myhouse-license_plateEdit" class="block mb-2 text-sm font-medium text-gray-900 dark:text-white">Nº de placa</label>
-            <input disabled [(ngModel)]="vehicleToEdit.license_plate" type="text" name="license_plateEdit" id="myhouse-license_plateEdit" class="bg-gray-50 border border-gray-300 text-gray-900 text-sm rounded-lg focus:ring-blue-500 focus:border-blue-500 block w-full p-2.5 dark:bg-gray-600 dark:border-gray-500 dark:placeholder-gray-400 dark:text-white disabled:bg-gray-300" placeholder="Número de placa..." />
-          </div>
-        }
-        @if (!requiresVehiclePlateType(vehicleToEdit.type_vehicle)) {
-          <div class="col-span-1 mb-2 mx-1">
-            <label class="block mb-2 text-sm font-medium text-gray-900 dark:text-white">Nº de placa</label>
-            <p class="text-sm text-gray-600 dark:text-gray-400">No aplica</p>
-          </div>
-        }
-        <div class="col-span-1 mb-2 mx-1">
-          <label for="myhouse-brandEdit" class="block mb-2 text-sm font-medium text-gray-900 dark:text-white">Marca</label>
-          <input hlmInput [(ngModel)]="vehicleToEdit.brand" type="text" name="brandEdit" id="myhouse-brandEdit" class="w-full" placeholder="Marca (ej: Toyota)..." />
-        </div>
-        <div class="col-span-1 mb-2 mx-1">
-          <label for="myhouse-modelEdit" class="block mb-2 text-sm font-medium text-gray-900 dark:text-white">Modelo</label>
-          <input hlmInput [(ngModel)]="vehicleToEdit.model" type="text" name="modelEdit" id="myhouse-modelEdit" class="w-full" placeholder="Modelo (ej: Corolla)..." />
-        </div>
-        <div class="col-span-1 mb-2 mx-1">
-          <label for="myhouse-colorEdit" class="block mb-2 text-sm font-medium text-gray-900 dark:text-white">Color</label>
-          <select [(ngModel)]="vehicleToEdit.color" name="colorEdit" id="myhouse-colorEdit" class="h-11 w-full rounded-md border border-input bg-background px-3 text-sm" placeholder="Color...">
-            <option value="">Seleccione un color</option>
-            @for (c of vehicleColors; track c) {
-              <option [ngValue]="c">{{ c }}</option>
-            }
-          </select>
-        </div>
-        <div class="col-span-1 mb-2 mx-1">
-          <label for="myhouse-houseIdEdit" class="block mb-2 text-sm font-medium text-gray-900 dark:text-white">Domicilio</label>
-          <select [(ngModel)]="vehicleToEdit.house_id" name="houseIdEdit" id="myhouse-houseIdEdit" [disabled]="isTenantRestrictedInMyHouse" class="h-11 w-full rounded-md border border-input bg-background px-3 text-sm" placeholder="Domicilio..." required>
-            @for (h of houses(); track h.house_id) {
-              <option [ngValue]="h.house_id">Mz:{{h.block_house}} Lt:{{h.lot}} Dpt:{{h.apartment}}</option>
-            }
-          </select>
-        </div>
-        <div class="col-span-1 mb-2 mx-1">
-          <label for="myhouse-category_entryEdit" class="block mb-2 text-sm font-medium text-gray-900 dark:text-white">Categoria</label>
-          <select [(ngModel)]="vehicleToEdit.category_entry" name="category_entryEdit" id="myhouse-category_entryEdit" class="h-11 w-full rounded-md border border-input bg-background px-3 text-sm" placeholder="Categoria..." required>
-            @for (c of vehicleCategoryOptions; track c) {
-              <option>{{c}}</option>
-            }
-          </select>
-        </div>
-        <div class="col-span-1 mb-2 mx-1">
-          <label for="myhouse-status_validatedEdit" class="block mb-2 text-sm font-medium text-gray-900 dark:text-white">{{ labelStatusValidated }}</label>
-          <select [(ngModel)]="vehicleToEdit.status_validated" name="status_validatedEdit" id="myhouse-status_validatedEdit" class="h-11 w-full rounded-md border border-input bg-background px-3 text-sm" placeholder="Estado..." required>
-            @for (s of status_validated; track s) {
-              <option>{{s}}</option>
-            }
-          </select>
-        </div>
-        <div class="col-span-1 mb-2 mx-1">
-          <label for="myhouse-status_reasonEdit" class="block mb-2 text-sm font-medium text-gray-900 dark:text-white">Motivo</label>
-          <input [(ngModel)]="vehicleToEdit.status_reason" type="text" name="status_reasonEdit" id="myhouse-status_reasonEdit" class="bg-gray-50 border border-gray-300 text-gray-900 text-sm rounded-lg focus:ring-blue-500 focus:border-blue-500 block w-full p-2.5 dark:bg-gray-600 dark:border-gray-500 dark:placeholder-gray-400 dark:text-white disabled:bg-gray-300" placeholder="Motivo..." required />
-        </div>
+  <app-form-sheet appModalUppercase title="Editar vehiculo" size="lg" (closed)="closeMyHouseModals()">
+    <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
+      <div class="min-w-0">
+        <label hlmLabel for="myhouse-typeEdit">Tipo de vehiculo</label>
+        <select hlmInput class="mt-1 h-11 w-full" [(ngModel)]="vehicleToEdit.type_vehicle" (ngModelChange)="onEditVehicleTypeChange()" name="typeEdit" id="myhouse-typeEdit" required>
+          @for (t of types; track t) {
+            <option>{{ t }}</option>
+          }
+        </select>
       </div>
-      <!-- Modal footer -->
-      <div hlmCardFooter class="gap-2 pb-[max(1rem,env(safe-area-inset-bottom))] sm:justify-end sm:pb-4">
-        <button hlmBtn class="h-11 flex-1 sm:flex-none" (click)="saveEditVehicle(); closeMyHouseModals()" type="button">Guardar</button>
-        <button hlmBtn variant="outline" class="h-11 flex-1 sm:flex-none" (click)="clean(); closeMyHouseModals()" type="button">Cancelar</button>
+      @if (requiresVehiclePlateType(vehicleToEdit.type_vehicle)) {
+        <div class="min-w-0">
+          <label hlmLabel for="myhouse-license_plateEdit">Nº de placa</label>
+          <input hlmInput class="mt-1 h-11 w-full" disabled [(ngModel)]="vehicleToEdit.license_plate" type="text" name="license_plateEdit" id="myhouse-license_plateEdit" placeholder="Número de placa..." />
+        </div>
+      } @else {
+        <div class="min-w-0">
+          <label hlmLabel>Nº de placa</label>
+          <p class="mt-2 text-sm text-muted-foreground">No aplica</p>
+        </div>
+      }
+      <div class="min-w-0">
+        <label hlmLabel for="myhouse-brandEdit">Marca</label>
+        <input hlmInput [(ngModel)]="vehicleToEdit.brand" type="text" name="brandEdit" id="myhouse-brandEdit" class="mt-1 h-11 w-full" placeholder="Marca (ej: Toyota)..." />
       </div>
-  </div>
-
-</div>
+      <div class="min-w-0">
+        <label hlmLabel for="myhouse-modelEdit">Modelo</label>
+        <input hlmInput [(ngModel)]="vehicleToEdit.model" type="text" name="modelEdit" id="myhouse-modelEdit" class="mt-1 h-11 w-full" placeholder="Modelo (ej: Corolla)..." />
+      </div>
+      <div class="min-w-0">
+        <label hlmLabel for="myhouse-colorEdit">Color</label>
+        <select hlmInput class="mt-1 h-11 w-full" [(ngModel)]="vehicleToEdit.color" name="colorEdit" id="myhouse-colorEdit">
+          <option value="">Seleccione un color</option>
+          @for (c of vehicleColors; track c) {
+            <option [ngValue]="c">{{ c }}</option>
+          }
+        </select>
+      </div>
+      <div class="min-w-0">
+        <label hlmLabel for="myhouse-vehicleHouseIdEdit">Domicilio</label>
+        <select hlmInput class="mt-1 h-11 w-full" [(ngModel)]="vehicleToEdit.house_id" name="houseIdEdit" id="myhouse-vehicleHouseIdEdit" [disabled]="isTenantRestrictedInMyHouse" required>
+          @for (h of houses(); track h.house_id) {
+            <option [ngValue]="h.house_id">Mz:{{ h.block_house }} Lt:{{ h.lot }} Dpt:{{ h.apartment }}</option>
+          }
+        </select>
+      </div>
+      <div class="min-w-0">
+        <label hlmLabel for="myhouse-category_entryEdit">Categoria</label>
+        <select hlmInput class="mt-1 h-11 w-full" [(ngModel)]="vehicleToEdit.category_entry" name="category_entryEdit" id="myhouse-category_entryEdit" required>
+          @for (c of vehicleCategoryOptions; track c) {
+            <option>{{ c }}</option>
+          }
+        </select>
+      </div>
+      <div class="min-w-0">
+        <label hlmLabel for="myhouse-vehicleStatusEdit">{{ labelStatusValidated }}</label>
+        <select hlmInput class="mt-1 h-11 w-full" [(ngModel)]="vehicleToEdit.status_validated" name="vehicleStatusValidatedEdit" id="myhouse-vehicleStatusEdit" required>
+          @for (s of status_validated; track s) {
+            <option>{{ s }}</option>
+          }
+        </select>
+      </div>
+      <div class="min-w-0">
+        <label hlmLabel for="myhouse-vehicleReasonEdit">Motivo</label>
+        <input hlmInput class="mt-1 h-11 w-full" [(ngModel)]="vehicleToEdit.status_reason" type="text" name="vehicleStatusReasonEdit" id="myhouse-vehicleReasonEdit" placeholder="Motivo..." required />
+      </div>
+    </div>
+    <button sheetFooter hlmBtn variant="outline" class="h-11" (click)="clean(); closeMyHouseModals()" type="button">Cancelar</button>
+    <button sheetFooter vcValidate hlmBtn class="h-11" (click)="saveEditVehicle()" type="button">Guardar</button>
+  </app-form-sheet>
 }
 
-
-<!--CREAR NUEVO VEHÍCULO EXTERNO Y EDITAR VEHÍCULO EXTERNO -->
-
-<!-- Modal toggle new vehicle -->
-
-
-<!-- Main modal new external vehicle -->
 @if (showNewExternalModal()) {
-<div class="fixed inset-0 z-50 flex items-end justify-center overflow-y-auto bg-black/50 p-0 sm:items-center sm:p-4" role="dialog" aria-modal="true" (click)="closeMyHouseModals()">
-
-  <div hlmCard class="max-h-[92dvh] w-full overflow-y-auto rounded-b-none sm:max-w-3xl sm:rounded-xl" appModalUppercase (click)="$event.stopPropagation()">
-      <!-- Modal header -->
-      <header hlmCardHeader class="flex flex-row items-center justify-between">
-        <h3 hlmCardTitle>Nueva visita externa</h3>
-        <button type="button" hlmBtn variant="ghost" size="icon" class="h-11 w-11" (click)="closeMyHouseModals()" aria-label="Cerrar">
-          <ng-icon name="lucideX" size="1.1rem" />
-        </button>
-      </header>
-      <div hlmCardContent class="p-4 md:p-5 grid min-w-0 grid-cols-1 sm:grid-cols-2">
-        <div class="col-span-1 mb-2 mx-1">
-          <label for="myhouse-type_externalVehicleNew" class="block mb-2 text-sm font-medium text-gray-900 dark:text-white">Categoría <span class="text-red-600">*</span></label>
-          <select [(ngModel)]="externalVehicleToAdd.temp_visit_type" name="type_ExternalVehicleNew" id="myhouse-type_ExternalvehicleNew" class="h-11 w-full rounded-md border border-input bg-background px-3 text-sm" required>
-            @for (t of temp_visit_type; track t) {
-              <option>{{t}}</option>
+  <app-form-sheet appModalUppercase title="Nueva visita externa" size="lg" (closed)="closeMyHouseModals()">
+    <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
+      <div class="min-w-0">
+        <label hlmLabel for="myhouse-type_externalVehicleNew">Categoría <span class="text-destructive">*</span></label>
+        <select hlmInput class="mt-1 h-11 w-full" [(ngModel)]="externalVehicleToAdd.temp_visit_type" name="type_ExternalVehicleNew" id="myhouse-type_externalVehicleNew" required>
+          @for (t of temp_visit_type; track t) {
+            <option>{{ t }}</option>
+          }
+        </select>
+      </div>
+      <div class="min-w-0">
+        <label hlmLabel for="myhouse-externalDurationNew">Duración de la visita <span class="text-destructive">*</span></label>
+        <p class="mt-1 text-xs text-muted-foreground">
+          Tiempo para que la visita pueda ingresar y, una vez dentro, máximo de permanencia en el condominio.
+        </p>
+        <select hlmInput class="mt-1 h-11 w-full" [(ngModel)]="externalDurationMinutes" name="externalDurationNew" id="myhouse-externalDurationNew" required>
+          @for (d of externalDurationOptions; track d) {
+            <option [ngValue]="d.value">{{ d.label }}</option>
+          }
+        </select>
+      </div>
+      <div class="min-w-0">
+        <label hlmLabel for="myhouse-external_license_plateNew">Placa <span class="text-xs font-normal text-muted-foreground">(placa o documento)</span></label>
+        <input hlmInput [(ngModel)]="externalVehicleToAdd.temp_visit_plate" (blur)="lookupExternalVisitOnIdentifierBlur()" type="text" name="external_license_plateNew" id="myhouse-external_license_plateNew" class="mt-1 h-11 w-full" placeholder="Número de placa..." />
+      </div>
+      <div class="min-w-0">
+        <label hlmLabel for="myhouse-externalCompanyNew">Negocio / empresa</label>
+        <input hlmInput [(ngModel)]="externalVehicleToAdd.temp_visit_company" type="text" name="externalCompanyNew" id="myhouse-externalCompanyNew" class="mt-1 h-11 w-full" placeholder="Empresa o negocio (si aplica)..." />
+      </div>
+      <div class="min-w-0">
+        <label hlmLabel for="myhouse-externalDocNew">Documento conductor <span class="text-xs font-normal text-muted-foreground">(placa o documento)</span></label>
+        <div class="mt-1 flex gap-2">
+          <select hlmInput class="h-11 w-24 shrink-0" [(ngModel)]="externalVehicleToAdd.temp_visit_doc_type" name="externalDocTypeNew">
+            @for (type of identityDocumentTypes; track type) {
+              <option [value]="type">{{ type }}</option>
             }
           </select>
-        </div>
-        <div class="col-span-1 mb-2 mx-1">
-          <label for="myhouse-externalDurationNew" class="block mb-2 text-sm font-medium text-gray-900 dark:text-white">Duración de la visita <span class="text-red-600">*</span></label>
-          <p class="mb-2 text-xs text-gray-500 dark:text-gray-400">
-            Tiempo para que la visita pueda ingresar y, una vez dentro, máximo de permanencia en el condominio.
-          </p>
-          <select [(ngModel)]="externalDurationMinutes" name="externalDurationNew" id="myhouse-externalDurationNew" class="h-11 w-full rounded-md border border-input bg-background px-3 text-sm" required>
-            @for (d of externalDurationOptions; track d) {
-              <option [ngValue]="d.value">{{ d.label }}</option>
-            }
-          </select>
-        </div>
-        <div class="col-span-1 mb-2 mx-1">
-          <label for="myhouse-external_license_plateNew" class="block mb-2 text-sm font-medium text-gray-900 dark:text-white">Placa <span class="text-gray-400 font-normal text-xs">(placa o documento)</span></label>
-          <input hlmInput [(ngModel)]="externalVehicleToAdd.temp_visit_plate" (blur)="lookupExternalVisitOnIdentifierBlur()" type="text" name="external_license_plateNew" id="myhouse-external_license_plateNew" class="w-full" placeholder="Número de placa..." />
-        </div>
-        <div class="col-span-1 mb-2 mx-1">
-          <label for="myhouse-externalCompanyNew" class="block mb-2 text-sm font-medium text-gray-900 dark:text-white">Negocio / empresa</label>
-          <input hlmInput [(ngModel)]="externalVehicleToAdd.temp_visit_company" type="text" name="externalCompanyNew" id="myhouse-externalCompanyNew" class="w-full" placeholder="Empresa o negocio (si aplica)..." />
-        </div>
-        <div class="col-span-1 mb-2 mx-1">
-          <label for="myhouse-externalDocNew" class="block mb-2 text-sm font-medium text-gray-900 dark:text-white">Documento conductor <span class="text-gray-400 font-normal text-xs">(placa o documento)</span></label>
-          <div class="flex gap-2">
-            <select [(ngModel)]="externalVehicleToAdd.temp_visit_doc_type" name="externalDocTypeNew" class="h-11 w-24 shrink-0 rounded-md border border-input bg-background px-3 text-sm">
-              @for (type of identityDocumentTypes; track type) {
-                <option [value]="type">{{ type }}</option>
-              }
-            </select>
-            <div class="flex min-w-0 flex-1">
-              <input hlmInput [(ngModel)]="externalVehicleToAdd.temp_visit_doc" (blur)="lookupExternalVisitOnIdentifierBlur()" type="text" name="externalDocNew" id="myhouse-externalDocNew" [attr.inputmode]="externalVehicleToAdd.temp_visit_doc_type === 'DNI' ? 'numeric' : 'text'" [attr.maxlength]="externalVehicleToAdd.temp_visit_doc_type === 'DNI' ? 8 : 12" class="w-full rounded-e-none uppercase" placeholder="DNI / CE..."/>
-              <button
-                type="button"
-                class="inline-flex shrink-0 items-center justify-center rounded-e-md border border-l-0 border-gray-300 bg-gray-100 px-3 text-gray-700 hover:bg-gray-200 disabled:cursor-not-allowed disabled:opacity-50 dark:border-gray-500 dark:bg-gray-600 dark:text-gray-100 dark:hover:bg-gray-500"
-                title="Buscar en RENIEC"
-                aria-label="Buscar en RENIEC"
-                [disabled]="lookingUpExternalReniec() || externalVehicleToAdd.temp_visit_doc_type !== 'DNI'"
-                (click)="lookupExternalVisitReniec('add')">
-                <ng-icon [name]="lookingUpExternalReniec() ? 'lucideHourglass' : 'lucideSearch'" class="!h-5 !w-5 !text-[20px]" />
-              </button>
-            </div>
+          <div class="flex min-w-0 flex-1">
+            <input hlmInput [(ngModel)]="externalVehicleToAdd.temp_visit_doc" (blur)="lookupExternalVisitOnIdentifierBlur()" type="text" name="externalDocNew" id="myhouse-externalDocNew" [attr.inputmode]="externalVehicleToAdd.temp_visit_doc_type === 'DNI' ? 'numeric' : 'text'" [attr.maxlength]="externalVehicleToAdd.temp_visit_doc_type === 'DNI' ? 8 : 12" class="h-11 w-full rounded-e-none uppercase" placeholder="DNI / CE..." />
+            <button
+              type="button"
+              class="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-e-md border border-l-0 border-input bg-muted text-foreground hover:bg-accent disabled:cursor-not-allowed disabled:opacity-50"
+              title="Buscar en RENIEC"
+              aria-label="Buscar en RENIEC"
+              [disabled]="lookingUpExternalReniec() || externalVehicleToAdd.temp_visit_doc_type !== 'DNI'"
+              (click)="lookupExternalVisitReniec('add')"
+            >
+              <ng-icon [name]="lookingUpExternalReniec() ? 'lucideHourglass' : 'lucideSearch'" size="1.15rem" />
+            </button>
           </div>
-        </div>
-        <div class="col-span-1 mb-2 mx-1">
-          <label for="myhouse-externalNameNew" class="block mb-2 text-sm font-medium text-gray-900 dark:text-white">Nombre del conductor <span class="text-red-600">*</span></label>
-          <input hlmInput [(ngModel)]="externalVehicleToAdd.temp_visit_name" type="text" name="externalNameNew" id="myhouse-externalNameNew" class="w-full" placeholder="Nombre del conductor..." required/>
-        </div>
-        <div class="col-span-1 mb-2 mx-1">
-          <label for="myhouse-externalCelNew" class="block mb-2 text-sm font-medium text-gray-900 dark:text-white">Celular</label>
-          <input hlmInput [(ngModel)]="externalVehicleToAdd.temp_visit_cel" type="text" name="externalCelNew" id="myhouse-externalCelNew" class="w-full" placeholder="Número de celular (opcional)..." />
-        </div>
-        <div class="col-span-1 mb-2 mx-1">
-          <label for="myhouse-externalStatus_validatedNew" class="block mb-2 text-sm font-medium text-gray-900 dark:text-white">{{ labelStatusValidated }} <span class="text-red-600">*</span></label>
-          <select [(ngModel)]="externalVehicleToAdd.status_validated" name="externalStatus_validatedNew" id="myhouse-externalStatus_validatedNew" class="h-11 w-full rounded-md border border-input bg-background px-3 text-sm" required>
-            @for (s of status_validated; track s) {
-              <option>{{s}}</option>
-            }
-          </select>
-        </div>
-        @if (externalVehicleToAdd.status_validated !== 'PERMITIDO') {
-          <div class="col-span-1 mb-2 mx-1">
-            <label for="myhouse-externalStatus_reasonNew" class="block mb-2 text-sm font-medium text-gray-900 dark:text-white">Motivo</label>
-            <input hlmInput [(ngModel)]="externalVehicleToAdd.status_reason" type="text" name="externalStatus_reasonNew" id="myhouse-externalStatus_reasonNew" class="w-full" placeholder="Motivo..." />
-          </div>
-        }
-        <div class="col-span-1 mb-2 mx-1 sm:col-span-2">
-          <p class="mb-2 text-sm font-medium text-gray-900 dark:text-white">
-            Fotos del vehículo
-            <span class="text-gray-400 font-normal text-xs">(opcional, máx. {{ externalVisitMaxPhotos }})</span>
-          </p>
-          @if (externalVehiclePhotoUrls('add').length) {
-            <div class="mb-2 grid grid-cols-2 gap-2 sm:grid-cols-3">
-              @for (url of externalVehiclePhotoUrls('add'); track url; let i = $index) {
-                <div class="relative overflow-hidden rounded-lg border border-gray-200 dark:border-gray-600">
-                  <img [src]="api.getPhotoUrl(url)" alt="Foto {{ i + 1 }}" class="h-24 w-full object-cover" />
-                  <button
-                    type="button"
-                    class="absolute right-1 top-1 rounded bg-black/60 px-1.5 py-0.5 text-[10px] text-white"
-                    (click)="removeExternalVehiclePhoto('add', i)"
-                    [disabled]="uploadingNewExternalVehiclePhoto() || compressingNewExternalVehiclePhoto()">
-                    Quitar
-                  </button>
-                  <span class="absolute bottom-1 left-1 rounded bg-black/50 px-1 text-[10px] text-white">{{ i + 1 }}/{{ externalVehiclePhotoUrls('add').length }}</span>
-                </div>
-              }
-            </div>
-          }
-          @if (canAddExternalVehiclePhoto('add')) {
-            <app-photo-source-picker
-              [optional]="true"
-              [compact]="true"
-              [zoneTitle]="externalVehiclePhotoUrls('add').length ? 'Añadir otra foto' : 'Añadir imagen'"
-              [cameraLabel]="externalVehiclePhotoUrls('add').length ? 'Tomar otra' : 'Tomar foto'"
-              [compressing]="compressingNewExternalVehiclePhoto()"
-              [uploading]="uploadingNewExternalVehiclePhoto()"
-              [successText]="externalVehiclePhotoUrls('add').length ? (externalVehiclePhotoUrls('add').length + ' foto(s) listas.') : ''"
-              (fileSelected)="onNewExternalVisitPhotoPick($event)"
-              />
-          }
-          @if (!canAddExternalVehiclePhoto('add')) {
-            <p class="mt-1 text-xs text-gray-500 dark:text-gray-400">
-              Límite de {{ externalVisitMaxPhotos }} fotos alcanzado.
-            </p>
-          }
         </div>
       </div>
-      <!-- Modal footer -->
-      <div hlmCardFooter class="gap-2 pb-[max(1rem,env(safe-area-inset-bottom))] sm:justify-end sm:pb-4">
-        <button hlmBtn class="h-11 flex-1 sm:flex-none" (click)="saveNewExternalVehicle(); closeMyHouseModals()" type="button">Guardar</button>
-        <button hlmBtn variant="outline" class="h-11 flex-1 sm:flex-none" (click)="clean(); closeMyHouseModals()" type="button">Cancelar</button>
+      <div class="min-w-0">
+        <label hlmLabel for="myhouse-externalNameNew">Nombre del conductor <span class="text-destructive">*</span></label>
+        <input hlmInput [(ngModel)]="externalVehicleToAdd.temp_visit_name" type="text" name="externalNameNew" id="myhouse-externalNameNew" class="mt-1 h-11 w-full" placeholder="Nombre del conductor..." required />
       </div>
-  </div>
-
-</div>
-}
-
-
-
-<!-- Modal toggle edit vehicle -->
-
-<!-- Main modal edit vehicle -->
-@if (showEditExternalModal()) {
-<div class="fixed inset-0 z-50 flex items-end justify-center overflow-y-auto bg-black/50 p-0 sm:items-center sm:p-4" role="dialog" aria-modal="true" (click)="closeMyHouseModals()">
-
-  <div hlmCard class="max-h-[92dvh] w-full overflow-y-auto rounded-b-none sm:max-w-3xl sm:rounded-xl" appModalUppercase (click)="$event.stopPropagation()">
-      <!-- Modal header -->
-      <header hlmCardHeader class="flex flex-row items-center justify-between">
-        <h3 hlmCardTitle>Editar visita externa</h3>
-        <button type="button" hlmBtn variant="ghost" size="icon" class="h-11 w-11" (click)="closeMyHouseModals()" aria-label="Cerrar">
-          <ng-icon name="lucideX" size="1.1rem" />
-        </button>
-      </header>
-      <div hlmCardContent class="p-4 md:p-5 grid min-w-0 grid-cols-1 sm:grid-cols-2">
-        <div class="col-span-1 mb-2 mx-1">
-          <label for="myhouse-type_externalVehicleEdit" class="block mb-2 text-sm font-medium text-gray-900 dark:text-white">Categoría <span class="text-red-600">*</span></label>
-          <select [(ngModel)]="externalVehicleToEdit.temp_visit_type" name="type_ExternalVehicleEdit" id="myhouse-type_ExternalvehicleEdit" class="h-11 w-full rounded-md border border-input bg-background px-3 text-sm" required>
-            @for (t of temp_visit_type; track t) {
-              <option>{{t}}</option>
+      <div class="min-w-0">
+        <label hlmLabel for="myhouse-externalCelNew">Celular</label>
+        <input hlmInput [(ngModel)]="externalVehicleToAdd.temp_visit_cel" type="text" name="externalCelNew" id="myhouse-externalCelNew" class="mt-1 h-11 w-full" placeholder="Número de celular (opcional)..." />
+      </div>
+      <div class="min-w-0">
+        <label hlmLabel for="myhouse-externalStatus_validatedNew">{{ labelStatusValidated }} <span class="text-destructive">*</span></label>
+        <select hlmInput class="mt-1 h-11 w-full" [(ngModel)]="externalVehicleToAdd.status_validated" name="externalStatus_validatedNew" id="myhouse-externalStatus_validatedNew" required>
+          @for (s of status_validated; track s) {
+            <option>{{ s }}</option>
+          }
+        </select>
+      </div>
+      @if (externalVehicleToAdd.status_validated !== 'PERMITIDO') {
+        <div class="min-w-0">
+          <label hlmLabel for="myhouse-externalStatus_reasonNew">Motivo</label>
+          <input hlmInput [(ngModel)]="externalVehicleToAdd.status_reason" type="text" name="externalStatus_reasonNew" id="myhouse-externalStatus_reasonNew" class="mt-1 h-11 w-full" placeholder="Motivo..." />
+        </div>
+      }
+      <div class="min-w-0 sm:col-span-2">
+        <p class="mb-2 text-sm font-medium text-foreground">
+          Fotos del vehículo
+          <span class="text-xs font-normal text-muted-foreground">(opcional, máx. {{ externalVisitMaxPhotos }})</span>
+        </p>
+        @if (externalVehiclePhotoUrls('add').length) {
+          <div class="mb-2 grid grid-cols-2 gap-2 sm:grid-cols-3">
+            @for (url of externalVehiclePhotoUrls('add'); track url; let i = $index) {
+              <div class="relative overflow-hidden rounded-lg border border-border">
+                <img [src]="api.getPhotoUrl(url)" alt="Foto {{ i + 1 }}" class="h-24 w-full object-cover" />
+                <button
+                  type="button"
+                  class="absolute right-1 top-1 h-11 rounded bg-black/60 px-2 text-xs text-white"
+                  (click)="removeExternalVehiclePhoto('add', i)"
+                  [disabled]="uploadingNewExternalVehiclePhoto() || compressingNewExternalVehiclePhoto()"
+                >
+                  Quitar
+                </button>
+                <span class="absolute bottom-1 left-1 rounded bg-black/50 px-1 text-[10px] text-white">{{ i + 1 }}/{{ externalVehiclePhotoUrls('add').length }}</span>
+              </div>
             }
-          </select>
-        </div>
-        <div class="col-span-1 mb-2 mx-1">
-          <label for="myhouse-external_license_plateEdit" class="block mb-2 text-sm font-medium text-gray-900 dark:text-white">Placa <span class="text-gray-400 font-normal text-xs">(placa o documento)</span></label>
-          <input hlmInput [(ngModel)]="externalVehicleToEdit.temp_visit_plate" type="text" name="external_license_plateEdit" id="myhouse-external_license_plateEdit" class="w-full" placeholder="Número de placa..." />
-        </div>
-        <div class="col-span-1 mb-2 mx-1">
-          <label for="myhouse-externalCompanyEdit" class="block mb-2 text-sm font-medium text-gray-900 dark:text-white">Negocio / empresa</label>
-          <input hlmInput [(ngModel)]="externalVehicleToEdit.temp_visit_company" type="text" name="externalCompanyEdit" id="myhouse-externalCompanyEdit" class="w-full" placeholder="Empresa o negocio (si aplica)..." />
-        </div>
-        <div class="col-span-1 mb-2 mx-1">
-          <label for="myhouse-externalDocEdit" class="block mb-2 text-sm font-medium text-gray-900 dark:text-white">Documento conductor <span class="text-gray-400 font-normal text-xs">(placa o documento)</span></label>
-          <div class="flex gap-2">
-            <select [(ngModel)]="externalVehicleToEdit.temp_visit_doc_type" name="externalDocTypeEdit" class="h-11 w-24 shrink-0 rounded-md border border-input bg-background px-3 text-sm">
-              @for (type of identityDocumentTypes; track type) {
-                <option [value]="type">{{ type }}</option>
-              }
-            </select>
-            <div class="flex min-w-0 flex-1">
-              <input hlmInput [(ngModel)]="externalVehicleToEdit.temp_visit_doc" type="text" name="externalDocEdit" id="myhouse-externalDocEdit" [attr.inputmode]="externalVehicleToEdit.temp_visit_doc_type === 'DNI' ? 'numeric' : 'text'" [attr.maxlength]="externalVehicleToEdit.temp_visit_doc_type === 'DNI' ? 8 : 12" class="w-full rounded-e-none uppercase" placeholder="DNI / CE..."/>
-              <button
-                type="button"
-                class="inline-flex shrink-0 items-center justify-center rounded-e-md border border-l-0 border-gray-300 bg-gray-100 px-3 text-gray-700 hover:bg-gray-200 disabled:cursor-not-allowed disabled:opacity-50 dark:border-gray-500 dark:bg-gray-600 dark:text-gray-100 dark:hover:bg-gray-500"
-                title="Buscar en RENIEC"
-                aria-label="Buscar en RENIEC"
-                [disabled]="lookingUpExternalReniec() || externalVehicleToEdit.temp_visit_doc_type !== 'DNI'"
-                (click)="lookupExternalVisitReniec('edit')">
-                <ng-icon [name]="lookingUpExternalReniec() ? 'lucideHourglass' : 'lucideSearch'" class="!h-5 !w-5 !text-[20px]" />
-              </button>
-            </div>
-          </div>
-        </div>
-        <div class="col-span-1 mb-2 mx-1">
-          <label for="myhouse-externalNameEdit" class="block mb-2 text-sm font-medium text-gray-900 dark:text-white">Nombre del conductor <span class="text-red-600">*</span></label>
-          <input hlmInput [(ngModel)]="externalVehicleToEdit.temp_visit_name" type="text" name="externalNameEdit" id="myhouse-externalNameEdit" class="w-full" placeholder="Nombre del conductor..." required/>
-        </div>
-        <div class="col-span-1 mb-2 mx-1">
-          <label for="myhouse-externalCelEdit" class="block mb-2 text-sm font-medium text-gray-900 dark:text-white">Celular</label>
-          <input hlmInput [(ngModel)]="externalVehicleToEdit.temp_visit_cel" type="text" name="externalCelEdit" id="myhouse-externalCelEdit" class="w-full" placeholder="Número de celular (opcional)..." />
-        </div>
-        <div class="col-span-1 mb-2 mx-1">
-          <label for="myhouse-externalStatus_validatedEdit" class="block mb-2 text-sm font-medium text-gray-900 dark:text-white">{{ labelStatusValidated }} <span class="text-red-600">*</span></label>
-          <select [(ngModel)]="externalVehicleToEdit.status_validated" name="externalStatus_validatedEdit" id="myhouse-externalStatus_validatedEdit" class="h-11 w-full rounded-md border border-input bg-background px-3 text-sm" required>
-            @for (s of status_validated; track s) {
-              <option>{{s}}</option>
-            }
-          </select>
-        </div>
-        @if (externalVehicleToEdit.status_validated !== 'PERMITIDO') {
-          <div class="col-span-1 mb-2 mx-1">
-            <label for="myhouse-externalStatus_reasonEdit" class="block mb-2 text-sm font-medium text-gray-900 dark:text-white">Motivo</label>
-            <input hlmInput [(ngModel)]="externalVehicleToEdit.status_reason" type="text" name="externalStatus_reasonEdit" id="myhouse-externalStatus_reasonEdit" class="w-full" placeholder="Motivo..." />
           </div>
         }
-        <div class="col-span-1 mb-2 mx-1 sm:col-span-2">
-          <p class="mb-2 text-sm font-medium text-gray-900 dark:text-white">
-            Fotos del vehículo
-            <span class="text-gray-400 font-normal text-xs">(opcional, máx. {{ externalVisitMaxPhotos }})</span>
-          </p>
-          @if (externalVehiclePhotoUrls('edit').length) {
-            <div class="mb-2 grid grid-cols-2 gap-2 sm:grid-cols-3">
-              @for (url of externalVehiclePhotoUrls('edit'); track url; let i = $index) {
-                <div class="relative overflow-hidden rounded-lg border border-gray-200 dark:border-gray-600">
-                  <img [src]="api.getPhotoUrl(url)" alt="Foto {{ i + 1 }}" class="h-24 w-full object-cover" />
-                  <button
-                    type="button"
-                    class="absolute right-1 top-1 rounded bg-black/60 px-1.5 py-0.5 text-[10px] text-white"
-                    (click)="removeExternalVehiclePhoto('edit', i)"
-                    [disabled]="uploadingEditExternalVehiclePhoto() || compressingEditExternalVehiclePhoto()">
-                    Quitar
-                  </button>
-                  <span class="absolute bottom-1 left-1 rounded bg-black/50 px-1 text-[10px] text-white">{{ i + 1 }}/{{ externalVehiclePhotoUrls('edit').length }}</span>
-                </div>
-              }
-            </div>
-          }
-          @if (canAddExternalVehiclePhoto('edit')) {
-            <app-photo-source-picker
-              [optional]="true"
-              [compact]="true"
-              [zoneTitle]="externalVehiclePhotoUrls('edit').length ? 'Añadir otra foto' : 'Añadir imagen'"
-              [cameraLabel]="externalVehiclePhotoUrls('edit').length ? 'Tomar otra' : 'Tomar foto'"
-              [compressing]="compressingEditExternalVehiclePhoto()"
-              [uploading]="uploadingEditExternalVehiclePhoto()"
-              [successText]="externalVehiclePhotoUrls('edit').length ? (externalVehiclePhotoUrls('edit').length + ' foto(s) listas.') : ''"
-              (fileSelected)="onEditExternalVisitPhotoPick($event)"
-              />
-          }
-          @if (!canAddExternalVehiclePhoto('edit')) {
-            <p class="mt-1 text-xs text-gray-500 dark:text-gray-400">
-              Límite de {{ externalVisitMaxPhotos }} fotos alcanzado.
-            </p>
-          }
-        </div>
-      </div>
-      <!-- Modal footer -->
-      <div hlmCardFooter class="gap-2 pb-[max(1rem,env(safe-area-inset-bottom))] sm:justify-end sm:pb-4">
-        <button hlmBtn class="h-11 flex-1 sm:flex-none" (click)="saveEditExternalVehicle(); closeMyHouseModals()" type="button">Guardar</button>
-        <button hlmBtn variant="outline" class="h-11 flex-1 sm:flex-none" (click)="clean(); closeMyHouseModals()" type="button">Cancelar</button>
-      </div>
-  </div>
-
-</div>
-}
-
-
-<!-- Modal toggle nueva mascota -->
-<!-- Modal nueva mascota -->
-@if (showNewPetModal()) {
-<div class="fixed inset-0 z-50 flex items-end justify-center overflow-y-auto bg-black/50 p-0 sm:items-center sm:p-4" role="dialog" aria-modal="true" (click)="closeMyHouseModals()">
-
-  <div hlmCard class="max-h-[92dvh] w-full overflow-y-auto rounded-b-none sm:max-w-lg sm:rounded-xl" appModalUppercase (click)="$event.stopPropagation()">
-      <header hlmCardHeader class="flex flex-row items-center justify-between">
-        <h3 hlmCardTitle>Nueva mascota</h3>
-        <button type="button" hlmBtn variant="ghost" size="icon" class="h-11 w-11" (click)="closeMyHouseModals()" aria-label="Cerrar">
-          <ng-icon name="lucideX" size="1.1rem" />
-        </button>
-      </header>
-      <div hlmCardContent class="p-4 md:p-5 space-y-4">
-        <div>
-          <label for="myhouse-petNameNew" class="block mb-2 text-sm font-medium text-gray-900 dark:text-white">Nombre</label>
-          <input [(ngModel)]="petToAdd.name" type="text" name="petNameNew" id="myhouse-petNameNew" class="bg-gray-50 border border-gray-300 text-gray-900 text-sm rounded-lg focus:ring-blue-500 focus:border-blue-500 block w-full p-2.5 dark:bg-gray-700 dark:border-gray-600 dark:text-white" placeholder="Nombre de la mascota" required />
-        </div>
-        <div>
-          <label for="myhouse-petSpeciesNew" class="block mb-2 text-sm font-medium text-gray-900 dark:text-white">Especie</label>
-          <select [(ngModel)]="petToAdd.species" name="petSpeciesNew" id="myhouse-petSpeciesNew" class="bg-gray-50 border border-gray-300 text-gray-900 text-sm rounded-lg focus:ring-blue-500 focus:border-blue-500 block w-full p-2.5 dark:bg-gray-700 dark:border-gray-600 dark:text-white">
-            @for (s of petSpecies; track s) {
-              <option [ngValue]="s.value">{{ s.label }}</option>
-            }
-          </select>
-        </div>
-        <div>
-          <label for="myhouse-petBreedNew" class="block mb-2 text-sm font-medium text-gray-900 dark:text-white">Raza</label>
-          <input [(ngModel)]="petToAdd.breed" type="text" name="petBreedNew" id="myhouse-petBreedNew" class="bg-gray-50 border border-gray-300 text-gray-900 text-sm rounded-lg focus:ring-blue-500 focus:border-blue-500 block w-full p-2.5 dark:bg-gray-700 dark:border-gray-600 dark:text-white" placeholder="Raza (opcional)" />
-        </div>
-        <div>
-          <label for="myhouse-petColorNew" class="block mb-2 text-sm font-medium text-gray-900 dark:text-white">Color</label>
-          <select [(ngModel)]="petToAdd.color" name="petColorNew" id="myhouse-petColorNew" class="bg-gray-50 border border-gray-300 text-gray-900 text-sm rounded-lg focus:ring-blue-500 focus:border-blue-500 block w-full p-2.5 dark:bg-gray-700 dark:border-gray-600 dark:text-white">
-            <option value="">Seleccione un color</option>
-            @for (c of petColors; track c) {
-              <option [ngValue]="c">{{ c }}</option>
-            }
-          </select>
-        </div>
-        <div>
-          <label for="myhouse-petAgeNew" class="block mb-2 text-sm font-medium text-gray-900 dark:text-white">Edad (años)</label>
-          <input [(ngModel)]="petToAdd.age_years" type="number" name="petAgeNew" id="myhouse-petAgeNew" min="0" class="bg-gray-50 border border-gray-300 text-gray-900 text-sm rounded-lg focus:ring-blue-500 focus:border-blue-500 block w-full p-2.5 dark:bg-gray-700 dark:border-gray-600 dark:text-white" placeholder="Edad (opcional)" />
-        </div>
-        <div>
+        @if (canAddExternalVehiclePhoto('add')) {
           <app-photo-source-picker
-            label="Foto"
             [optional]="true"
-            hint="Puede adjuntar una imagen de la mascota; no es obligatorio."
-            cameraLabel="Tomar foto"
-            [previewUrl]="petToAdd.photo_url ? api.getPhotoUrl(petToAdd.photo_url) : null"
-            [showClear]="!!petToAdd.photo_url"
-            [compressing]="compressingNewPetPhoto()"
-            [uploading]="uploadingNewPetPhoto()"
-            [successText]="petToAdd.photo_url ? 'Foto lista para guardar.' : ''"
-            (fileSelected)="onNewPetPhotoPick($event)"
-            (cleared)="clearNewPetPhoto()"
-            />
-        </div>
-        <div>
-          <label for="myhouse-petStatusNew" class="block mb-2 text-sm font-medium text-gray-900 dark:text-white">{{ labelStatusValidated }}</label>
-          <select [(ngModel)]="petToAdd.status_validated" name="petStatusNew" id="myhouse-petStatusNew" class="bg-gray-50 border border-gray-300 text-gray-900 text-sm rounded-lg focus:ring-blue-500 focus:border-blue-500 block w-full p-2.5 dark:bg-gray-700 dark:border-gray-600 dark:text-white">
-            @for (st of petStatusList; track st) {
-              <option [ngValue]="st">{{ st }}</option>
-            }
-          </select>
-        </div>
+            [compact]="true"
+            [zoneTitle]="externalVehiclePhotoUrls('add').length ? 'Añadir otra foto' : 'Añadir imagen'"
+            [cameraLabel]="externalVehiclePhotoUrls('add').length ? 'Tomar otra' : 'Tomar foto'"
+            [compressing]="compressingNewExternalVehiclePhoto()"
+            [uploading]="uploadingNewExternalVehiclePhoto()"
+            [successText]="externalVehiclePhotoUrls('add').length ? (externalVehiclePhotoUrls('add').length + ' foto(s) listas.') : ''"
+            (fileSelected)="onNewExternalVisitPhotoPick($event)"
+          />
+        }
+        @if (!canAddExternalVehiclePhoto('add')) {
+          <p class="mt-1 text-xs text-muted-foreground">
+            Límite de {{ externalVisitMaxPhotos }} fotos alcanzado.
+          </p>
+        }
       </div>
-      <div hlmCardFooter class="gap-2 pb-[max(1rem,env(safe-area-inset-bottom))] sm:justify-end sm:pb-4">
-        <button hlmBtn class="h-11 flex-1 sm:flex-none" (click)="saveNewPet(); closeMyHouseModals()" type="button">Guardar</button>
-        <button hlmBtn variant="outline" class="h-11 flex-1 sm:flex-none" type="button" (click)="clean(); closeMyHouseModals()">Cancelar</button>
-      </div>
-  </div>
-
-</div>
+    </div>
+    <button sheetFooter hlmBtn variant="outline" class="h-11" (click)="clean(); closeMyHouseModals()" type="button">Cancelar</button>
+    <button sheetFooter vcValidate hlmBtn class="h-11" (click)="saveNewExternalVehicle()" type="button">Guardar</button>
+  </app-form-sheet>
 }
 
+@if (showEditExternalModal()) {
+  <app-form-sheet appModalUppercase title="Editar visita externa" size="lg" (closed)="closeMyHouseModals()">
+    <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
+      <div class="min-w-0">
+        <label hlmLabel for="myhouse-type_externalVehicleEdit">Categoría <span class="text-destructive">*</span></label>
+        <select hlmInput class="mt-1 h-11 w-full" [(ngModel)]="externalVehicleToEdit.temp_visit_type" name="type_ExternalVehicleEdit" id="myhouse-type_externalVehicleEdit" required>
+          @for (t of temp_visit_type; track t) {
+            <option>{{ t }}</option>
+          }
+        </select>
+      </div>
+      <div class="min-w-0">
+        <label hlmLabel for="myhouse-external_license_plateEdit">Placa <span class="text-xs font-normal text-muted-foreground">(placa o documento)</span></label>
+        <input hlmInput [(ngModel)]="externalVehicleToEdit.temp_visit_plate" type="text" name="external_license_plateEdit" id="myhouse-external_license_plateEdit" class="mt-1 h-11 w-full" placeholder="Número de placa..." />
+      </div>
+      <div class="min-w-0">
+        <label hlmLabel for="myhouse-externalCompanyEdit">Negocio / empresa</label>
+        <input hlmInput [(ngModel)]="externalVehicleToEdit.temp_visit_company" type="text" name="externalCompanyEdit" id="myhouse-externalCompanyEdit" class="mt-1 h-11 w-full" placeholder="Empresa o negocio (si aplica)..." />
+      </div>
+      <div class="min-w-0">
+        <label hlmLabel for="myhouse-externalDocEdit">Documento conductor <span class="text-xs font-normal text-muted-foreground">(placa o documento)</span></label>
+        <div class="mt-1 flex gap-2">
+          <select hlmInput class="h-11 w-24 shrink-0" [(ngModel)]="externalVehicleToEdit.temp_visit_doc_type" name="externalDocTypeEdit">
+            @for (type of identityDocumentTypes; track type) {
+              <option [value]="type">{{ type }}</option>
+            }
+          </select>
+          <div class="flex min-w-0 flex-1">
+            <input hlmInput [(ngModel)]="externalVehicleToEdit.temp_visit_doc" type="text" name="externalDocEdit" id="myhouse-externalDocEdit" [attr.inputmode]="externalVehicleToEdit.temp_visit_doc_type === 'DNI' ? 'numeric' : 'text'" [attr.maxlength]="externalVehicleToEdit.temp_visit_doc_type === 'DNI' ? 8 : 12" class="h-11 w-full rounded-e-none uppercase" placeholder="DNI / CE..." />
+            <button
+              type="button"
+              class="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-e-md border border-l-0 border-input bg-muted text-foreground hover:bg-accent disabled:cursor-not-allowed disabled:opacity-50"
+              title="Buscar en RENIEC"
+              aria-label="Buscar en RENIEC"
+              [disabled]="lookingUpExternalReniec() || externalVehicleToEdit.temp_visit_doc_type !== 'DNI'"
+              (click)="lookupExternalVisitReniec('edit')"
+            >
+              <ng-icon [name]="lookingUpExternalReniec() ? 'lucideHourglass' : 'lucideSearch'" size="1.15rem" />
+            </button>
+          </div>
+        </div>
+      </div>
+      <div class="min-w-0">
+        <label hlmLabel for="myhouse-externalNameEdit">Nombre del conductor <span class="text-destructive">*</span></label>
+        <input hlmInput [(ngModel)]="externalVehicleToEdit.temp_visit_name" type="text" name="externalNameEdit" id="myhouse-externalNameEdit" class="mt-1 h-11 w-full" placeholder="Nombre del conductor..." required />
+      </div>
+      <div class="min-w-0">
+        <label hlmLabel for="myhouse-externalCelEdit">Celular</label>
+        <input hlmInput [(ngModel)]="externalVehicleToEdit.temp_visit_cel" type="text" name="externalCelEdit" id="myhouse-externalCelEdit" class="mt-1 h-11 w-full" placeholder="Número de celular (opcional)..." />
+      </div>
+      <div class="min-w-0">
+        <label hlmLabel for="myhouse-externalStatus_validatedEdit">{{ labelStatusValidated }} <span class="text-destructive">*</span></label>
+        <select hlmInput class="mt-1 h-11 w-full" [(ngModel)]="externalVehicleToEdit.status_validated" name="externalStatus_validatedEdit" id="myhouse-externalStatus_validatedEdit" required>
+          @for (s of status_validated; track s) {
+            <option>{{ s }}</option>
+          }
+        </select>
+      </div>
+      @if (externalVehicleToEdit.status_validated !== 'PERMITIDO') {
+        <div class="min-w-0">
+          <label hlmLabel for="myhouse-externalStatus_reasonEdit">Motivo</label>
+          <input hlmInput [(ngModel)]="externalVehicleToEdit.status_reason" type="text" name="externalStatus_reasonEdit" id="myhouse-externalStatus_reasonEdit" class="mt-1 h-11 w-full" placeholder="Motivo..." />
+        </div>
+      }
+      <div class="min-w-0 sm:col-span-2">
+        <p class="mb-2 text-sm font-medium text-foreground">
+          Fotos del vehículo
+          <span class="text-xs font-normal text-muted-foreground">(opcional, máx. {{ externalVisitMaxPhotos }})</span>
+        </p>
+        @if (externalVehiclePhotoUrls('edit').length) {
+          <div class="mb-2 grid grid-cols-2 gap-2 sm:grid-cols-3">
+            @for (url of externalVehiclePhotoUrls('edit'); track url; let i = $index) {
+              <div class="relative overflow-hidden rounded-lg border border-border">
+                <img [src]="api.getPhotoUrl(url)" alt="Foto {{ i + 1 }}" class="h-24 w-full object-cover" />
+                <button
+                  type="button"
+                  class="absolute right-1 top-1 h-11 rounded bg-black/60 px-2 text-xs text-white"
+                  (click)="removeExternalVehiclePhoto('edit', i)"
+                  [disabled]="uploadingEditExternalVehiclePhoto() || compressingEditExternalVehiclePhoto()"
+                >
+                  Quitar
+                </button>
+                <span class="absolute bottom-1 left-1 rounded bg-black/50 px-1 text-[10px] text-white">{{ i + 1 }}/{{ externalVehiclePhotoUrls('edit').length }}</span>
+              </div>
+            }
+          </div>
+        }
+        @if (canAddExternalVehiclePhoto('edit')) {
+          <app-photo-source-picker
+            [optional]="true"
+            [compact]="true"
+            [zoneTitle]="externalVehiclePhotoUrls('edit').length ? 'Añadir otra foto' : 'Añadir imagen'"
+            [cameraLabel]="externalVehiclePhotoUrls('edit').length ? 'Tomar otra' : 'Tomar foto'"
+            [compressing]="compressingEditExternalVehiclePhoto()"
+            [uploading]="uploadingEditExternalVehiclePhoto()"
+            [successText]="externalVehiclePhotoUrls('edit').length ? (externalVehiclePhotoUrls('edit').length + ' foto(s) listas.') : ''"
+            (fileSelected)="onEditExternalVisitPhotoPick($event)"
+          />
+        }
+        @if (!canAddExternalVehiclePhoto('edit')) {
+          <p class="mt-1 text-xs text-muted-foreground">
+            Límite de {{ externalVisitMaxPhotos }} fotos alcanzado.
+          </p>
+        }
+      </div>
+    </div>
+    <button sheetFooter hlmBtn variant="outline" class="h-11" (click)="clean(); closeMyHouseModals()" type="button">Cancelar</button>
+    <button sheetFooter vcValidate hlmBtn class="h-11" (click)="saveEditExternalVehicle()" type="button">Guardar</button>
+  </app-form-sheet>
+}
 
-<!-- Modal Mi QR de ingreso -->
+@if (showNewPetModal()) {
+  <app-form-sheet appModalUppercase title="Nueva mascota" size="md" (closed)="closeMyHouseModals()">
+    <div class="grid grid-cols-1 gap-4">
+      <div class="min-w-0">
+        <label hlmLabel for="myhouse-petNameNew">Nombre</label>
+        <input hlmInput [(ngModel)]="petToAdd.name" type="text" name="petNameNew" id="myhouse-petNameNew" class="mt-1 h-11 w-full" placeholder="Nombre de la mascota" required />
+      </div>
+      <div class="min-w-0">
+        <label hlmLabel for="myhouse-petSpeciesNew">Especie</label>
+        <select hlmInput class="mt-1 h-11 w-full" [(ngModel)]="petToAdd.species" name="petSpeciesNew" id="myhouse-petSpeciesNew">
+          @for (s of petSpecies; track s) {
+            <option [ngValue]="s.value">{{ s.label }}</option>
+          }
+        </select>
+      </div>
+      <div class="min-w-0">
+        <label hlmLabel for="myhouse-petBreedNew">Raza</label>
+        <input hlmInput [(ngModel)]="petToAdd.breed" type="text" name="petBreedNew" id="myhouse-petBreedNew" class="mt-1 h-11 w-full" placeholder="Raza (opcional)" />
+      </div>
+      <div class="min-w-0">
+        <label hlmLabel for="myhouse-petColorNew">Color</label>
+        <select hlmInput class="mt-1 h-11 w-full" [(ngModel)]="petToAdd.color" name="petColorNew" id="myhouse-petColorNew">
+          <option value="">Seleccione un color</option>
+          @for (c of petColors; track c) {
+            <option [ngValue]="c">{{ c }}</option>
+          }
+        </select>
+      </div>
+      <div class="min-w-0">
+        <label hlmLabel for="myhouse-petAgeNew">Edad (años)</label>
+        <input hlmInput [(ngModel)]="petToAdd.age_years" type="number" name="petAgeNew" id="myhouse-petAgeNew" min="0" class="mt-1 h-11 w-full" placeholder="Edad (opcional)" />
+      </div>
+      <app-photo-source-picker
+        label="Foto"
+        [optional]="true"
+        hint="Puede adjuntar una imagen de la mascota; no es obligatorio."
+        cameraLabel="Tomar foto"
+        [previewUrl]="petToAdd.photo_url ? api.getPhotoUrl(petToAdd.photo_url) : null"
+        [showClear]="!!petToAdd.photo_url"
+        [compressing]="compressingNewPetPhoto()"
+        [uploading]="uploadingNewPetPhoto()"
+        [successText]="petToAdd.photo_url ? 'Foto lista para guardar.' : ''"
+        (fileSelected)="onNewPetPhotoPick($event)"
+        (cleared)="clearNewPetPhoto()"
+      />
+      <div class="min-w-0">
+        <label hlmLabel for="myhouse-petStatusNew">{{ labelStatusValidated }}</label>
+        <select hlmInput class="mt-1 h-11 w-full" [(ngModel)]="petToAdd.status_validated" name="petStatusNew" id="myhouse-petStatusNew">
+          @for (st of petStatusList; track st) {
+            <option [ngValue]="st">{{ st }}</option>
+          }
+        </select>
+      </div>
+    </div>
+    <button sheetFooter hlmBtn variant="outline" type="button" class="h-11" (click)="clean(); closeMyHouseModals()">Cancelar</button>
+    <button sheetFooter vcValidate hlmBtn type="button" class="h-11" (click)="saveNewPet()">Guardar</button>
+  </app-form-sheet>
+}
+
 @if (showMyQrDialog()) {
-  <div class="fixed inset-0 z-50 flex items-end justify-center bg-black/50 p-0 sm:items-center sm:p-4" (click)="closeMyQrDialog()">
+  <div vcModalBackdrop class="fixed inset-0 z-50 flex items-end justify-center bg-black/50 p-0 sm:items-center sm:p-4" (click)="closeMyQrDialog()">
     <div hlmCard class="max-h-[92dvh] w-full overflow-y-auto rounded-b-none sm:max-w-md sm:rounded-xl" (click)="$event.stopPropagation()">
       <header hlmCardHeader class="flex flex-row items-center justify-between">
         <h3 hlmCardTitle>{{ myQrDialogTitle }}</h3>
@@ -1148,25 +985,8 @@
   </div>
 }
 
-<!-- Modal ver foto -->
-@if (showViewPhotoDialog()) {
-  <div class="fixed inset-0 z-50 flex items-end justify-center bg-black/50 p-0 sm:items-center sm:p-4" (click)="closeViewPhoto()">
-    <div hlmCard class="max-h-[92dvh] w-full overflow-y-auto rounded-b-none sm:max-w-3xl sm:rounded-xl" (click)="$event.stopPropagation()">
-      <header hlmCardHeader class="flex flex-row items-center justify-between">
-        <h3 hlmCardTitle>{{ viewPhotoTitle }}</h3>
-        <button type="button" hlmBtn variant="ghost" size="icon" class="h-11 w-11" (click)="closeViewPhoto()" aria-label="Cerrar">
-          <ng-icon name="lucideX" size="1.1rem" />
-        </button>
-      </header>
-      @if (viewPhotoUrl) {
-        <img [src]="viewPhotoUrl" [alt]="viewPhotoTitle" class="mx-auto max-h-[75dvh] max-w-full object-contain pb-[max(1rem,env(safe-area-inset-bottom))]" />
-      }
-    </div>
-  </div>
-}
-
 @if (showTablePhotoPicker()) {
-  <div class="fixed inset-0 z-50 flex items-end justify-center bg-black/50 p-0 sm:items-center sm:p-4" (click)="closeTablePhotoPicker()">
+  <div vcModalBackdrop class="fixed inset-0 z-50 flex items-end justify-center bg-black/50 p-0 sm:items-center sm:p-4" (click)="closeTablePhotoPicker()">
     <div hlmCard class="max-h-[92dvh] w-full overflow-y-auto rounded-b-none sm:max-w-md sm:rounded-xl" (click)="$event.stopPropagation()">
       <header hlmCardHeader class="flex flex-row items-center justify-between">
         <h3 hlmCardTitle>
@@ -1189,93 +1009,75 @@
   </div>
 }
 
-<!-- Modal toggle editar mascota -->
-<!-- Modal editar mascota -->
 @if (showEditPetModal()) {
-<div class="fixed inset-0 z-50 flex items-end justify-center overflow-y-auto bg-black/50 p-0 sm:items-center sm:p-4" role="dialog" aria-modal="true" (click)="closeMyHouseModals()">
-
-  <div hlmCard class="max-h-[92dvh] w-full overflow-y-auto rounded-b-none sm:max-w-lg sm:rounded-xl" appModalUppercase (click)="$event.stopPropagation()">
-      <header hlmCardHeader class="flex flex-row items-center justify-between">
-        <h3 hlmCardTitle>Editar mascota</h3>
-        <button type="button" hlmBtn variant="ghost" size="icon" class="h-11 w-11" (click)="closeMyHouseModals()" aria-label="Cerrar">
-          <ng-icon name="lucideX" size="1.1rem" />
-        </button>
-      </header>
-      <div hlmCardContent class="p-4 md:p-5 space-y-4">
-        <div>
-          <label for="myhouse-petNameEdit" class="block mb-2 text-sm font-medium text-gray-900 dark:text-white">Nombre</label>
-          <input [(ngModel)]="petToEdit.name" type="text" name="petNameEdit" id="myhouse-petNameEdit" class="bg-gray-50 border border-gray-300 text-gray-900 text-sm rounded-lg focus:ring-blue-500 focus:border-blue-500 block w-full p-2.5 dark:bg-gray-700 dark:border-gray-600 dark:text-white" placeholder="Nombre de la mascota" required />
-        </div>
-        <div>
-          <label for="myhouse-petSpeciesEdit" class="block mb-2 text-sm font-medium text-gray-900 dark:text-white">Especie</label>
-          <select [(ngModel)]="petToEdit.species" name="petSpeciesEdit" id="myhouse-petSpeciesEdit" class="bg-gray-50 border border-gray-300 text-gray-900 text-sm rounded-lg focus:ring-blue-500 focus:border-blue-500 block w-full p-2.5 dark:bg-gray-700 dark:border-gray-600 dark:text-white">
-            @for (s of petSpecies; track s) {
-              <option [ngValue]="s.value">{{ s.label }}</option>
-            }
-          </select>
-        </div>
-        <div>
-          <label for="myhouse-petBreedEdit" class="block mb-2 text-sm font-medium text-gray-900 dark:text-white">Raza</label>
-          <input [(ngModel)]="petToEdit.breed" type="text" name="petBreedEdit" id="myhouse-petBreedEdit" class="bg-gray-50 border border-gray-300 text-gray-900 text-sm rounded-lg focus:ring-blue-500 focus:border-blue-500 block w-full p-2.5 dark:bg-gray-700 dark:border-gray-600 dark:text-white" placeholder="Raza (opcional)" />
-        </div>
-        <div>
-          <label for="myhouse-petColorEdit" class="block mb-2 text-sm font-medium text-gray-900 dark:text-white">Color</label>
-          <select [(ngModel)]="petToEdit.color" name="petColorEdit" id="myhouse-petColorEdit" class="bg-gray-50 border border-gray-300 text-gray-900 text-sm rounded-lg focus:ring-blue-500 focus:border-blue-500 block w-full p-2.5 dark:bg-gray-700 dark:border-gray-600 dark:text-white">
-            <option value="">Seleccione un color</option>
-            @for (c of petColors; track c) {
-              <option [ngValue]="c">{{ c }}</option>
-            }
-          </select>
-        </div>
-        <div>
-          <label for="myhouse-petAgeEdit" class="block mb-2 text-sm font-medium text-gray-900 dark:text-white">Edad (años)</label>
-          <input [(ngModel)]="petToEdit.age_years" type="number" name="petAgeEdit" id="myhouse-petAgeEdit" min="0" class="bg-gray-50 border border-gray-300 text-gray-900 text-sm rounded-lg focus:ring-blue-500 focus:border-blue-500 block w-full p-2.5 dark:bg-gray-700 dark:border-gray-600 dark:text-white" placeholder="Edad (opcional)" />
-        </div>
-        <div>
-          <label for="myhouse-petStatusEdit" class="block mb-2 text-sm font-medium text-gray-900 dark:text-white">{{ labelStatusValidated }}</label>
-          <select [(ngModel)]="petToEdit.status_validated" name="petStatusEdit" id="myhouse-petStatusEdit" class="bg-gray-50 border border-gray-300 text-gray-900 text-sm rounded-lg focus:ring-blue-500 focus:border-blue-500 block w-full p-2.5 dark:bg-gray-700 dark:border-gray-600 dark:text-white">
-            @for (st of petStatusList; track st) {
-              <option [ngValue]="st">{{ st }}</option>
-            }
-          </select>
-        </div>
+  <app-form-sheet appModalUppercase title="Editar mascota" size="md" (closed)="closeMyHouseModals()">
+    <div class="grid grid-cols-1 gap-4">
+      <div class="min-w-0">
+        <label hlmLabel for="myhouse-petNameEdit">Nombre</label>
+        <input hlmInput [(ngModel)]="petToEdit.name" type="text" name="petNameEdit" id="myhouse-petNameEdit" class="mt-1 h-11 w-full" placeholder="Nombre de la mascota" required />
       </div>
-      <div hlmCardFooter class="gap-2 pb-[max(1rem,env(safe-area-inset-bottom))] sm:justify-end sm:pb-4">
-        <button hlmBtn class="h-11 flex-1 sm:flex-none" (click)="saveEditPet(); closeMyHouseModals()" type="button">Guardar</button>
-        <button hlmBtn variant="outline" class="h-11 flex-1 sm:flex-none" type="button" (click)="clean(); closeMyHouseModals()">Cancelar</button>
+      <div class="min-w-0">
+        <label hlmLabel for="myhouse-petSpeciesEdit">Especie</label>
+        <select hlmInput class="mt-1 h-11 w-full" [(ngModel)]="petToEdit.species" name="petSpeciesEdit" id="myhouse-petSpeciesEdit">
+          @for (s of petSpecies; track s) {
+            <option [ngValue]="s.value">{{ s.label }}</option>
+          }
+        </select>
       </div>
-  </div>
-
-</div>
+      <div class="min-w-0">
+        <label hlmLabel for="myhouse-petBreedEdit">Raza</label>
+        <input hlmInput [(ngModel)]="petToEdit.breed" type="text" name="petBreedEdit" id="myhouse-petBreedEdit" class="mt-1 h-11 w-full" placeholder="Raza (opcional)" />
+      </div>
+      <div class="min-w-0">
+        <label hlmLabel for="myhouse-petColorEdit">Color</label>
+        <select hlmInput class="mt-1 h-11 w-full" [(ngModel)]="petToEdit.color" name="petColorEdit" id="myhouse-petColorEdit">
+          <option value="">Seleccione un color</option>
+          @for (c of petColors; track c) {
+            <option [ngValue]="c">{{ c }}</option>
+          }
+        </select>
+      </div>
+      <div class="min-w-0">
+        <label hlmLabel for="myhouse-petAgeEdit">Edad (años)</label>
+        <input hlmInput [(ngModel)]="petToEdit.age_years" type="number" name="petAgeEdit" id="myhouse-petAgeEdit" min="0" class="mt-1 h-11 w-full" placeholder="Edad (opcional)" />
+      </div>
+      <div class="min-w-0">
+        <label hlmLabel for="myhouse-petStatusEdit">{{ labelStatusValidated }}</label>
+        <select hlmInput class="mt-1 h-11 w-full" [(ngModel)]="petToEdit.status_validated" name="petStatusEdit" id="myhouse-petStatusEdit">
+          @for (st of petStatusList; track st) {
+            <option [ngValue]="st">{{ st }}</option>
+          }
+        </select>
+      </div>
+    </div>
+    <button sheetFooter hlmBtn variant="outline" type="button" class="h-11" (click)="clean(); closeMyHouseModals()">Cancelar</button>
+    <button sheetFooter vcValidate hlmBtn type="button" class="h-11" (click)="saveEditPet()">Guardar</button>
+  </app-form-sheet>
 }
 
-
-<!-- Confirmación dar de baja -->
 @if (showArchiveConfirmDialog()) {
-  <div class="fixed inset-0 z-[60] flex items-end justify-center bg-black/50 p-0 sm:items-center sm:p-4" (click)="closeArchiveConfirm()" role="dialog" aria-modal="true" aria-labelledby="myhouse-archive-confirm-title">
+  <div vcModalBackdrop class="fixed inset-0 z-[60] flex items-end justify-center bg-black/50 p-0 sm:items-center sm:p-4" (click)="closeArchiveConfirm()" role="dialog" aria-modal="true" aria-labelledby="myhouse-archive-confirm-title">
     <div hlmCard class="max-h-[92dvh] w-full overflow-y-auto rounded-b-none sm:max-w-md sm:rounded-xl" (click)="$event.stopPropagation()">
-        <header hlmCardHeader class="flex flex-row items-center justify-between">
-        <h3 hlmCardTitle>Dar de baja</h3>
+      <header hlmCardHeader class="flex flex-row items-center justify-between">
+        <h3 hlmCardTitle id="myhouse-archive-confirm-title">Dar de baja</h3>
         <button type="button" hlmBtn variant="ghost" size="icon" class="h-11 w-11" (click)="closeArchiveConfirm()" [disabled]="archiveConfirmBusy()" aria-label="Cerrar">
           <ng-icon name="lucideX" size="1.1rem" />
         </button>
       </header>
-        <div hlmCardContent class="p-4 md:p-5 space-y-2">
-          <p class="text-sm text-gray-700 dark:text-gray-200">
-            ¿Dar de baja a <span class="font-semibold">{{ archiveConfirmLabel }}</span>?
-          </p>
-          <p class="text-sm text-gray-500 dark:text-gray-400">
-            Dejará de aparecer en Mi Casa. Si lo necesita de nuevo, puede registrarlo otra vez o solicitar ayuda a administración.
-          </p>
-        </div>
-        <div hlmCardFooter class="gap-2 pb-[max(1rem,env(safe-area-inset-bottom))] sm:justify-end sm:pb-4">
-          <button hlmBtn type="button" class="h-11 flex-1 sm:flex-none" (click)="confirmArchive()" [disabled]="archiveConfirmBusy()">
-            {{ archiveConfirmBusy() ? 'Procesando…' : 'Dar de baja' }}
-          </button>
-          <button hlmBtn variant="outline" class="h-11 flex-1 sm:flex-none" type="button" (click)="closeArchiveConfirm()" [disabled]="archiveConfirmBusy()">Cancelar</button>
-        </div>
+      <div hlmCardContent class="space-y-2 p-4 md:p-5">
+        <p class="text-sm text-foreground">
+          ¿Dar de baja a <span class="font-semibold">{{ archiveConfirmLabel }}</span>?
+        </p>
+        <p class="text-sm text-muted-foreground">
+          Dejará de aparecer en Mi Casa. Si lo necesita de nuevo, puede registrarlo otra vez o solicitar ayuda a administración.
+        </p>
+      </div>
+      <div hlmCardFooter class="gap-2 pb-[max(1rem,env(safe-area-inset-bottom))] sm:justify-end sm:pb-4">
+        <button hlmBtn variant="outline" class="h-11 flex-1 sm:flex-none" type="button" (click)="closeArchiveConfirm()" [disabled]="archiveConfirmBusy()">Cancelar</button>
+        <button hlmBtn variant="destructive" type="button" class="h-11 flex-1 sm:flex-none" (click)="confirmArchive()" [disabled]="archiveConfirmBusy()">
+          {{ archiveConfirmBusy() ? 'Procesando…' : 'Dar de baja' }}
+        </button>
+      </div>
     </div>
   </div>
 }
-
-

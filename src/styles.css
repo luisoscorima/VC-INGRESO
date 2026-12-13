@@ -348,14 +348,18 @@ filter: brightness(1.07);
 }
 
 /* Pestañas subrayadas (mismo look que hlmTabsList variant="line") */
+/* Pestañas: control segmentado redondeado (único estilo en toda la app) */
 .vc-tabs {
-@apply flex min-w-0 gap-1 overflow-x-auto border-b border-border;
+@apply flex w-full min-w-0 max-w-full gap-1 overflow-x-auto rounded-xl bg-muted p-1 sm:w-fit;
+scrollbar-width: none;
 }
 .vc-tab {
-@apply -mb-px inline-flex h-11 shrink-0 items-center whitespace-nowrap border-b-2 border-transparent px-3 text-sm font-medium text-muted-foreground transition-colors hover:text-foreground;
+@apply inline-flex h-10 shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-lg border-0 px-3 text-sm font-medium text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring;
 }
-.vc-tab--active {
-@apply border-primary text-foreground;
+.vc-tab--active,
+.vc-tab[aria-selected='true'],
+.vc-tab[data-active] {
+@apply bg-card text-foreground shadow-xs;
 }
 
 /* Campo de búsqueda estándar */
@@ -718,7 +722,7 @@ color-scheme: light;
 --radius: 0.625rem;
 --background: oklch(1 0 0);
 /* Lienzo del área de contenido (detrás de las tarjetas). */
---canvas: oklch(0.972 0.003 75);
+--canvas: oklch(0.962 0.004 75);
 --foreground: oklch(0.147 0.004 49.25);
 --card: oklch(1 0 0);
 --card-foreground: oklch(0.147 0.004 49.25);
@@ -758,9 +762,9 @@ color-scheme: dark;
 --chart-5: oklch(0.765 0.177 163.223);
 --chart-6: oklch(0.712 0.194 13.428);
 /* Barra superior: azul fuerte */
---brand-bar: oklch(0.488 0.243 264.376);
---brand-bar-foreground: oklch(0.985 0 0);
---brand-bar-border: oklch(0.424 0.199 265.638);
+--brand-bar: oklch(0.29 0.08 266);
+--brand-bar-foreground: oklch(0.95 0.015 260);
+--brand-bar-border: oklch(0.36 0.09 266);
 --background: oklch(0.21 0.034 264.665);
 --foreground: oklch(0.985 0 0);
 --card: oklch(0.278 0.033 256.848);
@@ -796,4 +800,27 @@ color-scheme: dark;
 body {
 @apply bg-background text-foreground;
 }
+}
+/* Errores de validación junto al campo (directiva vcValidate) */
+@layer components {
+  :is(input, select, textarea)[aria-invalid='true'] {
+    border-color: var(--destructive) !important;
+    box-shadow: 0 0 0 3px color-mix(in oklab, var(--destructive) 18%, transparent);
+  }
+  .field-error {
+    margin-top: 0.375rem;
+    font-size: 0.8125rem;
+    line-height: 1.25rem;
+    font-weight: 500;
+    color: var(--destructive);
+  }
+}
+
+/* Scroll del documento bloqueado vía ModalScrollLock (html.vc-modal-open). */
+html.vc-modal-open,
+html.vc-modal-open body {
+  overflow: hidden;
+}
+.vc-modal-backdrop {
+  overscroll-behavior: contain;
 }

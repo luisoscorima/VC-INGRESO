@@ -9,6 +9,7 @@ import { HlmButtonImports } from '@spartan-ng/helm/button';
 import { HlmCardImports } from '@spartan-ng/helm/card';
 import { HlmInputImports } from '@spartan-ng/helm/input';
 import { AppShellBase } from '../app-shell.base';
+import { ModalBackdropDirective } from '../ui/modal-backdrop.directive';
 
 interface AnnouncementItem {
   id?: string | null;
@@ -43,6 +44,7 @@ interface SurveyItem {
         FormsModule,
         RouterLink,
         NgIcon,
+        ModalBackdropDirective,
         ...HlmButtonImports,
         ...HlmCardImports,
         ...HlmBadgeImports,

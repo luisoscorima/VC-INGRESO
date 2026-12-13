@@ -6,6 +6,9 @@ import { ToastService as ToastrService } from '../ui/toast.service';
 import { ApiService } from '../api.service';
 import { AuthService } from '../auth.service';
 import { NavPermissionService } from '../nav-permission.service';
+import { PageShellComponent } from '../ui/page-shell.component';
+import { FormSheetComponent } from '../ui/form-sheet.component';
+import { ConfirmDialogComponent } from '../ui/confirm-dialog.component';
 
 interface AnnouncementItem {
   id: number;
@@ -26,7 +29,7 @@ interface AnnouncementItem {
     templateUrl: './announcements.component.html',
     styleUrls: ['./announcements.component.css'],
     standalone: true,
-    imports: [CommonModule, FormsModule, SpartanSharedModule]
+    imports: [CommonModule, FormsModule, SpartanSharedModule, PageShellComponent, FormSheetComponent, ConfirmDialogComponent]
 })
 export class AnnouncementsComponent implements OnInit {
   loading = false;
@@ -36,6 +39,10 @@ export class AnnouncementsComponent implements OnInit {
 
   editingId: number | null = null;
   form = this.emptyForm();
+  /** Hoja de crear/editar visible. */
+  formOpen = false;
+  /** Comunicado pendiente de confirmar activar/inhabilitar. */
+  pendingToggle: AnnouncementItem | null = null;
 
   constructor(
     public readonly auth: AuthService,
@@ -96,10 +103,24 @@ export class AnnouncementsComponent implements OnInit {
       image_url: String(row.image_url ?? ''),
       is_active: !!row.is_active
     };
+    this.formOpen = true;
+  }
+
+  openCreate(): void {
+    this.startCreate();
+    this.formOpen = true;
+  }
+
+  closeForm(): void {
+    if (this.saving) {
+      return;
+    }
+    this.formOpen = false;
+    this.startCreate();
   }
 
   cancelEdit(): void {
-    this.startCreate();
+    this.closeForm();
   }
 
   save(): void {
@@ -131,6 +152,7 @@ export class AnnouncementsComponent implements OnInit {
       next: () => {
         this.saving = false;
         this.toastr.success(this.editingId ? 'Comunicado actualizado.' : 'Comunicado creado.');
+        this.formOpen = false;
         this.startCreate();
         this.loadRows();
       },
@@ -141,16 +163,31 @@ export class AnnouncementsComponent implements OnInit {
     });
   }
 
+  askToggle(row: AnnouncementItem): void {
+    this.pendingToggle = row;
+  }
+
+  confirmToggle(): void {
+    const row = this.pendingToggle;
+    this.pendingToggle = null;
+    if (row) {
+      this.toggleRowActive(row);
+    }
+  }
+
+  /** "2026-12-01 10:00:00" → "01/12/2026 10:00" (sin DatePipe: Safari no parsea fecha con espacio). */
+  formatWhen(value: string | null | undefined): string {
+    const m = /^(\d{4})-(\d{2})-(\d{2})[ T]?(\d{2})?:?(\d{2})?/.exec(String(value ?? '').trim());
+    if (!m) return '';
+    return `${m[3]}/${m[2]}/${m[1]}` + (m[4] ? ` ${m[4]}:${m[5] ?? '00'}` : '');
+  }
+
   toggleRowActive(row: AnnouncementItem): void {
     if (!this.canManageAnnouncements) {
       this.toastr.error('Solo administradores.');
       return;
     }
     const nextState = !row.is_active;
-    const ok = window.confirm(`¿Cambiar estado de "${row.title}" a ${nextState ? 'Activo' : 'Inactivo'}?`);
-    if (!ok) {
-      return;
-    }
     const payload = {
       title: String(row.title ?? '').trim(),
       message: String(row.message ?? '').trim(),

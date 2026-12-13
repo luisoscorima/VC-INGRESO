@@ -15,16 +15,12 @@
     }
   </div>
 
-  <div class="mb-4 flex gap-1 border-b border-border" role="tablist">
+  <div class="vc-tabs mb-4" role="tablist">
     <button
       type="button"
       role="tab"
-      class="h-11 border-b-2 px-4 text-sm font-medium"
-      [attr.data-active]="activeTab() === 'users' ? true : null"
-      [class.border-primary]="activeTab() === 'users'"
-      [class.text-primary]="activeTab() === 'users'"
-      [class.border-transparent]="activeTab() !== 'users'"
-      [class.text-muted-foreground]="activeTab() !== 'users'"
+      class="vc-tab"
+      [attr.aria-selected]="activeTab() === 'users'"
       (click)="setActiveTab('users')"
     >
       Usuarios
@@ -32,12 +28,8 @@
     <button
       type="button"
       role="tab"
-      class="h-11 border-b-2 px-4 text-sm font-medium"
-      [attr.data-active]="activeTab() === 'persons' ? true : null"
-      [class.border-primary]="activeTab() === 'persons'"
-      [class.text-primary]="activeTab() === 'persons'"
-      [class.border-transparent]="activeTab() !== 'persons'"
-      [class.text-muted-foreground]="activeTab() !== 'persons'"
+      class="vc-tab"
+      [attr.aria-selected]="activeTab() === 'persons'"
       (click)="setActiveTab('persons')"
     >
       Personas
@@ -158,23 +150,9 @@
 </app-page-shell>
 
 @if (showGiveAccessModal()) {
-  <div
-    class="fixed inset-0 z-50 flex items-end justify-center bg-black/50 p-0 sm:items-center sm:p-4"
-    (click)="closeUserModals()"
-  >
-    <div
-      hlmCard
-      class="max-h-[92dvh] w-full overflow-y-auto rounded-b-none sm:max-w-lg sm:rounded-xl"
-      (click)="$event.stopPropagation()"
-    >
-      <header hlmCardHeader class="flex flex-row items-center justify-between">
-        <h3 hlmCardTitle>Dar acceso al sistema</h3>
-        <button type="button" hlmBtn variant="ghost" size="icon" class="h-11 w-11" (click)="closeUserModals()" aria-label="Cerrar">
-          <ng-icon name="lucideX" size="1.1rem" />
-        </button>
-      </header>
+  <app-form-sheet title="Dar acceso al sistema" size="md" (closed)="closeUserModals()">
       @if (giveAccessPerson) {
-        <div hlmCardContent class="space-y-4">
+        <div class="flex flex-col gap-4">
           <p class="text-sm text-muted-foreground">
             {{ giveAccessPerson.paternal_surname }} {{ giveAccessPerson.maternal_surname }} {{ giveAccessPerson.first_name }}
             ({{ giveAccessPerson.doc_number }})
@@ -197,33 +175,20 @@
           </div>
         </div>
       }
-      <div hlmCardFooter class="gap-2 pb-[max(1rem,env(safe-area-inset-bottom))] sm:pb-4">
-        <button hlmBtn variant="outline" type="button" class="h-11 flex-1" (click)="closeUserModals()">Cancelar</button>
-        <button hlmBtn type="button" class="h-11 flex-1" (click)="saveGiveAccess()" [disabled]="savingGiveAccess()">
-          {{ savingGiveAccess() ? 'Guardando...' : 'Crear usuario' }}
-        </button>
-      </div>
-    </div>
-  </div>
+    <button sheetFooter hlmBtn variant="outline" type="button" class="h-11" (click)="closeUserModals()">Cancelar</button>
+    <button sheetFooter vcValidate hlmBtn type="button" class="h-11" (click)="saveGiveAccess()" [disabled]="savingGiveAccess()">
+      {{ savingGiveAccess() ? 'Guardando...' : 'Crear usuario' }}
+    </button>
+  </app-form-sheet>
 }
 
 @if (showNewUserModal()) {
-  <div
-    class="fixed inset-0 z-50 flex items-end justify-center bg-black/50 p-0 sm:items-center sm:p-4"
-    (click)="closeUserModals()"
+  <app-form-sheet
+    [title]="modalMode === 'persons' ? 'Nueva persona' : 'Nuevo usuario'"
+    size="lg"
+    (closed)="closeUserModals()"
   >
-    <div
-      hlmCard
-      class="max-h-[92dvh] w-full overflow-y-auto rounded-b-none sm:max-w-4xl sm:rounded-xl"
-      (click)="$event.stopPropagation()"
-    >
-      <header hlmCardHeader class="flex flex-row items-center justify-between">
-        <h3 hlmCardTitle>{{ modalMode === 'persons' ? 'Nueva persona' : 'Nuevo usuario' }}</h3>
-        <button type="button" hlmBtn variant="ghost" size="icon" class="h-11 w-11" (click)="closeUserModals()" aria-label="Cerrar">
-          <ng-icon name="lucideX" size="1.1rem" />
-        </button>
-      </header>
-      <div hlmCardContent class="grid grid-cols-1 gap-4 sm:grid-cols-2">
+    <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
         <div class="border-b border-border pb-2 sm:col-span-2">
           <p class="text-sm font-semibold">Datos personales y residencia</p>
           <p class="text-xs text-muted-foreground">Datos de la persona y su vivienda</p>
@@ -362,32 +327,19 @@
           <div class="relative h-6 w-11 rounded-full bg-muted peer-checked:bg-primary after:absolute after:start-[2px] after:top-[2px] after:h-5 after:w-5 after:rounded-full after:border after:bg-background after:transition-all peer-checked:after:translate-x-full peer-disabled:opacity-50"></div>
           <span class="text-sm font-medium">Forzar cambio de contraseña en primer inicio</span>
         </label>
-      </div>
-      <div hlmCardFooter class="gap-2 pb-[max(1rem,env(safe-area-inset-bottom))] sm:pb-4">
-        <button hlmBtn variant="outline" type="button" class="h-11 flex-1" (click)="closeUserModals()">Cancelar</button>
-        <button hlmBtn type="button" class="h-11 flex-1" (click)="saveNewUser()">Guardar</button>
-      </div>
     </div>
-  </div>
+    <button sheetFooter hlmBtn variant="outline" type="button" class="h-11" (click)="closeUserModals()">Cancelar</button>
+    <button sheetFooter vcValidate hlmBtn type="button" class="h-11" (click)="saveNewUser()">Guardar</button>
+  </app-form-sheet>
 }
 
 @if (showEditUserModal()) {
-  <div
-    class="fixed inset-0 z-50 flex items-end justify-center bg-black/50 p-0 sm:items-center sm:p-4"
-    (click)="closeUserModals()"
+  <app-form-sheet
+    [title]="modalMode === 'persons' ? 'Editar persona' : 'Editar usuario'"
+    size="lg"
+    (closed)="closeUserModals()"
   >
-    <div
-      hlmCard
-      class="max-h-[92dvh] w-full overflow-y-auto rounded-b-none sm:max-w-4xl sm:rounded-xl"
-      (click)="$event.stopPropagation()"
-    >
-      <header hlmCardHeader class="flex flex-row items-center justify-between">
-        <h3 hlmCardTitle>{{ modalMode === 'persons' ? 'Editar persona' : 'Editar usuario' }}</h3>
-        <button type="button" hlmBtn variant="ghost" size="icon" class="h-11 w-11" (click)="closeUserModals()" aria-label="Cerrar">
-          <ng-icon name="lucideX" size="1.1rem" />
-        </button>
-      </header>
-      <div hlmCardContent class="grid grid-cols-1 gap-4 sm:grid-cols-2">
+    <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
         <div class="border-b border-border pb-2 sm:col-span-2">
           <p class="text-sm font-semibold">Datos personales y residencia</p>
           <p class="text-xs text-muted-foreground">Datos de la persona y su vivienda</p>
@@ -504,11 +456,8 @@
           <div class="relative h-6 w-11 rounded-full bg-muted peer-checked:bg-primary after:absolute after:start-[2px] after:top-[2px] after:h-5 after:w-5 after:rounded-full after:border after:bg-background after:transition-all peer-checked:after:translate-x-full"></div>
           <span class="text-sm font-medium">Forzar cambio de contraseña en próximo inicio</span>
         </label>
-      </div>
-      <div hlmCardFooter class="gap-2 pb-[max(1rem,env(safe-area-inset-bottom))] sm:pb-4">
-        <button hlmBtn variant="outline" type="button" class="h-11 flex-1" (click)="closeUserModals()">Cancelar</button>
-        <button hlmBtn type="button" class="h-11 flex-1" (click)="saveEditUser()">Guardar</button>
-      </div>
     </div>
-  </div>
+    <button sheetFooter hlmBtn variant="outline" type="button" class="h-11" (click)="closeUserModals()">Cancelar</button>
+    <button sheetFooter vcValidate hlmBtn type="button" class="h-11" (click)="saveEditUser()">Guardar</button>
+  </app-form-sheet>
 }

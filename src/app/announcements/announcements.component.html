@@ -1,130 +1,157 @@
-<div class="vc-page min-h-screen">
-  <div class="vc-page-inner vc-card bg-white dark:bg-gray-800/90 p-4 sm:p-6">
-    <h2 class="text-xl font-semibold text-gray-900 dark:text-white mb-1">Gestión de comunicados</h2>
-    <p class="text-sm text-gray-500 dark:text-gray-400 mb-6">
-      Solo administradores pueden crear, editar o inhabilitar comunicados.
+<app-page-shell title="Comunicados" subtitle="Avisos que ven los vecinos al ingresar a la app.">
+  @if (canManageAnnouncements) {
+    <button pageActions hlmBtn type="button" class="h-11 w-full sm:w-auto" (click)="openCreate()">
+      <ng-icon name="lucidePlus" size="1.1rem" />
+      Nuevo comunicado
+    </button>
+  } @else {
+    <p class="mb-4 rounded-lg border border-border bg-muted/50 p-3 text-sm text-muted-foreground">
+      Solo lectura: no tienes permiso para crear o editar comunicados.
     </p>
+  }
 
-    @if (!canManageAnnouncements) {
-      <div class="rounded-lg border border-amber-200 dark:border-amber-800 p-4 mb-6 text-amber-800 dark:text-amber-200 text-sm">
-        Solo lectura: no tienes permiso para crear o editar comunicados.
-      </div>
-    }
-
-    @if (canManageAnnouncements) {
-      <section class="rounded-xl border border-gray-200 dark:border-gray-700 bg-gray-50/70 dark:bg-gray-900/20 p-4 mb-6">
-        <div class="flex items-center justify-between mb-3">
-          <h3 class="text-sm font-semibold text-gray-800 dark:text-gray-200">
-            {{ editingId ? 'Editar comunicado' : 'Nuevo comunicado' }}
-          </h3>
-          @if (editingId) {
-            <button type="button" (click)="cancelEdit()"
-              class="text-sm text-gray-600 dark:text-gray-300 hover:underline">
-              Cancelar edición
-            </button>
-          }
-        </div>
-        <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
-          <label class="block md:col-span-2">
-            <span class="text-xs font-medium text-gray-600 dark:text-gray-400">Título</span>
-            <input hlmInput[(ngModel)]="form.title" type="text" />
-          </label>
-          <label class="block md:col-span-2">
-            <span class="text-xs font-medium text-gray-600 dark:text-gray-400">Mensaje</span>
-            <textarea hlmTextarea [(ngModel)]="form.message" rows="4" ></textarea>
-          </label>
-          <label class="block">
-            <span class="text-xs font-medium text-gray-600 dark:text-gray-400">Inicio (opcional)</span>
-            <input hlmInput[(ngModel)]="form.start_at" type="datetime-local" />
-          </label>
-          <label class="block">
-            <span class="text-xs font-medium text-gray-600 dark:text-gray-400">Fin (opcional)</span>
-            <input hlmInput[(ngModel)]="form.end_at" type="datetime-local" />
-          </label>
-          <label class="block">
-            <span class="text-xs font-medium text-gray-600 dark:text-gray-400">Texto del botón (opcional)</span>
-            <input hlmInput[(ngModel)]="form.cta_label" type="text" />
-          </label>
-          <label class="block">
-            <span class="text-xs font-medium text-gray-600 dark:text-gray-400">URL del botón (opcional)</span>
-            <input hlmInput[(ngModel)]="form.cta_url" type="text" placeholder="#/documentos o https://..." />
-          </label>
-          <label class="block">
-            <span class="text-xs font-medium text-gray-600 dark:text-gray-400">Imagen (URL opcional)</span>
-            <input hlmInput[(ngModel)]="form.image_url" type="text" placeholder="/uploads/public/announcements/..." />
-          </label>
-          <label class="block">
-            <span class="text-xs font-medium text-gray-600 dark:text-gray-400">Subir imagen</span>
-            <input type="file" accept="image/jpeg,image/png,image/webp,image/gif" (change)="onAnnouncementImageSelected($event)" class="vc-field" />
-            <p class="mt-1 text-xs text-gray-500 dark:text-gray-400">Sube JPG, PNG, WEBP o GIF (max 8MB).</p>
-          </label>
-        </div>
-        <label class="mt-3 inline-flex items-center gap-2 text-sm text-gray-700 dark:text-gray-300">
-          <input type="checkbox" [(ngModel)]="form.is_active" />
-          Activo
-        </label>
-        @if (announcementImagePreview()) {
-          <div class="mt-3">
-            <p class="text-xs font-medium text-gray-600 dark:text-gray-400 mb-2">Vista previa</p>
-            <img [src]="announcementImagePreview() || ''" alt="Vista previa comunicado"
-              class="max-h-44 rounded-lg border border-gray-200 dark:border-gray-600 object-cover" />
+  @if (loading) {
+    <p class="py-10 text-center text-sm text-muted-foreground">Cargando…</p>
+  } @else if (announcements.length === 0) {
+    <div class="flex flex-col items-center gap-3 rounded-lg border border-border px-4 py-10 text-center">
+      <span class="icon-chip tone-sky"><ng-icon name="lucideMegaphone" size="1.25rem" /></span>
+      <p class="text-sm text-muted-foreground">Aún no hay comunicados.</p>
+      @if (canManageAnnouncements) {
+        <button hlmBtn variant="outline" type="button" class="h-11" (click)="openCreate()">Crear el primero</button>
+      }
+    </div>
+  } @else {
+    <ul class="flex flex-col gap-3" role="list">
+      @for (a of announcements; track a.id) {
+        <li class="rounded-lg border border-border bg-card p-4" [class.opacity-70]="!a.is_active">
+          <div class="flex gap-3">
+            @if (a.image_url) {
+              <img
+                [src]="announcementRowImage(a.image_url) || ''"
+                alt=""
+                class="size-16 shrink-0 rounded-md border border-border object-cover sm:size-20"
+              />
+            }
+            <div class="min-w-0 flex-1">
+              <div class="flex flex-wrap items-center gap-2">
+                <h3 class="font-semibold text-foreground">{{ a.title }}</h3>
+                <span hlmBadge [variant]="a.is_active ? 'default' : 'secondary'">{{ a.is_active ? 'Activo' : 'Inactivo' }}</span>
+              </div>
+              <p class="mt-1 line-clamp-3 whitespace-pre-line text-sm text-muted-foreground">{{ a.message }}</p>
+              <p class="mt-2 text-xs text-muted-foreground">
+                @if (a.start_at || a.end_at) {
+                  Visible {{ a.start_at ? 'desde ' + formatWhen(a.start_at) : '' }}
+                  {{ a.end_at ? 'hasta ' + formatWhen(a.end_at) : '' }}
+                } @else {
+                  Sin fecha límite
+                }
+              </p>
+            </div>
           </div>
-        }
-        <div class="mt-4">
-          <button hlmBtn type="button" [disabled]="saving || uploadingImage" (click)="save()" class="inline-flex items-center gap-2 disabled:opacity-60">
-            <ng-icon name="lucideSave" class="!text-lg !w-5 !h-5" />
-            {{ editingId ? 'Actualizar' : 'Crear' }}
-          </button>
+          @if (canManageAnnouncements) {
+            <div class="mt-3 flex justify-end gap-2 border-t border-border pt-3">
+              <button hlmBtn variant="ghost" type="button" class="h-11" (click)="askToggle(a)">
+                {{ a.is_active ? 'Inhabilitar' : 'Activar' }}
+              </button>
+              <button hlmBtn variant="outline" type="button" class="h-11" (click)="editRow(a)">
+                <ng-icon name="lucidePencil" size="1rem" />
+                Editar
+              </button>
+            </div>
+          }
+        </li>
+      }
+    </ul>
+  }
+</app-page-shell>
+
+@if (formOpen) {
+  <app-form-sheet
+    [title]="editingId ? 'Editar comunicado' : 'Nuevo comunicado'"
+    description="Título y mensaje son obligatorios."
+    (closed)="closeForm()"
+  >
+    <div class="flex flex-col gap-6">
+      <section class="flex flex-col gap-3">
+        <div class="flex flex-col gap-1.5">
+          <label hlmLabel for="ann-title">Título</label>
+          <input id="ann-title" hlmInput class="h-11" [(ngModel)]="form.title" type="text" maxlength="150" />
+        </div>
+        <div class="flex flex-col gap-1.5">
+          <label hlmLabel for="ann-message">Mensaje</label>
+          <textarea id="ann-message" hlmTextarea [(ngModel)]="form.message" rows="5"></textarea>
         </div>
       </section>
-    }
 
-    <section>
-      <h3 class="text-sm font-semibold text-gray-700 dark:text-gray-300 mb-3">Comunicados registrados</h3>
-      @if (loading) {
-        <div class="text-sm text-gray-500 dark:text-gray-400">Cargando...</div>
-      }
-      @if (!loading && announcements.length === 0) {
-        <div class="rounded-lg border border-dashed border-gray-300 dark:border-gray-600 p-5 text-center text-sm text-gray-600 dark:text-gray-400">
-          No hay comunicados registrados.
+      <section class="flex flex-col gap-3">
+        <h3 class="text-sm font-semibold text-foreground">Imagen <span class="font-normal text-muted-foreground">(opcional)</span></h3>
+        @if (announcementImagePreview()) {
+          <div class="flex items-center gap-3">
+            <img [src]="announcementImagePreview() || ''" alt="Vista previa" class="h-24 rounded-md border border-border object-cover" />
+            <button hlmBtn variant="ghost" type="button" class="h-11" (click)="form.image_url = ''">Quitar</button>
+          </div>
+        }
+        <label
+          class="flex h-11 cursor-pointer items-center justify-center gap-2 rounded-md border border-dashed border-input px-3 text-sm font-medium text-foreground hover:bg-muted/50"
+          [class.pointer-events-none]="uploadingImage"
+          [class.opacity-60]="uploadingImage"
+        >
+          <ng-icon name="lucideUpload" size="1rem" />
+          {{ uploadingImage ? 'Subiendo…' : (form.image_url ? 'Cambiar imagen' : 'Subir imagen') }}
+          <input type="file" class="sr-only" accept="image/jpeg,image/png,image/webp,image/gif" (change)="onAnnouncementImageSelected($event)" />
+        </label>
+        <p class="text-xs text-muted-foreground">JPG, PNG, WEBP o GIF, máximo 8 MB.</p>
+      </section>
+
+      <section class="flex flex-col gap-3">
+        <h3 class="text-sm font-semibold text-foreground">Cuándo se muestra <span class="font-normal text-muted-foreground">(opcional)</span></h3>
+        <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
+          <div class="flex flex-col gap-1.5">
+            <label hlmLabel for="ann-start">Desde</label>
+            <input id="ann-start" hlmInput class="h-11" [(ngModel)]="form.start_at" type="datetime-local" />
+          </div>
+          <div class="flex flex-col gap-1.5">
+            <label hlmLabel for="ann-end">Hasta</label>
+            <input id="ann-end" hlmInput class="h-11" [(ngModel)]="form.end_at" type="datetime-local" />
+          </div>
         </div>
-      }
+      </section>
 
-      @if (!loading && announcements.length > 0) {
-        <ul class="space-y-3">
-          @for (a of announcements; track a) {
-            <li class="rounded-xl border border-gray-200 dark:border-gray-600 p-4 bg-gray-50/70 dark:bg-gray-700/30">
-              <div class="flex items-start justify-between gap-3">
-                <div>
-                  <p class="font-semibold text-gray-900 dark:text-white">{{ a.title }}</p>
-                  <p class="text-sm text-gray-600 dark:text-gray-400 whitespace-pre-line mt-1">{{ a.message }}</p>
-                  @if (a.image_url) {
-                    <img [src]="announcementRowImage(a.image_url) || ''" alt="Imagen comunicado"
-                      class="mt-2 max-h-24 rounded border border-gray-200 dark:border-gray-600 object-cover" />
-                  }
-                  <p class="text-xs text-gray-500 dark:text-gray-400 mt-2">
-                    Inicio: {{ a.start_at || '—' }} | Fin: {{ a.end_at || '—' }} | Estado: {{ a.is_active ? 'Activo' : 'Inactivo' }}
-                  </p>
-                </div>
-                @if (canManageAnnouncements) {
-                  <div class="flex items-center gap-3">
-                    <button type="button" (click)="editRow(a)"
-                      class="inline-flex items-center gap-1 rounded-lg border border-gray-300 dark:border-gray-600 px-3 py-1.5 text-xs font-medium text-gray-700 dark:text-gray-200 hover:bg-gray-100 dark:hover:bg-gray-700">
-                      <ng-icon name="lucidePencil" class="!text-base !w-4 !h-4" />
-                      Editar
-                    </button>
-                    <label class="inline-flex items-center gap-2 text-xs font-medium text-gray-700 dark:text-gray-300">
-                      <input type="checkbox" [checked]="a.is_active" (change)="toggleRowActive(a)" />
-                      {{ a.is_active ? 'Activo' : 'Inactivo' }}
-                    </label>
-                  </div>
-                }
-              </div>
-            </li>
-          }
-        </ul>
-      }
-    </section>
-  </div>
-</div>
+      <section class="flex flex-col gap-3">
+        <h3 class="text-sm font-semibold text-foreground">Botón de acción <span class="font-normal text-muted-foreground">(opcional)</span></h3>
+        <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
+          <div class="flex flex-col gap-1.5">
+            <label hlmLabel for="ann-cta-label">Texto del botón</label>
+            <input id="ann-cta-label" hlmInput class="h-11" [(ngModel)]="form.cta_label" type="text" placeholder="Ej. Ver documento" />
+          </div>
+          <div class="flex flex-col gap-1.5">
+            <label hlmLabel for="ann-cta-url">Enlace</label>
+            <input id="ann-cta-url" hlmInput class="h-11" [(ngModel)]="form.cta_url" type="text" placeholder="#/documents o https://…" />
+          </div>
+        </div>
+      </section>
 
+      <label class="flex min-h-11 items-center justify-between gap-3 rounded-lg border border-border px-3">
+        <span class="text-sm font-medium text-foreground">Visible para los vecinos</span>
+        <input type="checkbox" class="size-5 accent-[var(--primary)]" [(ngModel)]="form.is_active" />
+      </label>
+    </div>
+
+    <button sheetFooter hlmBtn variant="outline" type="button" class="h-11" (click)="closeForm()">Cancelar</button>
+    <button vcValidate sheetFooter hlmBtn type="button" class="h-11" [disabled]="saving || uploadingImage" (click)="save()">
+      {{ saving ? 'Guardando…' : (editingId ? 'Guardar cambios' : 'Publicar') }}
+    </button>
+  </app-form-sheet>
+}
+
+@if (pendingToggle) {
+  <app-confirm-dialog
+    [title]="pendingToggle.is_active ? '¿Inhabilitar comunicado?' : '¿Activar comunicado?'"
+    [description]="pendingToggle.is_active ? '«' + pendingToggle.title + '» dejará de mostrarse a los vecinos.' : '«' + pendingToggle.title + '» se mostrará a los vecinos.'"
+    [confirmLabel]="pendingToggle.is_active ? 'Inhabilitar' : 'Activar'"
+    [destructive]="pendingToggle.is_active"
+    (confirmed)="confirmToggle()"
+    (cancelled)="pendingToggle = null"
+    (click)="pendingToggle = null"
+  />
+}

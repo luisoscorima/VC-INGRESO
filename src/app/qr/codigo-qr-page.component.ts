@@ -16,7 +16,7 @@ import { QrScannerComponent } from './qr-scanner.component';
     imports: [SpartanSharedModule, NgIcon, ...HlmButtonImports, ...HlmCardImports, QrScannerComponent],
     providers: [provideIcons({ lucideQrCode })],
     template: `
-    <div class="codigo-qr-page min-h-screen bg-gray-50 px-4 pb-8 pt-2 dark:bg-gray-900 sm:pt-3">
+    <div class="codigo-qr-page min-h-screen bg-muted px-4 pb-8 pt-2 sm:pt-3">
       <div class="mx-auto max-w-4xl">
         @if (auth.isStaff()) {
           <app-qr-scanner />
@@ -59,7 +59,7 @@ import { QrScannerComponent } from './qr-scanner.component';
               <button
                 type="button"
                 (click)="closeMyQrDialog()"
-                class="text-gray-400 hover:text-gray-600 dark:hover:text-white">
+                class="text-muted-foreground hover:text-foreground">
                 <svg class="w-5 h-5" fill="currentColor" viewBox="0 0 20 20">
                   <path
                     fill-rule="evenodd"
@@ -68,7 +68,7 @@ import { QrScannerComponent } from './qr-scanner.component';
                 </svg>
               </button>
             </div>
-            <p class="text-sm text-gray-600 dark:text-gray-300 px-2 mb-3">
+            <p class="mb-3 px-2 text-sm text-muted-foreground">
               Válido unos 90 días. No lo publique en redes abiertas.
             </p>
             @if (myQrDataUrl) {
@@ -92,16 +92,13 @@ import { QrScannerComponent } from './qr-scanner.component';
         padding: 1rem;
       }
       .photo-view-modal {
-        background: #fff;
+        background: var(--card);
+        color: var(--card-foreground);
         border-radius: 12px;
         max-width: 100%;
         width: 360px;
         padding: 1rem;
         box-shadow: 0 20px 50px rgba(0, 0, 0, 0.3);
-      }
-      .dark .photo-view-modal {
-        background: #1f2937;
-        color: #f3f4f6;
       }
       .photo-view-header {
         display: flex;

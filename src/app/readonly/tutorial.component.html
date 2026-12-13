@@ -1,135 +1,122 @@
-<div class="vc-page min-h-screen">
-  <div class="vc-page-inner vc-card bg-white dark:bg-gray-800/90 p-4 sm:p-6 max-w-5xl mx-auto">
-    <h2 class="text-xl font-semibold text-gray-900 dark:text-white mb-1">Tutoriales</h2>
-    <p class="text-sm text-gray-500 dark:text-gray-400 mb-6">
-      Videos organizados por tema.
-    </p>
+<app-page-shell title="Tutoriales" subtitle="Videos cortos organizados por tema.">
+  @if (auth.isAdministratorRole()) {
+    <div pageActions class="grid grid-cols-2 gap-2 sm:flex">
+      <button hlmBtn variant="outline" type="button" class="h-11" (click)="sheet = 'topic'">
+        <ng-icon name="lucideListPlus" size="1.1rem" />
+        Nuevo tema
+      </button>
+      <button hlmBtn type="button" class="h-11" [disabled]="topics.length === 0" (click)="sheet = 'video'">
+        <ng-icon name="lucideVideo" size="1.1rem" />
+        Agregar video
+      </button>
+    </div>
+  }
 
-    @if (auth.isAdministratorRole()) {
-      <div class="mb-6 rounded-xl border border-gray-200 dark:border-gray-700 bg-gray-50/60 dark:bg-gray-900/20 p-4">
-        <button hlmBtn type="button" (click)="toggleEditor()" class="w-full flex items-center justify-between !px-3 !py-2 text-sm font-semibold mb-3">
-          <span>Administrar tutoriales</span>
-          <ng-icon name="lucideChevronDown" class="!text-base !w-4 !h-4 transition-transform duration-200" [class.rotate-180]="editorOpen" />
-        </button>
-        @if (editorOpen) {
-          <div class="space-y-4">
-            <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
-              <label class="block">
-                <span class="text-xs font-medium text-gray-600 dark:text-gray-400">Nuevo tema</span>
-                <input [(ngModel)]="draftTopicTitle" type="text" placeholder="Título del tema"
-                  class="mt-1 w-full rounded-lg border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-800 px-3 py-2 text-sm text-gray-900 dark:text-gray-100 focus:outline-none focus:ring-2 focus:ring-amber-500" />
-                </label>
-                <label class="block">
-                  <span class="text-xs font-medium text-gray-600 dark:text-gray-400">Descripción (opcional)</span>
-                  <input [(ngModel)]="draftTopicDescription" type="text" placeholder="Descripción breve"
-                    class="mt-1 w-full rounded-lg border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-800 px-3 py-2 text-sm text-gray-900 dark:text-gray-100 focus:outline-none focus:ring-2 focus:ring-amber-500" />
-                  </label>
-                </div>
-                <button type="button" [disabled]="saving" (click)="addTopic()"
-                  class="inline-flex items-center gap-2 rounded-lg bg-amber-600 px-3 py-2 text-sm font-medium text-white hover:bg-amber-700 disabled:opacity-60 focus:outline-none focus:ring-2 focus:ring-amber-500">
-                  <ng-icon name="lucideListPlus" class="!text-lg !w-5 !h-5" />
-                  Agregar tema
-                </button>
-                <div class="border-t border-gray-200 dark:border-gray-700 pt-4 space-y-3">
-                  <label class="block">
-                    <span class="text-xs font-medium text-gray-600 dark:text-gray-400">Tema para el video</span>
-                    <select [(ngModel)]="selectedTopicIndex"
-                      class="mt-1 w-full rounded-lg border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-800 px-3 py-2 text-sm text-gray-900 dark:text-gray-100 focus:outline-none focus:ring-2 focus:ring-amber-500">
-                      <option [ngValue]="null">Seleccione un tema</option>
-                      @for (t of topics; track t; let i = $index) {
-                        <option [ngValue]="i">{{ t.title }}</option>
-                      }
-                    </select>
-                  </label>
-                  <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
-                    <label class="block">
-                      <span class="text-xs font-medium text-gray-600 dark:text-gray-400">Título del video</span>
-                      <input [(ngModel)]="draftVideoTitle" type="text"
-                        class="mt-1 w-full rounded-lg border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-800 px-3 py-2 text-sm text-gray-900 dark:text-gray-100 focus:outline-none focus:ring-2 focus:ring-amber-500" />
-                      </label>
-                      <label class="block">
-                        <span class="text-xs font-medium text-gray-600 dark:text-gray-400">YouTube ID o URL</span>
-                        <input [(ngModel)]="draftYoutubeId" type="text" placeholder="97ESs0ZXTnQ o https://youtube.com/watch?v=..."
-                          class="mt-1 w-full rounded-lg border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-800 px-3 py-2 text-sm text-gray-900 dark:text-gray-100 focus:outline-none focus:ring-2 focus:ring-amber-500" />
-                        </label>
-                      </div>
-                      <button type="button" [disabled]="saving" (click)="addVideo()"
-                        class="inline-flex items-center gap-2 rounded-lg bg-amber-600 px-3 py-2 text-sm font-medium text-white hover:bg-amber-700 disabled:opacity-60 focus:outline-none focus:ring-2 focus:ring-amber-500">
-                        <ng-icon name="lucideVideo" class="!text-lg !w-5 !h-5" />
-                        Agregar video
-                      </button>
-                    </div>
-                  </div>
-                }
-              </div>
-            }
-
-            @if (loading) {
-              <div class="text-sm text-gray-500 dark:text-gray-400 mb-4">Cargando...</div>
-            }
-
-            @if (!loading && topics.length === 0) {
-              <div class="rounded-lg border border-dashed border-gray-300 dark:border-gray-600 p-6 text-center text-gray-600 dark:text-gray-400">
-                <p class="mb-1">Aún no hay temas configurados.</p>
-                @if (auth.isAdministratorRole()) {
-                  <p class="text-sm">Use el panel de administración para agregar videos.</p>
-                }
-              </div>
-            }
-
-            @if (topics.length > 0) {
-              <div class="space-y-3">
-                @for (topic of topics; track topic; let ti = $index) {
-                  <section class="mb-2 rounded-lg border border-gray-200 p-4 dark:border-gray-700 dark:bg-gray-800/80">
-                    <h3 class="mb-3 text-gray-900 dark:text-white font-medium">{{ topic.title }}</h3>
-                    <div class="flex items-start justify-between gap-3 mb-3">
-                      @if (topic.description) {
-                        <p class="text-sm text-gray-600 dark:text-gray-400">{{ topic.description }}</p>
-                      }
-                      @if (auth.isAdministratorRole()) {
-                        <button type="button" [disabled]="saving" (click)="removeTopic(ti)"
-                          class="shrink-0 inline-flex items-center gap-1 rounded-lg border border-red-300 dark:border-red-800 px-2 py-1 text-xs text-red-700 dark:text-red-300 hover:bg-red-50 dark:hover:bg-red-950/40 disabled:opacity-60">
-                          <ng-icon name="lucideTrash2" class="!text-base !w-4 !h-4" />
-                          Tema
-                        </button>
-                      }
-                    </div>
-                    @if (topic.videos.length === 0) {
-                      <div class="text-sm text-gray-500 dark:text-gray-400 italic">
-                        Sin videos en este tema.
-                      </div>
-                    }
-                    @if (topic.videos.length > 0) {
-                      <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
-                        @for (v of topic.videos; track v; let vi = $index) {
-                          <div class="rounded-xl border border-gray-200 dark:border-gray-700 bg-white/70 dark:bg-gray-900/40 p-4 shadow-sm">
-                            <div class="flex items-center justify-between gap-2 mb-2">
-                              <h3 class="text-sm font-semibold text-gray-800 dark:text-gray-200">{{ v.title }}</h3>
-                              @if (auth.isAdministratorRole()) {
-                                <button type="button" [disabled]="saving" (click)="removeVideo(ti, vi)"
-                                  class="inline-flex items-center rounded-md p-1 text-red-600 hover:bg-red-50 dark:hover:bg-red-950/40 disabled:opacity-60"
-                                  title="Quitar video">
-                                  <ng-icon name="lucideX" class="!text-base !w-4 !h-4" />
-                                </button>
-                              }
-                            </div>
-                            <div class="relative w-full overflow-hidden rounded-lg bg-black aspect-video shadow-md">
-                              <iframe
-                                [title]="v.title"
-                                [src]="embedUrl(v.youtubeId)"
-                                class="absolute inset-0 h-full w-full border-0"
-                                loading="lazy"
-                                allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
-                                allowfullscreen>
-                              </iframe>
-                            </div>
-                          </div>
-                        }
-                      </div>
-                    }
-                  </section>
-                }
-              </div>
+  @if (loading) {
+    <p class="py-6 text-center text-sm text-muted-foreground">Cargando…</p>
+  } @else if (topics.length === 0) {
+    <div class="flex flex-col items-center gap-2 rounded-lg border border-border px-4 py-10 text-center">
+      <span class="icon-chip tone-violet"><ng-icon name="lucideVideo" size="1.25rem" /></span>
+      <p class="text-sm text-muted-foreground">Aún no hay tutoriales publicados.</p>
+    </div>
+  } @else {
+    <div class="flex flex-col gap-6">
+      @for (topic of topics; track topic.title; let ti = $index) {
+        <section class="flex flex-col gap-3">
+          <div class="flex items-start gap-3">
+            <span class="icon-chip tone-violet"><ng-icon name="lucideVideo" size="1.25rem" /></span>
+            <div class="min-w-0 flex-1">
+              <h3 class="font-semibold text-foreground">{{ topic.title }}</h3>
+              @if (topic.description) {
+                <p class="text-sm text-muted-foreground">{{ topic.description }}</p>
+              }
+            </div>
+            @if (auth.isAdministratorRole()) {
+              <button hlmBtn variant="ghost" size="icon" type="button" class="size-11 shrink-0 text-destructive" [disabled]="saving" [attr.aria-label]="'Quitar tema ' + topic.title" (click)="pendingRemove = { topic: ti }">
+                <ng-icon name="lucideTrash2" size="1.1rem" />
+              </button>
             }
           </div>
+          @if (topic.videos.length === 0) {
+            <p class="text-sm italic text-muted-foreground">Sin videos en este tema.</p>
+          } @else {
+            <div class="grid grid-cols-1 gap-4 md:grid-cols-2">
+              @for (v of topic.videos; track v.youtubeId; let vi = $index) {
+                <article class="overflow-hidden rounded-xl border border-border bg-card shadow-xs">
+                  <div class="relative aspect-video w-full bg-black">
+                    <iframe
+                      [title]="v.title"
+                      [src]="embedUrl(v.youtubeId)"
+                      class="absolute inset-0 h-full w-full border-0"
+                      loading="lazy"
+                      allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
+                      allowfullscreen>
+                    </iframe>
+                  </div>
+                  <div class="flex items-center gap-2 p-3">
+                    <p class="min-w-0 flex-1 text-sm font-medium text-foreground">{{ v.title }}</p>
+                    @if (auth.isAdministratorRole()) {
+                      <button hlmBtn variant="ghost" size="icon" type="button" class="size-11 shrink-0 text-destructive" [disabled]="saving" [attr.aria-label]="'Quitar video ' + v.title" (click)="pendingRemove = { topic: ti, video: vi }">
+                        <ng-icon name="lucideTrash2" size="1.1rem" />
+                      </button>
+                    }
+                  </div>
+                </article>
+              }
+            </div>
+          }
+        </section>
+      }
+    </div>
+  }
+</app-page-shell>
+
+@if (sheet) {
+  <app-form-sheet size="md" [title]="sheet === 'topic' ? 'Nuevo tema' : 'Agregar video'" (closed)="sheet = null">
+    @if (sheet === 'topic') {
+      <div class="flex flex-col gap-4">
+        <div class="flex flex-col gap-1.5">
+          <label hlmLabel for="tu-topic">Título del tema</label>
+          <input id="tu-topic" hlmInput class="h-11" [(ngModel)]="draftTopicTitle" type="text" placeholder="Ej. Cómo generar mi QR" required />
         </div>
+        <div class="flex flex-col gap-1.5">
+          <label hlmLabel for="tu-topic-desc">Descripción <span class="font-normal text-muted-foreground">(opcional)</span></label>
+          <input id="tu-topic-desc" hlmInput class="h-11" [(ngModel)]="draftTopicDescription" type="text" />
+        </div>
+      </div>
+    } @else {
+      <div class="flex flex-col gap-4">
+        <div class="flex flex-col gap-1.5">
+          <label hlmLabel for="tu-v-topic">Tema</label>
+          <select id="tu-v-topic" hlmInput class="h-11" [(ngModel)]="selectedTopicIndex" required>
+            <option [ngValue]="null">Seleccione un tema</option>
+            @for (t of topics; track t.title; let i = $index) {
+              <option [ngValue]="i">{{ t.title }}</option>
+            }
+          </select>
+        </div>
+        <div class="flex flex-col gap-1.5">
+          <label hlmLabel for="tu-v-title">Título del video</label>
+          <input id="tu-v-title" hlmInput class="h-11" [(ngModel)]="draftVideoTitle" type="text" required />
+        </div>
+        <div class="flex flex-col gap-1.5">
+          <label hlmLabel for="tu-v-yt">Enlace de YouTube</label>
+          <input id="tu-v-yt" hlmInput class="h-11" [(ngModel)]="draftYoutubeId" type="text" placeholder="https://youtube.com/watch?v=…" required />
+        </div>
+      </div>
+    }
+    <button sheetFooter hlmBtn variant="outline" type="button" class="h-11" (click)="sheet = null">Cancelar</button>
+    <button sheetFooter vcValidate hlmBtn type="button" class="h-11" [disabled]="saving" (click)="sheet === 'topic' ? addTopic() : addVideo()">Agregar</button>
+  </app-form-sheet>
+}
+
+@if (pendingRemove) {
+  <app-confirm-dialog
+    [title]="pendingRemove.video === undefined ? '¿Quitar tema?' : '¿Quitar video?'"
+    [description]="pendingRemove.video === undefined ? 'Se quitará el tema con todos sus videos.' : 'El video dejará de mostrarse.'"
+    confirmLabel="Quitar"
+    [destructive]="true"
+    (confirmed)="confirmRemove()"
+    (cancelled)="pendingRemove = null"
+  />
+}

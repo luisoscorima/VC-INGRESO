@@ -25,7 +25,7 @@ import {
             <span class="text-red-600">*</span>
           }
           @if (optional) {
-            <span class="text-gray-400 font-normal text-xs">(opcional)</span>
+            <span class="text-xs font-normal text-muted-foreground">(opcional)</span>
           }
         </label>
       }

@@ -106,12 +106,12 @@ import {
     template: `
     <div class="w-full px-0 py-2 sm:py-3">
       <div
-        class="overflow-hidden rounded-xl border-2 border-dashed border-gray-200 bg-white shadow-lg dark:border-gray-600 dark:bg-gray-800"
+        class="overflow-hidden rounded-xl border-2 border-dashed border-border bg-card shadow-lg"
         [class.border-amber-400]="movementMode === 'EGRESO'"
         [class.bg-amber-50]="movementMode === 'EGRESO'"
         [class.scanner-exit-mode]="movementMode === 'EGRESO'">
-        <div class="border-b border-gray-200 px-4 py-4 text-center dark:border-gray-700">
-          <h2 class="m-0 flex items-center justify-center gap-2 text-lg font-semibold text-gray-900 dark:text-white">
+        <div class="border-b border-border px-4 py-4 text-center">
+          <h2 class="m-0 flex items-center justify-center gap-2 text-lg font-semibold text-foreground">
             <ng-icon [name]="cameraScannerEnabled ? 'lucideScanLine' : 'lucideIdCard'" class="!h-7 !w-7 text-teal-600 dark:text-teal-400" />
             {{ cameraScannerEnabled ? 'Escáner / QR' : 'Lectura DNI / placa' }}
           </h2>
@@ -193,7 +193,7 @@ import {
           }
     
           <div class="manual-input mt-1" (click)="onManualInputZoneTap($event)">
-            <label for="scanner-manual-code" class="mb-1 block text-xs font-medium text-gray-700 dark:text-gray-300">
+            <label for="scanner-manual-code" class="mb-1 block text-xs font-medium text-foreground">
               DNI, placa o doc. responsable
             </label>
             <div class="flex gap-2">
@@ -208,7 +208,7 @@ import {
                 [(ngModel)]="manualCode"
                 (keyup.enter)="submitManualCode()"
                 placeholder="DNI, placa o documento"
-                class="scan-input block min-w-0 flex-1 rounded-lg border border-gray-300 bg-gray-50 p-2.5 text-base focus:border-teal-500 focus:ring-teal-500 dark:border-gray-600 dark:bg-gray-700 dark:text-white dark:focus:border-teal-500 dark:focus:ring-teal-500 md:text-sm"
+                class="scan-input block min-w-0 flex-1 rounded-lg border border-input bg-background p-2.5 text-base text-foreground focus:border-teal-500 focus:ring-teal-500 md:text-sm"
                 [class.scan-input--pulse-ok]="inputPulseTone === 'ok'"
                 [class.scan-input--pulse-warn]="inputPulseTone === 'warn'"
                 [class.scan-input--pulse-deny]="inputPulseTone === 'deny'" />
@@ -235,7 +235,7 @@ import {
                 </button>
               </div>
               @if (manualInputHint; as hint) {
-                <p class="mt-1 text-[11px] text-gray-500 dark:text-gray-400" role="status">
+                <p class="mt-1 text-[11px] text-muted-foreground" role="status">
                   {{ hint }}
                 </p>
               }
@@ -311,7 +311,7 @@ import {
                   <button
                     type="button"
                     (click)="toggleFlash()"
-                    class="inline-flex items-center gap-1 rounded-lg border border-gray-300 bg-white px-4 py-2.5 text-sm font-medium text-gray-800 hover:bg-gray-50 dark:border-gray-600 dark:bg-gray-800 dark:text-gray-100 dark:hover:bg-gray-700">
+                    class="inline-flex items-center gap-1 rounded-lg border border-border bg-card px-4 py-2.5 text-sm font-medium text-foreground hover:bg-muted">
                     <ng-icon [name]="hasFlashOn ? 'lucideZapOff' : 'lucideZap'" class="!h-5 !w-5" />
                     {{ hasFlashOn ? 'Apagar flash' : 'Flash' }}
                   </button>
@@ -321,22 +321,22 @@ import {
     
             @if (lastLogRef && incidentLogReady && !pendingHouseSelection) {
               <div
-                class="access-details mt-4 overflow-hidden rounded-lg border border-gray-200 bg-white dark:border-gray-700 dark:bg-gray-800"
+                class="access-details mt-4 overflow-hidden rounded-lg border border-border bg-card"
                 [class.access-details--expanded]="detailsPanelOpen">
                 <button
                   type="button"
                   class="access-details__toggle flex w-full items-center justify-between gap-2 px-4 py-3 text-left"
                   (click)="detailsPanelOpen = !detailsPanelOpen">
-                  <span class="text-sm font-semibold text-gray-900 dark:text-white">
+                  <span class="text-sm font-semibold text-foreground">
                     Detalles del acceso
                   </span>
-                  <ng-icon [name]="detailsPanelOpen ? 'lucideChevronUp' : 'lucideChevronDown'" class="!h-5 !w-5 text-gray-500" />
+                  <ng-icon [name]="detailsPanelOpen ? 'lucideChevronUp' : 'lucideChevronDown'" class="!h-5 !w-5 text-muted-foreground" />
                 </button>
                 @if (detailsPanelOpen) {
-                  <div class="access-details__body space-y-3 border-t border-gray-200 px-4 py-3 dark:border-gray-700">
+                  <div class="access-details__body space-y-3 border-t border-border px-4 py-3">
                     @if (showOperatorDecisionSelect) {
                       <div>
-                        <label class="mb-1 block text-xs font-medium text-gray-700 dark:text-gray-300">Qué hizo el operario</label>
+                        <label class="mb-1 block text-xs font-medium text-foreground">Qué hizo el operario</label>
                         <select
                           [(ngModel)]="detailsOperatorDecision"
                           (ngModelChange)="onDetailsOperatorDecisionChange($event)"
@@ -349,7 +349,7 @@ import {
                     }
                     @if (showAuthorizeEntryCheckbox) {
                       <label
-                        class="flex cursor-pointer items-start gap-2 rounded-lg border border-teal-200 bg-teal-50/80 p-2.5 text-xs text-gray-800 dark:border-teal-900 dark:bg-teal-950/30 dark:text-gray-200">
+                        class="flex cursor-pointer items-start gap-2 rounded-lg border border-teal-200 bg-teal-50/80 p-2.5 text-xs text-foreground dark:border-teal-900 dark:bg-teal-950/30">
                         <input
                           type="checkbox"
                           class="mt-0.5"
@@ -357,7 +357,7 @@ import {
                           [disabled]="savingDetails || compressingDetailPhotos" />
                           <span>
                             <span class="font-semibold">Persona ingresó ahora</span>
-                            <span class="mt-0.5 block text-[11px] font-normal text-gray-500 dark:text-gray-400">
+                            <span class="mt-0.5 block text-[11px] font-normal text-muted-foreground">
                               Empieza a contar el tiempo dentro.
                             </span>
                           </span>
@@ -372,7 +372,7 @@ import {
                       <div class="space-y-2">
                         @if (showDetailsHouseSummary) {
                           <p
-                            class="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-gray-800 dark:text-gray-200">
+                            class="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-foreground">
                             <span>{{ detailsHouseSummary }}</span>
                             <button
                               type="button"
@@ -383,14 +383,14 @@ import {
                           </p>
                         }
                         @if (!showDetailsHouseSummary) {
-                          <label class="flex items-center gap-2 text-xs text-gray-700 dark:text-gray-300">
+                          <label class="flex items-center gap-2 text-xs text-foreground">
                             <input type="checkbox" [(ngModel)]="detailsNoHouse" (ngModelChange)="onDetailsNoHouseChange($event)" />
                             Sin domicilio / no aplica
                           </label>
                           @if (showDetailsHouseSelectors) {
                             <div class="grid grid-cols-2 gap-2 sm:grid-cols-3">
                               <div>
-                                <label class="mb-1 block text-xs text-gray-600 dark:text-gray-400">Manzana</label>
+                                <label class="mb-1 block text-xs text-muted-foreground">Manzana</label>
                                 <select [(ngModel)]="detailsBlock" class="scanner-controls__select w-full">
                                   <option value="">—</option>
                                   @for (b of detailBlocks; track b) {
@@ -399,7 +399,7 @@ import {
                                 </select>
                               </div>
                               <div>
-                                <label class="mb-1 block text-xs text-gray-600 dark:text-gray-400">Lote</label>
+                                <label class="mb-1 block text-xs text-muted-foreground">Lote</label>
                                 <select [(ngModel)]="detailsLot" class="scanner-controls__select w-full">
                                   <option value="">—</option>
                                   @for (l of detailLots; track l) {
@@ -409,7 +409,7 @@ import {
                               </div>
                               @if (detailApartments.length) {
                                 <div>
-                                  <label class="mb-1 block text-xs text-gray-600 dark:text-gray-400">Dpto</label>
+                                  <label class="mb-1 block text-xs text-muted-foreground">Dpto</label>
                                   <select [(ngModel)]="detailsApartment" class="scanner-controls__select w-full">
                                     <option value="">—</option>
                                     @for (a of detailApartments; track a) {
@@ -423,7 +423,7 @@ import {
                         }
                       </div>
                       <div>
-                        <label class="mb-1 block text-xs font-medium text-gray-700 dark:text-gray-300">Nota (opcional)</label>
+                        <label class="mb-1 block text-xs font-medium text-foreground">Nota (opcional)</label>
                         @if (noteSuggestionPhrases.length) {
                           <div class="mb-1.5 flex flex-wrap gap-1.5">
                             @for (phrase of noteSuggestionPhrases; track phrase) {
@@ -435,12 +435,9 @@ import {
                                 [class.text-teal-800]="operatorNotes.trim() === phrase"
                                 [class.dark:bg-teal-950]="operatorNotes.trim() === phrase"
                                 [class.dark:text-teal-100]="operatorNotes.trim() === phrase"
-                                [class.border-gray-300]="operatorNotes.trim() !== phrase"
-                                [class.bg-white]="operatorNotes.trim() !== phrase"
+                                [class.border-border]="operatorNotes.trim() !== phrase"
+                                [class.bg-background]="operatorNotes.trim() !== phrase"
                                 [class.text-muted-foreground]="operatorNotes.trim() !== phrase"
-                                [class.dark:border-gray-600]="operatorNotes.trim() !== phrase"
-                                [class.dark:bg-gray-800]="operatorNotes.trim() !== phrase"
-                                [class.dark:text-gray-200]="operatorNotes.trim() !== phrase"
                                 (click)="applyNoteSuggestion(phrase)">
                                 {{ phrase }}
                               </button>
@@ -455,14 +452,14 @@ import {
                         class="vc-field w-full resize-y"></textarea>
                       </div>
                       <div>
-                        <label class="mb-1 block text-xs font-medium text-gray-700 dark:text-gray-300">
+                        <label class="mb-1 block text-xs font-medium text-foreground">
                           Fotos (opcional, máx. {{ maxDetailPhotos }})
                         </label>
                         @if (detailPhotos.length) {
                           <div class="mt-2 grid grid-cols-2 gap-2 sm:grid-cols-3">
                             @for (ph of detailPhotos; track ph; let i = $index) {
                               <div
-                                class="relative overflow-hidden rounded-lg border border-gray-200 dark:border-gray-600">
+                                class="relative overflow-hidden rounded-lg border border-border">
                                 <img [src]="ph.preview" [alt]="'Foto ' + (i + 1)" class="h-28 w-full object-cover" />
                                 <button
                                   type="button"
@@ -493,7 +490,7 @@ import {
                             />
                         }
                         @if (detailPhotos.length >= maxDetailPhotos) {
-                          <p class="mt-1 text-xs text-gray-500 dark:text-gray-400">
+                          <p class="mt-1 text-xs text-muted-foreground">
                             Límite de {{ maxDetailPhotos }} fotos alcanzado.
                           </p>
                         }
@@ -508,7 +505,7 @@ import {
                         </button>
                       </div>
                       @if (canAddIncident && lastIncidentContext) {
-                        <div class="border-t border-gray-100 pt-2 dark:border-gray-700">
+                        <div class="border-t border-border pt-2">
                           <button
                             type="button"
                             (click)="openIncidentDialog()"
@@ -522,7 +519,7 @@ import {
                   }
                   @if (!detailsPanelOpen && canAddIncident && lastIncidentContext && showEscalateWhenCollapsed) {
                     <div
-                      class="border-t border-gray-100 px-4 py-2 dark:border-gray-700">
+                      class="border-t border-border px-4 py-2">
                       <button
                         type="button"
                         (click)="openIncidentDialog()"
@@ -546,10 +543,10 @@ import {
                       <button
                         type="button"
                         (click)="confirmAssignmentSelection(a)"
-                        class="rounded-lg border border-gray-300 bg-white px-3 py-2 text-left text-sm hover:bg-teal-50 dark:border-gray-600 dark:bg-gray-800 dark:hover:bg-gray-700">
+                        class="rounded-lg border border-border bg-card px-3 py-2 text-left text-sm hover:bg-teal-50 dark:hover:bg-teal-950/40">
                         <span class="font-medium">{{ a.house_label || ('Casa #' + a.house_id) }}</span>
                         @if (a.valid_until) {
-                          <span class="block text-xs text-gray-500 dark:text-gray-400">
+                          <span class="block text-xs text-muted-foreground">
                             Vigente hasta {{ a.valid_until }}
                           </span>
                         }
@@ -571,11 +568,11 @@ import {
     
           @if (showRecentHistoryPanel) {
             <div
-              class="recent-history mt-4 overflow-hidden rounded-xl border-2 border-dashed border-gray-200 bg-white shadow-lg dark:border-gray-600 dark:bg-gray-800">
-              <div class="flex flex-wrap items-center justify-between gap-2 border-b border-gray-200 px-4 py-3 dark:border-gray-700">
+              class="recent-history mt-4 overflow-hidden rounded-xl border-2 border-dashed border-border bg-card shadow-lg">
+              <div class="flex flex-wrap items-center justify-between gap-2 border-b border-border px-4 py-3">
                 <div>
-                  <h3 class="m-0 text-sm font-semibold text-gray-900 dark:text-white">Últimos accesos de hoy</h3>
-                  <p class="m-0 mt-0.5 text-xs text-gray-500 dark:text-gray-400">
+                  <h3 class="m-0 text-sm font-semibold text-foreground">Últimos accesos de hoy</h3>
+                  <p class="m-0 mt-0.5 text-xs text-muted-foreground">
                     {{ selectedAccessPointName }} · hasta {{ recentHistoryLimit }} registros
                   </p>
                 </div>
@@ -588,10 +585,10 @@ import {
               </div>
               <div class="p-3">
                 @if (loadingRecentHistory) {
-                  <div class="py-4 text-center text-xs text-gray-500">Cargando…</div>
+                  <div class="py-4 text-center text-xs text-muted-foreground">Cargando…</div>
                 }
                 @if (!loadingRecentHistory && !recentHistoryRows.length) {
-                  <p class="py-3 text-center text-xs text-gray-500 dark:text-gray-400">
+                  <p class="py-3 text-center text-xs text-muted-foreground">
                     Sin registros hoy en este punto.
                   </p>
                 }

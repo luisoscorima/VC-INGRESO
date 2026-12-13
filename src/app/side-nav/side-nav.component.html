@@ -1,5 +1,5 @@
 @if (showProfilePhotoPicker) {
-  <div class="fixed inset-0 z-[60] flex items-center justify-center bg-black/50 p-4" (click)="closeProfilePhotoPicker()">
+  <div vcModalBackdrop class="fixed inset-0 z-[60] flex items-center justify-center bg-black/50 p-4" (click)="closeProfilePhotoPicker()">
     <div class="w-full max-w-md rounded-lg border border-border bg-card p-5 text-card-foreground shadow-lg" (click)="$event.stopPropagation()">
       <div class="mb-4 flex items-center justify-between">
         <h3 class="text-lg font-semibold text-foreground">Foto de perfil</h3>

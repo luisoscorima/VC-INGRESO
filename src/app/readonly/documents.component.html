@@ -1,176 +1,156 @@
-<div class="vc-page min-h-screen">
-  <div class="vc-page-inner vc-card bg-white dark:bg-gray-800/90 p-4 sm:p-6 max-w-3xl mx-auto">
-    <h2 class="text-xl font-semibold text-gray-900 dark:text-white mb-1">Documentos</h2>
-    <p class="text-sm text-gray-500 dark:text-gray-400 mb-6">
-      Enlaces y referencias.
-    </p>
+<app-page-shell title="Documentos" subtitle="Reglamentos, actas y enlaces útiles del condominio.">
+  @if (auth.isAdministratorRole()) {
+    <button pageActions hlmBtn type="button" class="h-11 w-full sm:w-auto" (click)="openSheet('file')">
+      <ng-icon name="lucidePlus" size="1.1rem" />
+      Agregar documento
+    </button>
+  }
 
-    @if (showAuthorization) {
-      <div class="mb-8 rounded-xl border border-amber-200 bg-amber-50 dark:border-amber-900/50 dark:bg-amber-950/30 p-4">
-        <h3 class="text-sm font-semibold text-amber-900 dark:text-amber-100 mb-2">Autorización de datos personales</h3>
-        <p class="text-sm text-amber-900/80 dark:text-amber-200/90 mb-3">
-          Consulte el documento o página oficial sobre tratamiento de datos.
-        </p>
-        <a [href]="authorizationUrl" target="_blank" rel="noopener noreferrer"
-          class="inline-flex items-center gap-2 rounded-lg bg-amber-600 px-4 py-2 text-sm font-medium text-white hover:bg-amber-700 focus:outline-none focus:ring-2 focus:ring-amber-500">
-          Abrir enlace
-          <ng-icon name="lucideExternalLink" class="!text-lg !w-5 !h-5" />
-        </a>
-        @if (auth.isAdministratorRole()) {
-          <div class="mt-4 border-t border-amber-300/70 dark:border-amber-900/60 pt-3">
-            <button hlmBtn type="button" (click)="toggleAuthEditor()" class="w-full flex items-center justify-between !px-3 !py-2 text-sm font-semibold">
-              <span>Editar URL de autorización</span>
-              <ng-icon name="lucideChevronDown" class="!text-base !w-4 !h-4 transition-transform duration-200" [class.rotate-180]="authEditorOpen" />
+  <div class="flex flex-col gap-4">
+    @if (showAuthorization || auth.isAdministratorRole()) {
+      <section class="flex flex-col gap-3 rounded-lg border border-border bg-muted/40 p-4 sm:flex-row sm:items-center">
+        <span class="icon-chip tone-amber"><ng-icon name="lucideShieldCheck" size="1.25rem" /></span>
+        <div class="min-w-0 flex-1">
+          <h3 class="text-sm font-semibold text-foreground">Autorización de datos personales</h3>
+          <p class="text-sm text-muted-foreground">
+            {{ showAuthorization ? 'Documento oficial sobre el tratamiento de datos.' : 'Aún no hay un enlace configurado.' }}
+          </p>
+        </div>
+        <div class="flex gap-2">
+          @if (auth.isAdministratorRole()) {
+            <button hlmBtn variant="ghost" type="button" class="h-11" (click)="openSheet('auth')">
+              {{ showAuthorization ? 'Editar enlace' : 'Configurar' }}
             </button>
-            @if (authEditorOpen) {
-              <div class="mt-3">
-                <label class="block">
-                  <input [(ngModel)]="draftAuthorizationUrl" type="url" placeholder="https://..."
-                    class="mt-1 w-full rounded-lg border border-amber-300 dark:border-amber-800 bg-white dark:bg-gray-800 px-3 py-2 text-sm text-gray-900 dark:text-gray-100 focus:outline-none focus:ring-2 focus:ring-amber-500" />
-                  </label>
-                  <button type="button" [disabled]="saving" (click)="saveAuthorizationUrl()"
-                    class="mt-2 inline-flex items-center gap-2 rounded-lg bg-amber-700 px-3 py-2 text-sm font-medium text-white hover:bg-amber-800 disabled:opacity-60 focus:outline-none focus:ring-2 focus:ring-amber-500">
-                    <ng-icon name="lucideSave" class="!text-lg !w-5 !h-5" />
-                    Guardar URL
-                  </button>
-                </div>
-              }
-            </div>
+          }
+          @if (showAuthorization) {
+            <a hlmBtn variant="outline" class="h-11" [href]="authorizationUrl" target="_blank" rel="noopener noreferrer">
+              Abrir
+              <ng-icon name="lucideExternalLink" size="1rem" />
+            </a>
           }
         </div>
-      }
+      </section>
+    }
 
-      @if (auth.isAdministratorRole()) {
-        <div class="mb-6 grid grid-cols-1 lg:grid-cols-2 gap-4">
-          <section class="rounded-xl border border-gray-200 dark:border-gray-700 bg-gray-50/60 dark:bg-gray-900/20 p-4">
-            <button hlmBtn type="button" (click)="toggleAddUrl()" class="w-full flex items-center justify-between !px-3 !py-2 text-sm font-semibold mb-3">
-              <span>Agregar por URL</span>
-              <ng-icon name="lucideChevronDown" class="!text-base !w-4 !h-4 transition-transform duration-200" [class.rotate-180]="addUrlOpen" />
-            </button>
-            @if (addUrlOpen) {
-              <div class="space-y-3">
-                <label class="block">
-                  <span class="text-xs font-medium text-gray-600 dark:text-gray-400">Título</span>
-                  <input [(ngModel)]="draftTitle" type="text"
-                    class="mt-1 w-full rounded-lg border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-800 px-3 py-2 text-sm text-gray-900 dark:text-gray-100 focus:outline-none focus:ring-2 focus:ring-amber-500" />
-                  </label>
-                  <label class="block">
-                    <span class="text-xs font-medium text-gray-600 dark:text-gray-400">URL</span>
-                    <input [(ngModel)]="draftUrl" type="url" placeholder="https://..."
-                      class="mt-1 w-full rounded-lg border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-800 px-3 py-2 text-sm text-gray-900 dark:text-gray-100 focus:outline-none focus:ring-2 focus:ring-amber-500" />
-                    </label>
-                    <label class="block">
-                      <span class="text-xs font-medium text-gray-600 dark:text-gray-400">Descripción (opcional)</span>
-                      <input [(ngModel)]="draftDescription" type="text"
-                        class="mt-1 w-full rounded-lg border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-800 px-3 py-2 text-sm text-gray-900 dark:text-gray-100 focus:outline-none focus:ring-2 focus:ring-amber-500" />
-                      </label>
-                      <label class="block">
-                        <span class="text-xs font-medium text-gray-600 dark:text-gray-400">Fecha (opcional)</span>
-                        <input [(ngModel)]="draftDate" type="date"
-                          class="mt-1 w-full rounded-lg border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-800 px-3 py-2 text-sm text-gray-900 dark:text-gray-100 focus:outline-none focus:ring-2 focus:ring-amber-500" />
-                        </label>
-                        <button type="button" [disabled]="saving" (click)="addUrlDocument()"
-                          class="inline-flex items-center gap-2 rounded-lg bg-amber-600 px-3 py-2 text-sm font-medium text-white hover:bg-amber-700 disabled:opacity-60 focus:outline-none focus:ring-2 focus:ring-amber-500">
-                          <ng-icon name="lucideLink" class="!text-lg !w-5 !h-5" />
-                          Agregar URL
-                        </button>
-                      </div>
-                    }
-                  </section>
-                  <section class="rounded-xl border border-gray-200 dark:border-gray-700 bg-gray-50/60 dark:bg-gray-900/20 p-4">
-                    <button hlmBtn type="button" (click)="toggleUpload()" class="w-full flex items-center justify-between !px-3 !py-2 text-sm font-semibold mb-3">
-                      <span>Subir archivo</span>
-                      <ng-icon name="lucideChevronDown" class="!text-base !w-4 !h-4 transition-transform duration-200" [class.rotate-180]="uploadOpen" />
-                    </button>
-                    @if (uploadOpen) {
-                      <div class="space-y-3">
-                        <label class="block">
-                          <span class="text-xs font-medium text-gray-600 dark:text-gray-400">Archivo</span>
-                          <input type="file"
-                            (change)="onUploadFileSelected($event)"
-                            accept=".pdf,.doc,.docx,.xls,.xlsx,.csv,.txt,.md,.log,.ppt,.pptx,image/*"
-                            class="mt-1 w-full rounded-lg border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-800 px-3 py-2 text-sm text-gray-900 dark:text-gray-100 focus:outline-none focus:ring-2 focus:ring-amber-500" />
-                            @if (uploadFile) {
-                              <p class="mt-2 text-xs text-gray-500 dark:text-gray-400 break-all">
-                                {{ uploadFile.name }}
-                              </p>
-                            }
-                          </label>
-                          <label class="block">
-                            <span class="text-xs font-medium text-gray-600 dark:text-gray-400">Título</span>
-                            <input [(ngModel)]="uploadTitle" type="text" placeholder="Ej. Reglamento interno 2026"
-                              class="mt-1 w-full rounded-lg border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-800 px-3 py-2 text-sm text-gray-900 dark:text-gray-100 focus:outline-none focus:ring-2 focus:ring-amber-500" />
-                            </label>
-                            <label class="block">
-                              <span class="text-xs font-medium text-gray-600 dark:text-gray-400">Descripción (opcional)</span>
-                              <input [(ngModel)]="uploadDescription" type="text"
-                                class="mt-1 w-full rounded-lg border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-800 px-3 py-2 text-sm text-gray-900 dark:text-gray-100 focus:outline-none focus:ring-2 focus:ring-amber-500" />
-                              </label>
-                              <label class="block">
-                                <span class="text-xs font-medium text-gray-600 dark:text-gray-400">Fecha (opcional)</span>
-                                <input [(ngModel)]="uploadDate" type="date"
-                                  class="mt-1 w-full rounded-lg border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-800 px-3 py-2 text-sm text-gray-900 dark:text-gray-100 focus:outline-none focus:ring-2 focus:ring-amber-500" />
-                                </label>
-                                <button type="button"
-                                  [disabled]="uploadingFile || !uploadFile || saving"
-                                  (click)="uploadSelectedFile()"
-                                  class="inline-flex items-center gap-2 rounded-lg bg-amber-600 px-3 py-2 text-sm font-medium text-white hover:bg-amber-700 focus:outline-none focus:ring-2 focus:ring-amber-500 disabled:opacity-60">
-                                  <ng-icon name="lucideUpload" class="!text-lg !w-5 !h-5" />
-                                  Subir archivo
-                                </button>
-                                <p class="text-xs text-gray-500 dark:text-gray-400">
-                                  Quitar URL no elimina el archivo físico del servidor.
-                                </p>
-                              </div>
-                            }
-                          </section>
-                        </div>
-                      }
+    @if (showDocuments) {
+      <ul class="flex flex-col gap-2" role="list">
+        @for (doc of documents; track doc.url + doc.title; let i = $index) {
+          <li class="flex items-center gap-1 rounded-lg border border-border bg-card pr-1 hover:bg-muted/40">
+            <a [href]="doc.url" target="_blank" rel="noopener noreferrer" class="flex min-h-16 min-w-0 flex-1 items-center gap-3 p-3">
+              @if (isImageUrl(doc.url)) {
+                <img [src]="doc.url" alt="" class="size-10 shrink-0 rounded-lg border border-border object-cover" />
+              } @else {
+                <span class="icon-chip tone-sky"><ng-icon [name]="getUrlIcon(doc.url)" size="1.25rem" /></span>
+              }
+              <div class="min-w-0 flex-1">
+                <p class="truncate font-medium text-foreground">{{ doc.title }}</p>
+                <p class="truncate text-xs text-muted-foreground">
+                  {{ doc.date || '' }}{{ doc.date && doc.description ? ' · ' : '' }}{{ doc.description || '' }}
+                </p>
+              </div>
+              <ng-icon name="lucideExternalLink" size="1rem" class="shrink-0 text-muted-foreground" />
+            </a>
+            @if (auth.isAdministratorRole()) {
+              <button hlmBtn variant="ghost" size="icon" type="button" class="size-11 shrink-0 text-destructive" [attr.aria-label]="'Quitar ' + doc.title" (click)="pendingRemove = i">
+                <ng-icon name="lucideTrash2" size="1.1rem" />
+              </button>
+            }
+          </li>
+        }
+      </ul>
+    }
 
-                      @if (showDocuments) {
-                        <div>
-                          <h3 class="text-sm font-semibold text-gray-700 dark:text-gray-300 mb-3">Documentos y enlaces</h3>
-                          <ul class="grid grid-cols-2 lg:grid-cols-3 gap-4">
-                            @for (doc of documents; track doc; let i = $index) {
-                              <li
-                                class="relative rounded-xl border border-gray-200 dark:border-gray-600 bg-white dark:bg-gray-800 p-3 aspect-square hover:bg-gray-50 dark:hover:bg-gray-700/40 transition-colors">
-                                @if (auth.isAdministratorRole()) {
-                                  <button type="button" (click)="removeDoc(i)"
-                                    class="absolute right-2 top-2 inline-flex items-center justify-center rounded-md p-1 text-red-700 hover:bg-red-50 dark:text-red-300 dark:hover:bg-red-900/20"
-                                    title="Quitar URL">
-                                    <ng-icon name="lucideTrash2" class="!text-base !w-4 !h-4" />
-                                  </button>
-                                }
-                                <a [href]="doc.url" target="_blank" rel="noopener noreferrer" class="h-full flex flex-col items-center justify-center text-center gap-3 px-2">
-                                  @if (isImageUrl(doc.url)) {
-                                    <img [src]="doc.url" alt="" class="h-16 w-16 rounded object-cover border border-gray-200 dark:border-gray-600" />
-                                  }
-                                  @if (!isImageUrl(doc.url)) {
-                                    <div class="h-16 w-16 rounded-lg border border-gray-200 dark:border-gray-600 bg-white/60 dark:bg-gray-800/60 flex items-center justify-center">
-                                      <ng-icon [name]="getUrlIcon(doc.url)" class="!text-3xl !w-8 !h-8 text-gray-600 dark:text-gray-300" />
-                                    </div>
-                                  }
-                                  <p class="text-sm font-medium text-sky-700 dark:text-sky-400 break-words w-full">
-                                    {{ doc.title }}
-                                  </p>
-                                  @if (doc.date) {
-                                    <p class="text-xs text-gray-500 dark:text-gray-400">{{ doc.date }}</p>
-                                  }
-                                  @if (doc.description) {
-                                    <p class="text-xs text-gray-600 dark:text-gray-400 break-words w-full">{{ doc.description }}</p>
-                                  }
-                                </a>
-                              </li>
-                            }
-                          </ul>
-                        </div>
-                      }
+    @if (showEmpty) {
+      <div class="flex flex-col items-center gap-2 rounded-lg border border-border px-4 py-10 text-center">
+        <span class="icon-chip tone-sky"><ng-icon name="lucideFileText" size="1.25rem" /></span>
+        <p class="text-sm text-muted-foreground">Aún no hay documentos publicados.</p>
+      </div>
+    }
+  </div>
+</app-page-shell>
 
-                      @if (showEmpty) {
-                        <div class="rounded-lg border border-dashed border-gray-300 dark:border-gray-600 p-6 text-center text-gray-600 dark:text-gray-400">
-                          <p class="mb-1">No hay documentos ni URL de autorización configurados.</p>
-                          <p class="text-sm">Un administrador puede agregar documentos por URL o archivo.</p>
-                        </div>
-                      }
-                    </div>
-                  </div>
+@if (sheet) {
+  <app-form-sheet
+    size="md"
+    [title]="sheet === 'auth' ? 'Enlace de autorización' : 'Agregar documento'"
+    [description]="sheet === 'auth' ? 'Página o PDF oficial sobre tratamiento de datos personales.' : 'Sube un archivo o pega un enlace.'"
+    (closed)="closeSheet()"
+  >
+    @if (sheet === 'auth') {
+      <div class="flex flex-col gap-1.5">
+        <label hlmLabel for="doc-auth-url">Enlace</label>
+        <input id="doc-auth-url" hlmInput class="h-11" [(ngModel)]="draftAuthorizationUrl" type="url" placeholder="https://…" />
+      </div>
+    } @else {
+      <div class="flex flex-col gap-4">
+        <div class="vc-tabs" role="tablist">
+          <button type="button" role="tab" class="vc-tab flex-1 justify-center" [class.vc-tab--active]="sheet === 'file'" [attr.aria-selected]="sheet === 'file'" (click)="sheet = 'file'">
+            <ng-icon name="lucideUpload" size="1rem" class="mr-1.5" /> Archivo
+          </button>
+          <button type="button" role="tab" class="vc-tab flex-1 justify-center" [class.vc-tab--active]="sheet === 'url'" [attr.aria-selected]="sheet === 'url'" (click)="sheet = 'url'">
+            <ng-icon name="lucideLink" size="1rem" class="mr-1.5" /> Enlace
+          </button>
+        </div>
+
+        @if (sheet === 'file') {
+          <label class="flex min-h-11 cursor-pointer flex-col items-center justify-center gap-1 rounded-md border border-dashed border-input px-3 py-4 text-center text-sm hover:bg-muted/50">
+            <span class="font-medium text-foreground">{{ uploadFile ? uploadFile.name : 'Elegir archivo' }}</span>
+            <span class="text-xs text-muted-foreground">PDF, Word, Excel, PowerPoint, texto o imagen</span>
+            <input type="file" class="sr-only" (change)="onUploadFileSelected($event)" accept=".pdf,.doc,.docx,.xls,.xlsx,.csv,.txt,.md,.log,.ppt,.pptx,image/*" />
+          </label>
+          <div class="flex flex-col gap-1.5">
+            <label hlmLabel for="doc-up-title">Título <span class="font-normal text-muted-foreground">(opcional)</span></label>
+            <input id="doc-up-title" hlmInput class="h-11" [(ngModel)]="uploadTitle" type="text" placeholder="Ej. Reglamento interno 2026" />
+          </div>
+          <div class="flex flex-col gap-1.5">
+            <label hlmLabel for="doc-up-desc">Descripción <span class="font-normal text-muted-foreground">(opcional)</span></label>
+            <input id="doc-up-desc" hlmInput class="h-11" [(ngModel)]="uploadDescription" type="text" />
+          </div>
+          <div class="flex flex-col gap-1.5">
+            <label hlmLabel for="doc-up-date">Fecha <span class="font-normal text-muted-foreground">(opcional, por defecto hoy)</span></label>
+            <input id="doc-up-date" hlmInput class="h-11" [(ngModel)]="uploadDate" type="date" />
+          </div>
+        } @else {
+          <div class="flex flex-col gap-1.5">
+            <label hlmLabel for="doc-url-title">Título</label>
+            <input id="doc-url-title" hlmInput class="h-11" [(ngModel)]="draftTitle" type="text" />
+          </div>
+          <div class="flex flex-col gap-1.5">
+            <label hlmLabel for="doc-url">Enlace</label>
+            <input id="doc-url" hlmInput class="h-11" [(ngModel)]="draftUrl" type="url" placeholder="https://…" />
+          </div>
+          <div class="flex flex-col gap-1.5">
+            <label hlmLabel for="doc-url-desc">Descripción <span class="font-normal text-muted-foreground">(opcional)</span></label>
+            <input id="doc-url-desc" hlmInput class="h-11" [(ngModel)]="draftDescription" type="text" />
+          </div>
+          <div class="flex flex-col gap-1.5">
+            <label hlmLabel for="doc-url-date">Fecha <span class="font-normal text-muted-foreground">(opcional, por defecto hoy)</span></label>
+            <input id="doc-url-date" hlmInput class="h-11" [(ngModel)]="draftDate" type="date" />
+          </div>
+        }
+      </div>
+    }
+
+    <button sheetFooter hlmBtn variant="outline" type="button" class="h-11" (click)="closeSheet()">Cancelar</button>
+    @if (sheet === 'auth') {
+      <button vcValidate sheetFooter hlmBtn type="button" class="h-11" [disabled]="saving" (click)="saveAuthorizationUrl()">Guardar</button>
+    } @else if (sheet === 'file') {
+      <button vcValidate sheetFooter hlmBtn type="button" class="h-11" [disabled]="uploadingFile || !uploadFile || saving" (click)="uploadSelectedFile()">
+        {{ uploadingFile ? 'Subiendo…' : 'Subir' }}
+      </button>
+    } @else {
+      <button vcValidate sheetFooter hlmBtn type="button" class="h-11" [disabled]="saving" (click)="addUrlDocument()">Agregar</button>
+    }
+  </app-form-sheet>
+}
+
+@if (pendingRemove !== null) {
+  <app-confirm-dialog
+    title="¿Quitar documento?"
+    [description]="'«' + (documents[pendingRemove]?.title || '') + '» dejará de mostrarse. El archivo no se borra del servidor.'"
+    confirmLabel="Quitar"
+    [destructive]="true"
+    (confirmed)="confirmRemove()"
+    (cancelled)="pendingRemove = null"
+  />
+}

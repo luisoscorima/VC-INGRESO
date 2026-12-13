@@ -6,6 +6,9 @@ import { ToastService as ToastrService } from '../ui/toast.service';
 import { ApiService } from '../api.service';
 import { AuthService } from '../auth.service';
 import { NavPermissionService } from '../nav-permission.service';
+import { PageShellComponent } from '../ui/page-shell.component';
+import { FormSheetComponent } from '../ui/form-sheet.component';
+import { ConfirmDialogComponent } from '../ui/confirm-dialog.component';
 
 interface SurveyItem {
   id: number;
@@ -25,7 +28,7 @@ interface SurveyItem {
     templateUrl: './surveys.component.html',
     styleUrls: ['./surveys.component.css'],
     standalone: true,
-    imports: [CommonModule, FormsModule, SpartanSharedModule]
+    imports: [CommonModule, FormsModule, SpartanSharedModule, PageShellComponent, FormSheetComponent, ConfirmDialogComponent]
 })
 export class SurveysComponent implements OnInit {
   loading = false;
@@ -34,6 +37,10 @@ export class SurveysComponent implements OnInit {
   editingId: number | null = null;
   optionsText = '';
   form = this.emptyForm();
+  /** Hoja de crear/editar visible. */
+  formOpen = false;
+  /** Encuesta pendiente de confirmar activar/inhabilitar. */
+  pendingToggle: SurveyItem | null = null;
 
   constructor(
     public readonly auth: AuthService,
@@ -92,6 +99,42 @@ export class SurveysComponent implements OnInit {
       end_at: this.toDateTimeLocal(row.end_at)
     };
     this.optionsText = Array.isArray(row.options) ? row.options.join('\n') : '';
+    this.formOpen = true;
+  }
+
+  openCreate(): void {
+    this.startCreate();
+    this.formOpen = true;
+  }
+
+  closeForm(): void {
+    if (this.saving) {
+      return;
+    }
+    this.formOpen = false;
+    this.startCreate();
+  }
+
+  confirmToggle(): void {
+    const row = this.pendingToggle;
+    this.pendingToggle = null;
+    if (row) {
+      this.removeRow(row);
+    }
+  }
+
+  questionTypeLabel(type: SurveyItem['question_type']): string {
+    return { CLOSED: 'Sí / No / Tal vez', OPEN: 'Respuesta abierta', MULTIPLE: 'Opción múltiple', CHECKBOX: 'Varias respuestas' }[type] ?? type;
+  }
+
+  /** Resultados por alternativa con porcentaje sobre el total de respuestas. */
+  optionResults(row: SurveyItem): { label: string; count: number; pct: number }[] {
+    const entries = Object.entries(row.option_counts ?? {});
+    const total = Number(row.answers_count ?? 0) || entries.reduce((acc, [, v]) => acc + Number(v || 0), 0);
+    return entries.map(([label, v]) => {
+      const count = Number(v || 0);
+      return { label, count, pct: total > 0 ? Math.round((count / total) * 100) : 0 };
+    });
   }
 
   save(): void {
@@ -126,6 +169,7 @@ export class SurveysComponent implements OnInit {
       next: () => {
         this.saving = false;
         this.toastr.success(this.editingId ? 'Encuesta actualizada.' : 'Encuesta creada.');
+        this.formOpen = false;
         this.startCreate();
         this.loadRows();
       },
@@ -141,9 +185,6 @@ export class SurveysComponent implements OnInit {
       return;
     }
     const nextState = !row.is_active;
-    if (!window.confirm(`¿Cambiar estado de "${row.title}" a ${nextState ? 'Activa' : 'Inactiva'}?`)) {
-      return;
-    }
     const payload = {
       title: String(row.title ?? '').trim(),
       description: String(row.description ?? '').trim(),

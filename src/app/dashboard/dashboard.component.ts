@@ -1026,8 +1026,9 @@ export class DashboardComponent implements OnInit {
 
   ngOnInit() {
 
-    if (this.auth.checkToken('user_id')) {
-      this.userService.getUserById(Number(this.auth.getTokenItem('user_id'))).subscribe((user: User) => {
+    const userId = this.auth.sessionUserId();
+    if (userId > 0) {
+      this.userService.getUserById(userId).subscribe((user: User) => {
         this.actualUser = user;
         this.isAdmin = (this.actualUser?.role_system || '').toUpperCase() === 'ADMINISTRADOR';
         if (this.isStaffView) {
@@ -1039,7 +1040,8 @@ export class DashboardComponent implements OnInit {
         }
       });
     } else {
-      this.router.navigateByUrl('/login');
+      // Sesión incompleta: cerrar sesión (si solo se navega a /login, el login ve la sesión y vuelve aquí en bucle).
+      this.auth.logout();
     }
   }
 
