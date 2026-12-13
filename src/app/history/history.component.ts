@@ -472,7 +472,7 @@ export class DialogHistoryPhotoOcr {
         <div class="py-6 text-center text-sm text-gray-500">Cargando…</div>
       }
       @if (!loading && !rows.length) {
-        <div class="py-4 text-sm text-gray-600">Sin incidencias ligadas.</div>
+        <div class="py-4 text-sm text-muted-foreground">Sin incidencias ligadas.</div>
       }
       @for (inc of rows; track inc) {
         <div class="mb-4 rounded-lg border border-gray-200 p-3 dark:border-gray-700">

@@ -8,7 +8,7 @@
         <ng-icon name="lucideMenu" size="1.25rem" />
       </button>
       <a routerLink="/" class="flex flex-shrink-0 items-center gap-2 rounded-lg py-1 pr-2 hover:opacity-90">
-        <span class="flex size-9 shrink-0 items-center justify-center rounded-lg bg-white p-1"><img src="assets/logo_VC5.png" class="size-full object-contain" alt="Logo Villa Club 5" /></span>
+        <span class="flex size-9 shrink-0 items-center justify-center rounded-lg bg-white p-1 ring-1 ring-[var(--brand-bar-border)]"><img src="assets/logo_VC5.png" class="size-full object-contain" alt="Logo Villa Club 5" /></span>
         <div class="min-w-0">
           <span class="block truncate text-base font-semibold leading-tight tracking-wide">VILLA CLUB 5</span>
           <span class="block text-xs leading-tight opacity-75">Control de Acceso</span>
@@ -31,7 +31,7 @@
       <div class="relative flex items-center">
         <button type="button" (click)="userMenuOpen = !userMenuOpen" hlmBtn variant="ghost" class="brand-bar-btn gap-2 rounded-full px-1.5">
           <span class="sr-only">Menú de usuario</span>
-          <img class="w-8 h-8 rounded-full object-cover ring-2 ring-white/40" [src]="getUserAvatarUrl(user)" alt="Usuario" />
+          <img class="w-8 h-8 rounded-full object-cover ring-2 ring-[var(--brand-bar-border)]" [src]="getUserAvatarUrl(user)" alt="Usuario" />
           <span class="hidden md:inline text-sm font-medium truncate max-w-[140px]">{{ getUserDisplayName(user) }}</span>
         </button>
         @if (userMenuOpen) {

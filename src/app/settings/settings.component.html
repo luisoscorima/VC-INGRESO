@@ -3,27 +3,18 @@
     <h1 class="text-xl sm:text-2xl font-semibold text-gray-900 dark:text-white mb-4 sm:mb-6">Configuración</h1>
 
     @if (user) {
-      <div class="mb-2 flex flex-wrap gap-2 border-b border-gray-200 pb-2 dark:border-gray-700" role="tablist">
+      <div class="vc-tabs mb-2" role="tablist">
         <button type="button" role="tab" (click)="onSettingsTabChange(0)"
-          class="rounded-lg px-3 py-1.5 text-sm font-medium"
-          [class.bg-amber-600]="settingsTab === 0"
-          [class.text-white]="settingsTab === 0"
-          [class.text-gray-700]="settingsTab !== 0">
+          class="vc-tab" [class.vc-tab--active]="settingsTab === 0" [attr.aria-selected]="settingsTab === 0">
           Mi perfil
         </button>
         @if (isAdmin) {
           <button type="button" role="tab" (click)="onSettingsTabChange(1)"
-            class="rounded-lg px-3 py-1.5 text-sm font-medium"
-            [class.bg-amber-600]="settingsTab === 1"
-            [class.text-white]="settingsTab === 1"
-            [class.text-gray-700]="settingsTab !== 1">
+            class="vc-tab" [class.vc-tab--active]="settingsTab === 1" [attr.aria-selected]="settingsTab === 1">
             Permisos
           </button>
           <button type="button" role="tab" (click)="onSettingsTabChange(2)"
-            class="rounded-lg px-3 py-1.5 text-sm font-medium"
-            [class.bg-amber-600]="settingsTab === 2"
-            [class.text-white]="settingsTab === 2"
-            [class.text-gray-700]="settingsTab !== 2">
+            class="vc-tab" [class.vc-tab--active]="settingsTab === 2" [attr.aria-selected]="settingsTab === 2">
             Registro de eventos
           </button>
         }

@@ -29,14 +29,29 @@ background-color: var(--canvas);
 .brand-bar {
 background-color: var(--brand-bar);
 color: var(--brand-bar-foreground);
+border-bottom: 1px solid var(--brand-bar-border);
 }
 .brand-bar .brand-bar-btn {
 color: var(--brand-bar-foreground);
 }
 .brand-bar .brand-bar-btn:hover,
 .brand-bar .brand-bar-btn[aria-expanded='true'] {
-background-color: oklch(1 0 0 / 12%);
+background-color: color-mix(in oklab, var(--brand-bar-foreground) 10%, transparent);
 color: var(--brand-bar-foreground);
+}
+
+/* Drawer móvil abierto: oscurece el contenido y bloquea su scroll (tocar fuera lo cierra). */
+@media (max-width: 1023.98px) {
+body.drawer-open {
+overflow: hidden;
+}
+body.drawer-open::after {
+content: '';
+position: fixed;
+inset: 0;
+z-index: 35;
+background-color: oklch(0 0 0 / 45%);
+}
 }
 
 /* Tonos de la paleta: se combinan con .icon-chip / .tone-text / .tone-bg */
@@ -177,29 +192,25 @@ overflow-x: clip;
 
 /* Tarjeta principal con “glass” y borde discontinuo (Inicio, Reservas, etc.) */
 .vc-card {
-@apply rounded-xl border-2 border-dashed border-gray-200 shadow-lg dark:border-gray-600 min-w-0;
-background: rgba(255, 255, 255, 0.9);
+@apply rounded-xl border border-border bg-card text-card-foreground shadow-xs min-w-0;
 overflow-x: hidden;
 overflow-x: clip;
 }
-.dark .vc-card {
-background: rgba(31, 41, 55, 0.9);
-}
 
 .vc-card-header {
-@apply px-5 py-4 border-b border-gray-200/80 dark:border-gray-600/80 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3;
+@apply px-4 py-4 sm:px-5 border-b border-border flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3;
 }
 
 .vc-card-title {
-@apply text-lg font-semibold text-gray-800 dark:text-white;
+@apply text-lg font-semibold text-foreground;
 }
 
 .vc-card-subtitle {
-@apply text-sm text-gray-600 dark:text-gray-400;
+@apply text-sm text-muted-foreground;
 }
 
 .vc-card-body {
-@apply p-5 space-y-6;
+@apply p-4 sm:p-5 space-y-6;
 }
 
 /* Panel de filtros / búsqueda encima de tabla */
@@ -334,6 +345,17 @@ filter: brightness(1.07);
 /** Subir foto / cámara (Mi casa, etc.) */
 .vc-action-btn--upload {
 @apply border-amber-200 text-amber-700 hover:bg-amber-50 dark:border-amber-700 dark:text-amber-300 dark:hover:bg-amber-900/30;
+}
+
+/* Pestañas subrayadas (mismo look que hlmTabsList variant="line") */
+.vc-tabs {
+@apply flex min-w-0 gap-1 overflow-x-auto border-b border-border;
+}
+.vc-tab {
+@apply -mb-px inline-flex h-11 shrink-0 items-center whitespace-nowrap border-b-2 border-transparent px-3 text-sm font-medium text-muted-foreground transition-colors hover:text-foreground;
+}
+.vc-tab--active {
+@apply border-primary text-foreground;
 }
 
 /* Campo de búsqueda estándar */
@@ -689,9 +711,10 @@ color-scheme: light;
 --chart-4: oklch(0.606 0.25 292.717);
 --chart-5: oklch(0.596 0.145 163.225);
 --chart-6: oklch(0.586 0.253 17.585);
-/* Barra superior de marca (teal profundo) */
---brand-bar: oklch(0.386 0.063 188.416);
---brand-bar-foreground: oklch(0.985 0 0);
+/* Barra superior: azul suave */
+--brand-bar: oklch(0.932 0.032 255.585);
+--brand-bar-foreground: oklch(0.379 0.146 265.522);
+--brand-bar-border: oklch(0.882 0.059 254.128);
 --radius: 0.625rem;
 --background: oklch(1 0 0);
 /* Lienzo del área de contenido (detrás de las tarjetas). */
@@ -726,7 +749,7 @@ color-scheme: light;
 
 :root.dark {
 color-scheme: dark;
---canvas: oklch(0.147 0.004 49.25);
+--canvas: oklch(0.21 0.034 264.665);
 
 --chart-1: oklch(0.828 0.189 84.429);
 --chart-2: oklch(0.777 0.152 181.912);
@@ -734,34 +757,36 @@ color-scheme: dark;
 --chart-4: oklch(0.702 0.183 293.541);
 --chart-5: oklch(0.765 0.177 163.223);
 --chart-6: oklch(0.712 0.194 13.428);
---brand-bar: oklch(0.26 0.04 190);
+/* Barra superior: azul fuerte */
+--brand-bar: oklch(0.488 0.243 264.376);
 --brand-bar-foreground: oklch(0.985 0 0);
---background: oklch(0.147 0.004 49.25);
+--brand-bar-border: oklch(0.424 0.199 265.638);
+--background: oklch(0.21 0.034 264.665);
 --foreground: oklch(0.985 0 0);
---card: oklch(0.216 0.006 56.043);
+--card: oklch(0.278 0.033 256.848);
 --card-foreground: oklch(0.985 0 0);
---popover: oklch(0.216 0.006 56.043);
+--popover: oklch(0.278 0.033 256.848);
 --popover-foreground: oklch(0.985 0 0);
 --primary: oklch(0.78 0.14 65);
 --primary-foreground: oklch(0.22 0.04 50);
---secondary: oklch(0.268 0.007 34.298);
+--secondary: oklch(0.373 0.034 259.733);
 --secondary-foreground: oklch(0.985 0 0);
---muted: oklch(0.268 0.007 34.298);
---muted-foreground: oklch(0.709 0.01 56.259);
---accent: oklch(0.268 0.007 34.298);
+--muted: oklch(0.373 0.034 259.733);
+--muted-foreground: oklch(0.707 0.022 261.325);
+--accent: oklch(0.373 0.034 259.733);
 --accent-foreground: oklch(0.985 0 0);
 --destructive: oklch(0.704 0.191 22.216);
 --border: oklch(1 0 0 / 10%);
 --input: oklch(1 0 0 / 15%);
 --ring: oklch(0.75 0.12 55);
---sidebar: oklch(0.216 0.006 56.043);
+--sidebar: oklch(0.278 0.033 256.848);
 --sidebar-foreground: oklch(0.985 0 0);
 --sidebar-primary: oklch(0.78 0.14 65);
 --sidebar-primary-foreground: oklch(0.22 0.04 50);
---sidebar-accent: oklch(0.268 0.007 34.298);
+--sidebar-accent: oklch(0.373 0.034 259.733);
 --sidebar-accent-foreground: oklch(0.985 0 0);
 --sidebar-border: oklch(1 0 0 / 10%);
---sidebar-ring: oklch(0.553 0.013 58.071);
+--sidebar-ring: oklch(0.551 0.027 264.364);
 }
 
 @layer base {

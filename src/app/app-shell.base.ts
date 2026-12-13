@@ -100,6 +100,13 @@ export abstract class AppShellBase {
     }
 
     document.body.classList.remove('overflow-hidden');
+    // Fondo oscuro + bloqueo de scroll del drawer móvil (ver .drawer-open en styles.css)
+    document.body.classList.toggle('drawer-open', open);
+  }
+
+  protected isMobileSidebarOpen(): boolean {
+    const sidebar = document.getElementById('logo-sidebar');
+    return !this.isDesktopSidebar() && !!sidebar && !sidebar.classList.contains('-translate-x-full');
   }
 
   protected ensureMobileSidebarToggleVisible(): void {

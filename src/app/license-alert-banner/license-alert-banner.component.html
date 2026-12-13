@@ -1,7 +1,7 @@
 @if (visible) {
   <div
     role="alert"
-    class="license-alert-banner fixed left-0 right-0 top-0 z-[35] flex items-center justify-center gap-3 border-b px-3 text-sm font-medium"
+    class="license-alert-banner fixed left-0 right-0 top-0 z-[35] flex h-10 items-center justify-center gap-2 overflow-hidden border-b px-3 text-xs font-medium sm:gap-3 sm:text-sm"
     [class.border-primary/30]="!isOverdue"
     [class.bg-primary/10]="!isOverdue"
     [class.text-primary]="!isOverdue"
@@ -12,14 +12,14 @@
     <span hlmBadge [variant]="isOverdue ? 'destructive' : 'default'">
       {{ isOverdue ? 'Vencido' : 'Por vencer' }}
     </span>
-    <span class="min-w-0 flex-1 text-center leading-snug">{{ message }}</span>
+    <span class="min-w-0 flex-1 truncate text-center" [title]="message"><span class="sm:hidden">{{ shortMessage }}</span><span class="hidden sm:inline">{{ message }}</span></span>
     @if (!isOverdue) {
       <button
         type="button"
         hlmBtn
         variant="ghost"
         size="icon"
-        class="shrink-0 opacity-80 hover:opacity-100"
+        class="size-8 shrink-0 opacity-80 hover:opacity-100"
         [attr.aria-label]="'Cerrar alerta'"
         (click)="dismiss()"
         >

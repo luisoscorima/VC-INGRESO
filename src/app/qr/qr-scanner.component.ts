@@ -437,7 +437,7 @@ import {
                                 [class.dark:text-teal-100]="operatorNotes.trim() === phrase"
                                 [class.border-gray-300]="operatorNotes.trim() !== phrase"
                                 [class.bg-white]="operatorNotes.trim() !== phrase"
-                                [class.text-gray-700]="operatorNotes.trim() !== phrase"
+                                [class.text-muted-foreground]="operatorNotes.trim() !== phrase"
                                 [class.dark:border-gray-600]="operatorNotes.trim() !== phrase"
                                 [class.dark:bg-gray-800]="operatorNotes.trim() !== phrase"
                                 [class.dark:text-gray-200]="operatorNotes.trim() !== phrase"

@@ -1,5 +1,5 @@
 import { CommonModule } from '@angular/common';
-import { Component, OnInit, inject } from '@angular/core';
+import { Component, HostListener, OnInit, inject } from '@angular/core';
 import { RouterLink, RouterLinkActive } from '@angular/router';
 import { NgIcon, provideIcons } from '@ng-icons/core';
 import {
@@ -186,6 +186,27 @@ export class SideNavComponent extends AppShellBase implements OnInit {
         this.uploadingPhoto = false;
       }
     });
+  }
+
+  /** Drawer móvil: cerrar con Escape. */
+  @HostListener('document:keydown.escape')
+  onEscapeCloseDrawer(): void {
+    if (this.isMobileSidebarOpen()) {
+      this.setMobileSidebarOpen(false);
+    }
+  }
+
+  /** Drawer móvil: cerrar al tocar fuera (el fondo oscuro). */
+  @HostListener('document:click', ['$event'])
+  onDocumentClickCloseDrawer(event: MouseEvent): void {
+    if (!this.isMobileSidebarOpen()) {
+      return;
+    }
+    const target = event.target as HTMLElement | null;
+    if (target?.closest('#logo-sidebar, #mobile-sidebar-toggle')) {
+      return;
+    }
+    this.setMobileSidebarOpen(false);
   }
 
   onNavPointerDown(event: Event): void {

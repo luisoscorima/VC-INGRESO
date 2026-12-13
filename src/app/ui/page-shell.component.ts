@@ -28,7 +28,9 @@ import { HlmCardImports } from '@spartan-ng/helm/card';
     <ng-template #body><ng-content /></ng-template>
 
     <div
-      class="min-w-0 max-w-full px-3 pb-[max(2rem,env(safe-area-inset-bottom))] pt-4 sm:px-6 sm:pb-8 sm:pt-6"
+      class="min-w-0 max-w-full pb-[max(2rem,env(safe-area-inset-bottom))] sm:px-6 sm:pb-8 sm:pt-6"
+      [class.px-4]="bare()"
+      [class.pt-4]="bare()"
       [class.min-h-dvh]="fullHeight()"
     >
       <div class="relative mx-auto w-full min-w-0 max-w-[1400px]">
@@ -40,13 +42,13 @@ import { HlmCardImports } from '@spartan-ng/helm/card';
           }
           <ng-container [ngTemplateOutlet]="body" />
         } @else {
-          <section hlmCard class="overflow-hidden">
+          <section hlmCard class="overflow-hidden max-sm:min-h-[calc(100dvh-3.5rem-var(--license-banner-h,0px))] max-sm:rounded-none max-sm:shadow-none max-sm:ring-0">
             @if (title()) {
-              <header hlmCardHeader class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+              <header hlmCardHeader class="flex flex-col gap-3 px-4 sm:flex-row sm:items-center sm:justify-between sm:px-6">
                 <ng-container [ngTemplateOutlet]="header" />
               </header>
             }
-            <div hlmCardContent class="px-3 sm:px-6" [class.pt-0]="!title()">
+            <div hlmCardContent class="px-4 sm:px-6" [class.pt-0]="!title()">
               <ng-container [ngTemplateOutlet]="body" />
             </div>
           </section>

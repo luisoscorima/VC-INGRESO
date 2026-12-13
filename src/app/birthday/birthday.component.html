@@ -1,7 +1,7 @@
 <app-page-shell title="Cumpleaños" subtitle="Personas que cumplen años el día seleccionado" [fullHeight]="true">
   <div class="space-y-4">
     <div class="vc-filter-row">
-      <div class="flex flex-col gap-1 min-w-[160px]">
+      <div class="flex flex-col gap-1 sm:min-w-[160px]">
         <label hlmLabel for="birthday-date">Fecha</label>
         <input
           id="birthday-date"
@@ -12,7 +12,7 @@
           hlmInput
         />
       </div>
-      <div class="flex flex-col gap-1 flex-1 min-w-[200px]">
+      <div class="flex flex-col gap-1 flex-1 sm:min-w-[200px]">
         <label hlmLabel for="birthday-search">Búsqueda</label>
         <input
           id="birthday-search"
@@ -27,7 +27,36 @@
       </div>
     </div>
 
-    <div hlmTableContainer>
+    <!-- Móvil: lista de tarjetas -->
+    <ul class="flex flex-col gap-2 sm:hidden" role="list">
+      @for (a of paginatedNeighbors; track a) {
+        <li class="flex items-center gap-3 rounded-lg border border-border bg-card p-3">
+          <span class="icon-chip tone-violet"><ng-icon name="lucideCake" size="1.15rem" /></span>
+          <div class="min-w-0 flex-1">
+            <p class="truncate font-medium text-foreground">
+              {{ a.first_name }} {{ a.paternal_surname }} {{ (a.maternal_surname || '').trim() }}
+            </p>
+            <p class="truncate text-xs text-muted-foreground">
+              {{ a.birth_date | date : "d 'de' MMMM" }} · {{ getHouseDisplay(a) }}
+              @if (showDocColumn && a.doc_number) { · {{ a.doc_number }} }
+            </p>
+          </div>
+          <button type="button" (click)="felicitar(a)" hlmBtn variant="outline" class="h-11 shrink-0" aria-label="Felicitar">
+            Felicitar
+          </button>
+        </li>
+      } @empty {
+        <li class="rounded-lg border border-border bg-card px-3 py-10 text-center text-sm text-muted-foreground">
+          @if (searchTerm.trim()) {
+            No hay resultados para «{{ searchTerm }}» en este día.
+          } @else {
+            No hay cumpleaños el día seleccionado.
+          }
+        </li>
+      }
+    </ul>
+
+    <div hlmTableContainer class="hidden sm:block">
       <table hlmTable class="w-full text-left">
         <thead hlmTHead>
           <tr hlmTr>

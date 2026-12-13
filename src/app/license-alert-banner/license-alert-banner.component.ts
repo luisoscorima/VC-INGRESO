@@ -99,6 +99,15 @@ export class LicenseAlertBannerComponent implements OnInit, OnDestroy {
     return `Su próximo recibo correspondiente al mes de ${period} vence el: ${date}`;
   }
 
+  /** Versión corta para móvil (la barra tiene alto fijo de 2.5rem). */
+  get shortMessage(): string {
+    if (!this.status) {
+      return '';
+    }
+    const date = this.formatDateEs(this.status.date_expire);
+    return this.isOverdue ? `Recibo vencido el ${date}` : `Próximo recibo vence el ${date}`;
+  }
+
   dismiss(): void {
     if (this.isOverdue) {
       return;

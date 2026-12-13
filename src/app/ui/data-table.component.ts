@@ -4,9 +4,12 @@ import {
   Component,
   computed,
   contentChild,
+  DestroyRef,
   Directive,
+  inject,
   input,
   model,
+  signal,
   TemplateRef,
 } from '@angular/core';
 import { NgIcon, provideIcons } from '@ng-icons/core';
@@ -23,7 +26,13 @@ import { HlmInputImports } from '@spartan-ng/helm/input';
 import { HlmLabelImports } from '@spartan-ng/helm/label';
 import { HlmSheetImports } from '@spartan-ng/helm/sheet';
 import { HlmTableImports } from '@spartan-ng/helm/table';
-import type { AppTable } from './table/app-table';
+import type { Cell, Row } from '@tanstack/angular-table';
+import type { AppTable, AppTableFeatures } from './table/app-table';
+
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+type DtCell = Cell<AppTableFeatures, any>;
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+type DtRow = Row<AppTableFeatures, any>;
 
 /** Marca un `ng-template` con filtros reutilizables (desktop + sheet móvil). */
 @Directive({
@@ -139,73 +148,110 @@ export class TableMetaDirective {}
         <ng-container *ngTemplateOutlet="metaTpl()!" />
       }
 
-      <div hlmTableContainer class="w-full min-w-0 overflow-x-auto rounded-lg border border-border bg-card">
-        <table hlmTable class="w-max min-w-full text-sm">
-          <thead hlmTHead>
-            @for (headerGroup of headerGroups(); track headerGroup.id) {
-              <tr hlmTr>
-                @for (header of headerGroup.headers; track header.id) {
-                  <th
-                    hlmTh
-                    class="h-11 whitespace-nowrap px-3 text-left font-medium"
-                    [attr.colSpan]="header.colSpan"
-                  >
-                    @if (!header.isPlaceholder) {
-                      @if (header.column.getCanSort()) {
-                        <button
-                          type="button"
-                          class="-mx-2 inline-flex min-h-11 items-center gap-1.5 rounded-md px-2 hover:bg-muted/80"
-                          (click)="header.column.toggleSorting()"
-                        >
-                          <ng-container *flexRenderHeader="header; let value">{{ value }}</ng-container>
-                          @switch (header.column.getIsSorted()) {
-                            @case ('asc') {
-                              <ng-icon name="lucideArrowUp" size="0.9rem" class="text-primary" />
-                            }
-                            @case ('desc') {
-                              <ng-icon name="lucideArrowDown" size="0.9rem" class="text-primary" />
-                            }
-                            @default {
-                              <ng-icon name="lucideChevronsUpDown" size="0.9rem" class="opacity-40" />
-                            }
-                          }
-                        </button>
-                      } @else {
-                        <ng-container *flexRenderHeader="header; let value">{{ value }}</ng-container>
-                      }
-                    }
-                  </th>
-                }
-              </tr>
-            }
-          </thead>
-          <tbody hlmTBody>
-            @for (row of rows(); track row.id) {
-              <tr
-                hlmTr
-                class="hover:bg-muted/40 data-[inactive=true]:opacity-60"
-                [attr.data-inactive]="rowInactiveAttr(row.original)"
-              >
-                @for (cell of row.getAllCells(); track cell.id) {
-                  <td hlmTd class="px-3 py-3 align-middle">
+      @if (compact()) {
+        <!-- Móvil: cada fila como tarjeta (etiqueta: valor) para no deslizar de lado -->
+        <ul class="flex flex-col gap-2" role="list">
+          @for (row of rows(); track row.id) {
+            <li
+              class="rounded-lg border border-border bg-card p-3 data-[inactive=true]:opacity-60"
+              [attr.data-inactive]="rowInactiveAttr(row.original)"
+            >
+              <div class="flex min-w-0 gap-3">
+                @if (photoCell(row); as cell) {
+                  <div class="shrink-0">
                     <ng-container *flexRenderCell="cell; let value">{{ value }}</ng-container>
-                  </td>
+                  </div>
                 }
-              </tr>
-            } @empty {
-              <tr hlmTr>
-                <td
-                  hlmTd
-                  class="px-3 py-10 text-center text-muted-foreground"
-                  [attr.colspan]="colCount()"
+                <dl class="grid min-w-0 flex-1 grid-cols-[minmax(0,6.5rem)_minmax(0,1fr)] items-baseline gap-x-3 gap-y-1.5 text-sm">
+                  @for (cell of dataCells(row); track cell.id) {
+                    <dt class="truncate text-xs text-muted-foreground">{{ cellLabel(cell) }}</dt>
+                    <dd class="min-w-0 break-words text-foreground">
+                      <ng-container *flexRenderCell="cell; let value">{{ value }}</ng-container>
+                    </dd>
+                  }
+                </dl>
+              </div>
+              @if (actionCell(row); as cell) {
+                <div class="mt-3 flex justify-end border-t border-border pt-2">
+                  <ng-container *flexRenderCell="cell; let value">{{ value }}</ng-container>
+                </div>
+              }
+            </li>
+          } @empty {
+            <li class="rounded-lg border border-border bg-card px-3 py-10 text-center text-sm text-muted-foreground">
+              {{ emptyMessage() }}
+            </li>
+          }
+        </ul>
+      } @else {
+        <div hlmTableContainer class="w-full min-w-0 overflow-x-auto rounded-lg border border-border bg-card">
+          <table hlmTable class="w-max min-w-full text-sm">
+            <thead hlmTHead>
+              @for (headerGroup of headerGroups(); track headerGroup.id) {
+                <tr hlmTr>
+                  @for (header of headerGroup.headers; track header.id) {
+                    <th
+                      hlmTh
+                      class="h-11 whitespace-nowrap px-3 text-left font-medium"
+                      [attr.colSpan]="header.colSpan"
+                    >
+                      @if (!header.isPlaceholder) {
+                        @if (header.column.getCanSort()) {
+                          <button
+                            type="button"
+                            class="-mx-2 inline-flex min-h-11 items-center gap-1.5 rounded-md px-2 hover:bg-muted/80"
+                            (click)="header.column.toggleSorting()"
+                          >
+                            <ng-container *flexRenderHeader="header; let value">{{ value }}</ng-container>
+                            @switch (header.column.getIsSorted()) {
+                              @case ('asc') {
+                                <ng-icon name="lucideArrowUp" size="0.9rem" class="text-primary" />
+                              }
+                              @case ('desc') {
+                                <ng-icon name="lucideArrowDown" size="0.9rem" class="text-primary" />
+                              }
+                              @default {
+                                <ng-icon name="lucideChevronsUpDown" size="0.9rem" class="opacity-40" />
+                              }
+                            }
+                          </button>
+                        } @else {
+                          <ng-container *flexRenderHeader="header; let value">{{ value }}</ng-container>
+                        }
+                      }
+                    </th>
+                  }
+                </tr>
+              }
+            </thead>
+            <tbody hlmTBody>
+              @for (row of rows(); track row.id) {
+                <tr
+                  hlmTr
+                  class="hover:bg-muted/40 data-[inactive=true]:opacity-60"
+                  [attr.data-inactive]="rowInactiveAttr(row.original)"
                 >
-                  {{ emptyMessage() }}
-                </td>
-              </tr>
-            }
-          </tbody>
-        </table>
-      </div>
+                  @for (cell of row.getAllCells(); track cell.id) {
+                    <td hlmTd class="px-3 py-3 align-middle">
+                      <ng-container *flexRenderCell="cell; let value">{{ value }}</ng-container>
+                    </td>
+                  }
+                </tr>
+              } @empty {
+                <tr hlmTr>
+                  <td
+                    hlmTd
+                    class="px-3 py-10 text-center text-muted-foreground"
+                    [attr.colspan]="colCount()"
+                  >
+                    {{ emptyMessage() }}
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      }
 
       @if (showPagination()) {
         <div
@@ -283,6 +329,36 @@ export class DataTableComponent<TData = unknown> {
   readonly pageCount = computed(() => Math.max(1, this.table().getPageCount()));
   readonly canPreviousPage = computed(() => this.table().getCanPreviousPage());
   readonly canNextPage = computed(() => this.table().getCanNextPage());
+
+  /** < 640px: filas como tarjetas. */
+  readonly compact = signal(false);
+
+  constructor() {
+    if (typeof window !== 'undefined' && window.matchMedia) {
+      const mq = window.matchMedia('(max-width: 639.98px)');
+      this.compact.set(mq.matches);
+      const onChange = (e: MediaQueryListEvent) => this.compact.set(e.matches);
+      mq.addEventListener('change', onChange);
+      inject(DestroyRef).onDestroy(() => mq.removeEventListener('change', onChange));
+    }
+  }
+
+  cellLabel(cell: DtCell): string {
+    const header = cell.column.columnDef.header;
+    return typeof header === 'string' ? header : '';
+  }
+
+  photoCell(row: DtRow): DtCell | null {
+    return row.getAllCells().find((c) => c.column.id === 'photo') ?? null;
+  }
+
+  actionCell(row: DtRow): DtCell | null {
+    return row.getAllCells().find((c) => c.column.id === 'actions') ?? null;
+  }
+
+  dataCells(row: DtRow): DtCell[] {
+    return row.getAllCells().filter((c) => c.column.id !== 'photo' && c.column.id !== 'actions');
+  }
 
   onSearch(event: Event): void {
     this.globalFilter.set((event.target as HTMLInputElement).value);
