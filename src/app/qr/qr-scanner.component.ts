@@ -15,8 +15,8 @@ import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { RouterModule } from '@angular/router';
 import { ToastService as ToastrService } from '../ui/toast.service';
-import { Subject, of } from 'rxjs';
-import { catchError, switchMap, takeUntil } from 'rxjs/operators';
+import { Subject, of, throwError } from 'rxjs';
+import { catchError, switchMap, takeUntil, timeout } from 'rxjs/operators';
 import { ApiService } from '../api.service';
 import { AccessLogService } from '../access-log.service';
 import { QrAccessService, AccessQrScanResult } from './qr-access.service';
@@ -50,10 +50,14 @@ import { schedulePhotoOcr } from '../shared/photo-ocr';
 /** Preferencia: último punto elegido (persiste al actualizar la página). */
 const ACCESS_POINT_STORAGE_KEY = 'vc_scanner_access_point_id';
 const MOVEMENT_MODE_STORAGE_KEY = 'vc_scanner_movement_mode';
-/** Tiempo visible del resultado PERMITIDO antes de desvanecer (ms). */
-const PERMITIDO_RESULT_FADE_MS = 4500;
 /** Pulso en borde del input tras registrar (ms). */
 const INPUT_PULSE_MS = 300;
+function scanTimeout<T>() {
+  return timeout<T, ReturnType<typeof throwError>>({
+    first: 30_000,
+    with: () => throwError(() => new Error('El servidor no respondió en 30 segundos.')),
+  });
+}
 /** Últimos accesos visibles en garita para incidencia tardía. */
 const RECENT_HISTORY_LIMIT = 10;
 /** Cámara QR oculta de forma temporal: la garita usa DNI/placa. Poner en true para reactivar. */
@@ -134,7 +138,7 @@ import {
                   id="scanner-access-point"
                   [(ngModel)]="selectedAccessPointId"
                   (ngModelChange)="onAccessPointChange($event)"
-                  [disabled]="loadingPoints"
+                  [disabled]="loadingPoints || scannerBusy"
                   class="scanner-controls__select">
                   <option [ngValue]="null">— Seleccione —</option>
                   @for (p of accessPoints; track trackAccessPoint($index, p)) {
@@ -154,6 +158,7 @@ import {
                   class="movement-toggle__btn"
                   [class.movement-toggle__btn--active-in]="movementMode === 'INGRESO'"
                   [attr.aria-pressed]="movementMode === 'INGRESO'"
+                  [disabled]="scannerBusy"
                   (click)="setMovementMode('INGRESO')">
                   <ng-icon name="lucideLogIn" class="movement-toggle__icon" aria-hidden="true" />
                   <span class="movement-toggle__text">Entrada</span>
@@ -163,6 +168,7 @@ import {
                   class="movement-toggle__btn"
                   [class.movement-toggle__btn--active-out]="movementMode === 'EGRESO'"
                   [attr.aria-pressed]="movementMode === 'EGRESO'"
+                  [disabled]="scannerBusy"
                   (click)="setMovementMode('EGRESO')">
                   <ng-icon name="lucideLogOut" class="movement-toggle__icon" aria-hidden="true" />
                   <span class="movement-toggle__text">Salida</span>
@@ -215,7 +221,7 @@ import {
                 <button
                   type="button"
                   (click)="submitManualCode()"
-                  [disabled]="registrationInProgress || !manualCode.trim()"
+                  [disabled]="scannerBusy || !manualCode.trim()"
                   title="Registrar"
                   class="inline-flex shrink-0 items-center justify-center rounded-lg border border-teal-800/30 !bg-teal-600 p-2.5 shadow-sm hover:!bg-teal-700 disabled:cursor-not-allowed disabled:opacity-50 dark:!bg-teal-500 dark:hover:!bg-teal-600">
                   @if (!registrationInProgress) {
@@ -241,7 +247,9 @@ import {
               }
             </div>
     
-            @if (resultHeadline) {
+            @if (registrationInProgress) {
+              <p class="scan-result scan-result--info mt-3" role="status">{{ resultHeadline ? "Registrando movimiento…" : "Consultando…" }}</p>
+            } @else if (resultHeadline) {
               <div
                 class="scan-result mt-3"
                 [ngClass]="'scan-result--' + resultTone"
@@ -542,6 +550,7 @@ import {
                     @for (a of pendingAssignments; track a) {
                       <button
                         type="button"
+                        [disabled]="scannerBusy"
                         (click)="confirmAssignmentSelection(a)"
                         class="rounded-lg border border-border bg-card px-3 py-2 text-left text-sm hover:bg-teal-50 dark:hover:bg-teal-950/40">
                         <span class="font-medium">{{ a.house_label || ('Casa #' + a.house_id) }}</span>
@@ -1239,7 +1248,6 @@ export class QrScannerComponent implements OnInit, AfterViewInit, OnDestroy {
   private zxingReader: BrowserMultiFormatReader | null = null;
   private zxingControls: IScannerControls | null = null;
   private destroy$ = new Subject<void>();
-  private resultFadeTimer: ReturnType<typeof setTimeout> | null = null;
   private inputPulseTimer: ReturnType<typeof setTimeout> | null = null;
   /** Evita detectar en cada frame (RAM alta en Android). */
   private lastDetectAt = 0;
@@ -1383,7 +1391,7 @@ export class QrScannerComponent implements OnInit, AfterViewInit, OnDestroy {
     this.loadMovementMode();
     this.loadAccessPoints();
     this.loadDetailHouses();
-    this.navPerm.load().subscribe();
+    this.navPerm.load().pipe(takeUntil(this.destroy$)).subscribe();
     if (typeof document !== 'undefined') {
       document.addEventListener('visibilitychange', this.onVisibilityChange);
     }
@@ -1466,7 +1474,13 @@ export class QrScannerComponent implements OnInit, AfterViewInit, OnDestroy {
     requestAnimationFrame(run);
   }
 
+  get scannerBusy(): boolean {
+    return this.registrationInProgress || this.savingDetails || this.compressingDetailPhotos;
+  }
+
   setMovementMode(mode: MovementMode): void {
+    if (this.scannerBusy || mode === this.movementMode) return;
+    this.resetReading();
     const previous = this.movementMode;
     this.movementMode = mode;
     localStorage.setItem(MOVEMENT_MODE_STORAGE_KEY, mode);
@@ -1496,7 +1510,6 @@ export class QrScannerComponent implements OnInit, AfterViewInit, OnDestroy {
       document.removeEventListener('visibilitychange', this.onVisibilityChange);
     }
     this.stopScanning();
-    this.clearResultFadeTimer();
     this.clearInputPulseTimer();
     this.clearAllDetailPhotos();
     this.destroy$.next();
@@ -1508,6 +1521,8 @@ export class QrScannerComponent implements OnInit, AfterViewInit, OnDestroy {
   }
 
   onAccessPointChange(id: number | null): void {
+    this.resetReading();
+    this.recentHistoryRows = [];
     this.persistAccessPointId(id);
     this.refreshRecentHistory();
   }
@@ -1707,7 +1722,7 @@ export class QrScannerComponent implements OnInit, AfterViewInit, OnDestroy {
     this.zxingReader = reader;
     try {
       const decodeCb = (result: { getText(): string } | undefined): void => {
-        if (this.registrationInProgress || this.detectionPaused) {
+        if (this.scannerBusy || this.detectionPaused) {
           return;
         }
         const text = result?.getText();
@@ -1852,7 +1867,7 @@ export class QrScannerComponent implements OnInit, AfterViewInit, OnDestroy {
 
   submitManualCode(): void {
     const t = this.manualCode.trim();
-    if (!t || this.registrationInProgress) {
+    if (!t || this.scannerBusy) {
       return;
     }
     const plate = parsePeruvianLicensePlate(t);
@@ -1868,26 +1883,10 @@ export class QrScannerComponent implements OnInit, AfterViewInit, OnDestroy {
     this.toastr.warning('Entrada inválida. Use placa peruana, DNI o CE.');
   }
 
-  private processInput(
-    raw: string,
-    inputKind?: 'PLATE' | 'DOCUMENT',
-    documentType?: IdentityDocumentType
-  ): void {
-    if (!this.selectedAccessPointId) {
-      this.toastr.warning('Seleccione un punto de acceso');
-      return;
-    }
-    if (this.registrationInProgress) {
-      return;
-    }
-
-    // Evita lecturas duplicadas mientras responde la API.
-    if (this.isScanning || this.continuousScan) {
-      this.pauseDetection();
-    }
-
-    this.registrationInProgress = true;
-    this.clearResultFadeTimer();
+  private resetReading(): void {
+    this.operatorNotes = '';
+    this.clearInputPulseTimer();
+    this.clearResultDisplay();
     this.errorMessage = null;
     this.pendingHouseSelection = false;
     this.pendingAssignments = [];
@@ -1899,19 +1898,46 @@ export class QrScannerComponent implements OnInit, AfterViewInit, OnDestroy {
     this.lastNeedsOperatorAuthorization = false;
     this.detailsPanelOpen = false;
     this.resetAccessDetailsFields();
+  }
 
-    this.qrAccess.scan(raw, inputKind, documentType).subscribe({
-      next: (data) => this.handleScanResult(data),
+  private processInput(
+    raw: string,
+    inputKind?: 'PLATE' | 'DOCUMENT',
+    documentType?: IdentityDocumentType
+  ): void {
+    if (!this.selectedAccessPointId) {
+      this.toastr.warning('Seleccione un punto de acceso');
+      return;
+    }
+    if (this.scannerBusy) {
+      return;
+    }
+
+    // Evita lecturas duplicadas mientras responde la API.
+    if (this.isScanning || this.continuousScan) {
+      this.pauseDetection();
+    }
+
+    const submittedCode = this.manualCode;
+    this.registrationInProgress = true;
+    this.resetReading();
+
+    this.qrAccess.scan(raw, inputKind, documentType).pipe(scanTimeout(), takeUntil(this.destroy$)).subscribe({
+      next: (data) => {
+        if (inputKind && this.manualCode === submittedCode) {
+          this.manualCode = '';
+        }
+        this.handleScanResult(data);
+      },
       error: (err) => {
         const msg = err?.error?.error || err?.message || 'Error al procesar la lectura';
-        this.errorMessage = msg;
         this.setResultDisplay('error', 'Error al procesar', msg, [], null);
         this.lastIncidentContext = {
           doc_number: inputKind === 'DOCUMENT' ? raw : null,
           license_plate: inputKind === 'PLATE' ? raw : null,
         };
         this.registrationInProgress = false;
-        this.incidentLogReady = true;
+        this.resumeDetection();
         this.focusManualInput();
         this.toastr.error(msg);
       },
@@ -1920,10 +1946,12 @@ export class QrScannerComponent implements OnInit, AfterViewInit, OnDestroy {
 
   confirmAssignmentSelection(assignment: ExternalVisitAssignmentOption): void {
     const tid = this.pendingTempVisitId;
-    if (!tid || !assignment?.assignment_id) {
+    if (this.scannerBusy || !this.pendingHouseSelection || !tid || !assignment?.assignment_id) {
       return;
     }
-    this.qrAccess.scanConfirm(tid, assignment.assignment_id).subscribe({
+    this.registrationInProgress = true;
+    this.errorMessage = null;
+    this.qrAccess.scanConfirm(tid, assignment.assignment_id).pipe(scanTimeout(), takeUntil(this.destroy$)).subscribe({
       next: (data) => {
         this.pendingHouseSelection = false;
         this.pendingAssignments = [];
@@ -1931,14 +1959,15 @@ export class QrScannerComponent implements OnInit, AfterViewInit, OnDestroy {
         this.handleScanResult(data);
       },
       error: (err) => {
+        this.registrationInProgress = false;
         const msg = err?.error?.error || err?.message || 'Error al confirmar casa';
+        this.errorMessage = msg;
         this.toastr.error(msg);
       },
     });
   }
 
   private handleScanResult(data: AccessQrScanResult): void {
-    this.manualCode = '';
     // En salida no pedir casa: se cierra la sesión abierta de la visita.
     if (data.pending_house_selection && data.active_assignments?.length && !this.isExitMode()) {
       this.pendingHouseSelection = true;
@@ -2240,7 +2269,7 @@ export class QrScannerComponent implements OnInit, AfterViewInit, OnDestroy {
   }
 
   saveAccessDetails(): void {
-    if (!this.lastLogRef) {
+    if (!this.lastLogRef || this.scannerBusy) {
       return;
     }
     const logRef = this.lastLogRef;
@@ -2345,7 +2374,10 @@ export class QrScannerComponent implements OnInit, AfterViewInit, OnDestroy {
     }
   }
 
+  private historyRequest = 0;
+
   private refreshRecentHistory(): void {
+    const request = ++this.historyRequest;
     const apId = this.selectedAccessPointId;
     if (!apId || apId <= 0) {
       this.recentHistoryRows = [];
@@ -2362,10 +2394,12 @@ export class QrScannerComponent implements OnInit, AfterViewInit, OnDestroy {
       .pipe(takeUntil(this.destroy$))
       .subscribe({
         next: (raw: unknown) => {
+          if (request !== this.historyRequest) return;
           this.recentHistoryRows = this.unwrapHistoryRows(raw);
           this.loadingRecentHistory = false;
         },
         error: () => {
+          if (request !== this.historyRequest) return;
           this.recentHistoryRows = [];
           this.loadingRecentHistory = false;
         },
@@ -2514,7 +2548,6 @@ export class QrScannerComponent implements OnInit, AfterViewInit, OnDestroy {
     detailLines: string[],
     thumbUrl: string | null
   ): void {
-    this.clearResultFadeTimer();
     this.baselineResultTone = tone;
     this.baselineResultHeadline = headline;
     this.resultTone = tone;
@@ -2526,7 +2559,7 @@ export class QrScannerComponent implements OnInit, AfterViewInit, OnDestroy {
   }
 
   private patchResultMessage(headline: string, subline: string | null = null): void {
-    this.clearResultFadeTimer();
+    this.baselineResultHeadline = headline;
     this.resultHeadline = headline;
     if (subline !== null) {
       this.resultSubline = subline;
@@ -2540,27 +2573,12 @@ export class QrScannerComponent implements OnInit, AfterViewInit, OnDestroy {
     return `${pad(now.getHours())}:${pad(now.getMinutes())}:${pad(now.getSeconds())}`;
   }
 
-  private scheduleResultFade(): void {
-    this.clearResultFadeTimer();
-    if (isAttentionScanStatus(this.lastScanStatus)) {
-      return;
-    }
-    this.resultFadeTimer = setTimeout(() => this.clearResultDisplay(), PERMITIDO_RESULT_FADE_MS);
-  }
-
   private clearResultDisplay(): void {
     this.resultHeadline = null;
     this.resultSubline = null;
     this.resultDetailLines = [];
     this.resultTimestamp = null;
     this.resultThumbUrl = null;
-  }
-
-  private clearResultFadeTimer(): void {
-    if (this.resultFadeTimer) {
-      clearTimeout(this.resultFadeTimer);
-      this.resultFadeTimer = null;
-    }
   }
 
   private triggerInputPulse(tone: ResultTone): void {
@@ -2680,12 +2698,11 @@ export class QrScannerComponent implements OnInit, AfterViewInit, OnDestroy {
   private postAccessLog(data: AccessQrScanResult): void {
     const apId = this.selectedAccessPointId;
     if (!apId) {
+      this.registrationFailed('Seleccione un punto de acceso.');
       return;
     }
 
     this.incidentLogReady = false;
-    this.lastIncidentContext = this.buildScanContext(data);
-    const operatorNotes = this.operatorNotes.trim() || null;
 
     if (data.temp_visit_id) {
       const houseId = data.house_id ?? data.vehicle?.house_id ?? null;
@@ -2696,23 +2713,12 @@ export class QrScannerComponent implements OnInit, AfterViewInit, OnDestroy {
           access_point_id: apId,
           temp_visit_id: data.temp_visit_id,
         };
-        if (operatorNotes) {
-          body['operator_notes'] = operatorNotes;
-        }
-        this.accessLogService.createTemporaryExit(body as any).subscribe({
+        this.accessLogService.createTemporaryExit(body as any).pipe(scanTimeout(), takeUntil(this.destroy$)).subscribe({
           next: (res) => {
-            const tempId = Number(res?.data?.temp_access_log_id ?? 0) || 0;
+            if (!this.acceptRegistration(data, res)) return;
             const mins = Number(res?.data?.permanence_minutes ?? 0);
             const exceeded = !!res?.data?.stay_exceeded;
-            if (tempId > 0) {
-              this.lastIncidentContext = {
-                ...this.buildScanContext(data),
-                temp_access_log_id: tempId,
-              };
-              this.applyLogRefFromScan(data, -tempId);
-            }
-            this.markIncidentReady(true);
-            this.operatorNotes = '';
+            this.markIncidentReady();
             let msg = `Salida registrada — permaneció ${mins} min`;
             if (exceeded) {
               msg += ' (excedió tiempo autorizado)';
@@ -2722,9 +2728,8 @@ export class QrScannerComponent implements OnInit, AfterViewInit, OnDestroy {
           },
           error: (err) => {
             const msg =
-              err?.error?.error || 'No hay entrada abierta para esta visita';
-            this.toastr.error(msg);
-            this.markIncidentReady();
+              err?.error?.error || err?.message || 'No se pudo confirmar la salida';
+            this.registrationFailed(msg);
           },
         });
         return;
@@ -2745,25 +2750,14 @@ export class QrScannerComponent implements OnInit, AfterViewInit, OnDestroy {
           license_plate_snapshot: data.license_plate ?? data.vehicle?.license_plate ?? null,
           status_validated: data.status_validated || 'DENEGADO',
         };
-        if (operatorNotes) {
-          body['operator_notes'] = operatorNotes;
-        }
-        this.accessLogService.createTemporaryDeniedAttempt(body as any).subscribe({
+        this.accessLogService.createTemporaryDeniedAttempt(body as any).pipe(scanTimeout(), takeUntil(this.destroy$)).subscribe({
           next: (res) => {
-            const tempId = Number(res?.data?.temp_access_log_id ?? 0) || 0;
-            if (tempId > 0) {
-              this.lastIncidentContext = {
-                ...this.buildScanContext(data),
-                temp_access_log_id: tempId,
-              };
-              this.applyLogRefFromScan(data, -tempId);
-            }
-            this.markIncidentReady(true);
+            if (!this.acceptRegistration(data, res)) return;
+            this.markIncidentReady();
           },
           error: (err) => {
-            const msg = err?.error?.error || 'No se pudo registrar el intento denegado';
-            this.toastr.error(msg);
-            this.markIncidentReady();
+            const msg = err?.error?.error || err?.message || 'No se pudo registrar el intento denegado';
+            this.registrationFailed(msg);
           },
         });
         return;
@@ -2778,26 +2772,14 @@ export class QrScannerComponent implements OnInit, AfterViewInit, OnDestroy {
         entry_source: data.source,
         entity_kind: data.kind === 'vehicle' ? 'VEHICLE' : 'PERSON',
       };
-      if (operatorNotes) {
-        body['operator_notes'] = operatorNotes;
-      }
-      this.accessLogService.createTemporaryEntry(body as any).subscribe({
+      this.accessLogService.createTemporaryEntry(body as any).pipe(scanTimeout(), takeUntil(this.destroy$)).subscribe({
         next: (res) => {
-          const tempId = Number(res?.data?.temp_access_log_id ?? 0) || 0;
-          if (tempId > 0) {
-            this.lastIncidentContext = {
-              ...this.buildScanContext(data),
-              temp_access_log_id: tempId,
-            };
-            this.applyLogRefFromScan(data, -tempId);
-          }
-          this.markIncidentReady(true);
-          this.operatorNotes = '';
+          if (!this.acceptRegistration(data, res)) return;
+          this.markIncidentReady();
         },
         error: (err) => {
-          const msg = err?.error?.error || 'No se pudo guardar el ingreso de visita externa';
-          this.toastr.error(msg);
-          this.markIncidentReady();
+          const msg = err?.error?.error || err?.message || 'No se pudo guardar el ingreso de visita externa';
+          this.registrationFailed(msg);
         },
       });
       return;
@@ -2811,9 +2793,6 @@ export class QrScannerComponent implements OnInit, AfterViewInit, OnDestroy {
       entity_kind: data.kind === 'vehicle' ? 'VEHICLE' : 'PERSON',
       identity_claim: data.identity_claim ?? null,
     };
-    if (operatorNotes) {
-      body['operator_notes'] = operatorNotes;
-    }
 
     if (data.kind === 'person') {
       body.person_id = data.person_id ?? null;
@@ -2836,31 +2815,23 @@ export class QrScannerComponent implements OnInit, AfterViewInit, OnDestroy {
       }
     }
 
-    this.accessLogService.createResidentAccessLog(body as any).subscribe({
+    this.accessLogService.createResidentAccessLog(body as any).pipe(scanTimeout(), takeUntil(this.destroy$)).subscribe({
       next: (res) => {
-        const logId = Number(res?.data?.id ?? 0) || 0;
+        if (!this.acceptRegistration(data, res)) return;
         const closed = !!res?.data?.closed;
         const orphanExit = !!res?.data?.orphan_exit;
         const permanenceMinutes = Number(res?.data?.permanence_minutes ?? 0);
 
-        if (logId > 0) {
-          this.lastIncidentContext = {
-            ...this.buildScanContext(data),
-            access_log_id: logId,
-          };
-          this.applyLogRefFromScan(data, logId);
-        }
-        this.markIncidentReady(true);
-        this.operatorNotes = '';
-
         if (orphanExit && this.isExitMode()) {
           const msg = 'Salida observada — no había ingreso abierto';
+          this.resultTone = this.baselineResultTone = 'warn';
           this.toastr.warning(msg);
           this.patchResultMessage(`${data.status_validated} — ${msg}`);
         } else if (closed && this.isExitMode()) {
           const msg = `Salida registrada — permaneció ${permanenceMinutes} min`;
           this.patchResultMessage(`${data.status_validated} — ${msg}`);
         }
+        this.markIncidentReady();
       },
       error: (err) => {
         const msg =
@@ -2869,25 +2840,51 @@ export class QrScannerComponent implements OnInit, AfterViewInit, OnDestroy {
           (this.isExitMode()
             ? 'No hay entrada abierta para este registro'
             : 'No se pudo guardar el registro de acceso');
-        this.toastr.error(msg);
-        this.markIncidentReady();
+        this.registrationFailed(msg);
       },
     });
   }
 
-  /** Finaliza registro en backend: libera input, pulso visual y fade en PERMITIDO. */
-  private markIncidentReady(refreshHistory = false): void {
+  private acceptRegistration(
+    data: AccessQrScanResult,
+    response: { success?: boolean; data?: { id?: number; temp_access_log_id?: number }; error?: string }
+  ): boolean {
+    const temporary = !!data.temp_visit_id;
+    const id = Number(temporary ? response?.data?.temp_access_log_id : response?.data?.id);
+    if (response?.success !== true || !Number.isSafeInteger(id) || id <= 0) {
+      this.registrationFailed(response?.error);
+      return false;
+    }
+    this.lastIncidentContext = {
+      ...this.buildScanContext(data),
+      ...(temporary ? { temp_access_log_id: id } : { access_log_id: id }),
+    };
+    this.applyLogRefFromScan(data, temporary ? -id : id);
+    return true;
+  }
+
+  private registrationFailed(message?: string): void {
+    const detail = message || 'El servidor no devolvió un identificador de registro.';
+    this.setResultDisplay('error', 'Registro sin confirmar', detail,
+      ['Revise el historial antes de repetir la lectura.'], null);
+    this.registrationInProgress = false;
+    this.incidentLogReady = false;
+    this.resumeDetection();
+    this.focusManualInput();
+    this.refreshRecentHistory();
+    this.toastr.error(detail);
+  }
+
+  /** Finaliza registro en backend: libera el campo y activa el pulso visual. */
+  private markIncidentReady(): void {
     this.registrationInProgress = false;
     this.incidentLogReady = true;
     if (this.continuousScan) {
       this.resumeDetection();
     }
     this.triggerInputPulse(this.resultTone);
-    this.scheduleResultFade();
     this.focusManualInput();
-    if (refreshHistory) {
-      this.refreshRecentHistory();
-    }
+    this.refreshRecentHistory();
   }
 
   async toggleFlash(): Promise<void> {
